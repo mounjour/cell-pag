@@ -857,12 +857,14 @@ def validar_contrato_edicao(p: dict) -> tuple[dict, str, list[str]]:
 
 
 def executar_contrato_edicao(p: dict, usuario) -> str:
-    from apps.pagamentos.parcelas import ressincronizar_parcelas_em_aberto
+    from apps.pagamentos.parcelas import realinhar_calendario, ressincronizar_parcelas_em_aberto
 
     contrato = _contrato(p["contrato_id"])
+    anterior = _contrato(p["contrato_id"])
     dados = {k: v for k, v in p.items() if k != "contrato_id"}
     with transaction.atomic():
         contrato = _form_contrato(dados, contrato).save()
+        realinhar_calendario(contrato, anterior)
     _gerar_parcelas_do_contrato(contrato)
     n = ressincronizar_parcelas_em_aberto(contrato)
     return "Contrato atualizado." + (f" {n} parcela(s) em aberto atualizada(s)." if n else "")

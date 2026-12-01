@@ -8,9 +8,11 @@ import datetime
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 
 from .acordos import Aviso, _renovar_pix
 from .models import Vencimento
+from .recorrencia import primeira_cobranca_para_vencimento
 
 
 class ParcelaInvalida(Exception):
@@ -94,10 +96,10 @@ def _reagendar_proximas_quinzenais(vencimento: Vencimento, autor=None) -> list[A
         nova_data = contrato.data_da_parcela(posterior.numero)
         if posterior.data_vencimento == nova_data:
             continue
-        posterior.data_original = posterior.data_original or posterior.data_vencimento
+        # Sem ``data_original``: isso é calendário, não prorrogação; editar o contrato ainda pode mover.
         posterior.data_vencimento = nova_data
         posterior.juros_abonado = Decimal("0.00")
-        posterior.save(update_fields=["data_original", "data_vencimento", "juros_abonado", "atualizado_em"])
+        posterior.save(update_fields=["data_vencimento", "juros_abonado", "atualizado_em"])
         avisos.extend(_renovar_pix(posterior, "Calendário quinzenal alterado", autor))
     return avisos
 
@@ -114,6 +116,36 @@ def _pix_desatualizado(venc) -> bool:
         status__in=(CobrancaCora.Status.PAGO, CobrancaCora.Status.CANCELADO)
     ).first()
     return pix is not None and (pix.data_vencimento != venc.data_vencimento or pix.valor - pix.juros != venc.saldo)
+
+
+def realinhar_calendario(contrato, anterior) -> None:
+    """Quando a edição muda o calendário de um contrato que já tem baixa, não pula datas.
+
+    As parcelas com baixa guardam a data antiga, mas o calendário é contado desde a parcela 1:
+    a data nova podia cair no número de uma parcela já paga e sumir. Aqui a primeira parcela
+    depois da última com baixa recebe a primeira data do calendário novo posterior à data dela.
+    A ``primeira_cobranca`` é deslocada para as parcelas ainda não geradas seguirem a mesma conta.
+    """
+    campos = ("estrutura", "primeira_cobranca", "dias_cobranca_mes")
+    if contrato.quitado or not contrato.primeira_cobranca:
+        return
+    if all(getattr(contrato, campo) == getattr(anterior, campo) for campo in campos):
+        return
+    ultima = (
+        contrato.vencimentos.filter(Q(status=Vencimento.Status.PAGO) | Q(pagamentos__isnull=False))
+        .order_by("-numero")
+        .first()
+    )
+    if ultima is None:
+        return
+
+    posicao = 1
+    while (proxima := contrato.data_da_parcela(posicao)) <= ultima.data_vencimento:
+        posicao += 1
+    contrato.primeira_cobranca = primeira_cobranca_para_vencimento(
+        proxima, ultima.numero, contrato.estrutura, contrato.dias_cobranca_mes
+    )
+    contrato.save(update_fields=["primeira_cobranca", "atualizado_em"])
 
 
 def ressincronizar_parcelas_em_aberto(contrato) -> int:

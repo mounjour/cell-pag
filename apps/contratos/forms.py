@@ -214,6 +214,10 @@ class ContratoForm(forms.ModelForm):
                 "Deixe em branco para não mexer."
             )
             self.initial.setdefault("parcelas_ja_pagas", "")
+            self.fields["primeira_cobranca"].help_text = (
+                "Dia em que vence a parcela 1. Se o contrato já tem parcelas pagas e você mudar o calendário, "
+                "as em aberto passam para as próximas datas dele depois da última paga, e este campo se ajusta."
+            )
             # A entrada é um pagamento sem parcela. Com 0 ou 1 lançamento dá para editar aqui
             # (esvaziar o valor remove a entrada); com vários, só pelo Admin, para não adivinhar qual mexer.
             self.entradas_existentes = list(self.instance.pagamentos.filter(vencimento__isnull=True))

@@ -615,16 +615,20 @@ class ContratoUpdateView(LoginRequiredMixin, UpdateView):
     template_name = "contratos/form.html"
 
     def form_valid(self, form):
+        from apps.pagamentos.parcelas import realinhar_calendario, ressincronizar_parcelas_em_aberto
+
+        quantidade = form.cleaned_data.get("parcelas_ja_pagas")
         with transaction.atomic():
+            anterior = Contrato.objects.get(pk=form.instance.pk)  # o form já alterou a instância; o banco ainda não
             response = super().form_valid(form)
             _atualizar_entrada(self.request, self.object, form)
+            if not quantidade:  # declarando parcelas já pagas, o calendário informado vale desde a parcela 1
+                realinhar_calendario(self.object, anterior)
         messages.success(self.request, "Contrato atualizado.")
         _avisar_se_parcela_nao_bate(self.request, self.object)
         _gerar_parcelas_ao_salvar(self.request, self.object)
-        from apps.pagamentos.parcelas import ressincronizar_parcelas_em_aberto
 
         n = ressincronizar_parcelas_em_aberto(self.object)
-        quantidade = form.cleaned_data.get("parcelas_ja_pagas")
         if quantidade:
             ultima = self.object.data_da_parcela(quantidade)
             self.object.gerar_vencimentos(dias_a_frente=max(60, (ultima - timezone.localdate()).days))
