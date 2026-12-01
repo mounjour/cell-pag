@@ -8,10 +8,10 @@ import datetime
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 
 from .acordos import Aviso, _renovar_pix
-from .models import Vencimento
+from .models import Pagamento, Vencimento
 from .recorrencia import primeira_cobranca_para_vencimento
 
 
@@ -86,9 +86,13 @@ def _reagendar_proximas_quinzenais(vencimento: Vencimento, autor=None) -> list[A
     contrato.save(update_fields=["primeira_cobranca", "data_prevista_quitacao", "atualizado_em"])
 
     avisos = []
+    # Subconsulta, não ``pagamentos__isnull``: o PostgreSQL recusa FOR UPDATE no lado nulo de um LEFT JOIN.
     posteriores = (
         Vencimento.objects.select_for_update()
-        .filter(contrato=contrato, numero__gt=vencimento.numero, pagamentos__isnull=True)
+        .filter(
+            ~Exists(Pagamento.objects.filter(vencimento=OuterRef("pk"))),
+            contrato=contrato, numero__gt=vencimento.numero,
+        )
         .exclude(status=Vencimento.Status.PAGO)
         .order_by("numero")
     )
