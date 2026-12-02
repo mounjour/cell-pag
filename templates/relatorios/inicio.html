@@ -24,7 +24,7 @@
     <div class="ic-kpi{% if painel.total_atrasado %} bad{% endif %}"><small>Em atraso</small><b class="num">R$ {{ painel.total_atrasado|floatformat:"2g" }}</b><span>{{ painel.qtd_atrasados }} parcela{{ painel.qtd_atrasados|pluralize }}, {{ ic.n_clientes_atraso }} cliente{{ ic.n_clientes_atraso|pluralize }}</span></div>
     <div class="ic-kpi"><small>Parcelas dos próximos 7 dias</small><b class="num">R$ {{ ic.total_proximos|floatformat:"2g" }}</b><span>{{ ic.proximas_n }} parcela{{ ic.proximas_n|pluralize }}</span></div>
     <div class="ic-kpi"><small>Contratos ativos</small><b class="num">{{ painel.contratos_ativos }}</b><span>Média por contrato R$ {{ painel.ticket_medio|floatformat:"2g" }}</span></div>
-    <div class="ic-kpi"><small>Recebido do dia</small><b class="num">{{ ic.progresso }}%</b><span>recebido ÷ (recebido + a cobrar)</span><div class="ic-goal"><i style="width:{{ ic.progresso }}%"></i></div></div>
+    <div class="ic-kpi"><small>Recebido do dia</small><b class="num">{{ ic.progresso }}%</b><span>R$ {{ ic.recebido_do_dia|floatformat:"2g" }} recebidos de R$ {{ ic.total_do_dia|floatformat:"2g" }} do dia, com juros</span><div class="ic-goal"><i style="width:{{ ic.progresso }}%"></i></div></div>
   </section>
 
   <div class="ic-grid">
