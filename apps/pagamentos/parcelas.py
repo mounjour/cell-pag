@@ -11,7 +11,7 @@ from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 
 from .acordos import Aviso, _renovar_pix
-from .models import Pagamento, Vencimento
+from .models import Acordo, Pagamento, Vencimento
 from .recorrencia import primeira_cobranca_para_vencimento
 
 
@@ -64,24 +64,34 @@ def editar_parcela(
     vencimento.save()
     avisos = []
     if mudou_data:
-        avisos.extend(_reagendar_proximas_quinzenais(vencimento, autor))
+        avisos.extend(_reagendar_proximas(vencimento, autor))
     if mudou_valor or mudou_data:
         avisos.extend(_renovar_pix(vencimento, "Parcela editada", autor))
     return avisos
 
 
-def _reagendar_proximas_quinzenais(vencimento: Vencimento, autor=None) -> list[Aviso]:
-    """Reagenda a sequência quinzenal a partir de uma parcela cuja data mudou.
+def segue_sequencia(contrato) -> bool:
+    """Mudar a data de uma parcela leva junto as seguintes: diária, semanal e quinzenal de 15 em 15 dias.
 
-    A alteração passa a ser o novo marco do contrato, para que parcelas ainda não
-    geradas também respeitem o intervalo de 15 dias. Parcelas já pagas ou que já
-    receberam baixa mantêm o histórico registrado.
+    Mensal e quinzenal em dias fixos do mês ficam de fora: ali a data mudada vale só para aquela parcela.
+    """
+    estruturas = (contrato.Estrutura.DIARIA, contrato.Estrutura.SEMANAL, contrato.Estrutura.QUINZENAL)
+    return contrato.estrutura in estruturas and not contrato.dias_cobranca_mes
+
+
+def _reagendar_proximas(vencimento: Vencimento, autor=None) -> list[Aviso]:
+    """Reagenda a sequência a partir de uma parcela cuja data mudou.
+
+    A alteração passa a ser o novo marco do contrato, para que parcelas ainda não geradas também sigam
+    o intervalo. Ficam como estão as parcelas já pagas, as que receberam baixa e as prorrogadas em acordo.
     """
     contrato = vencimento.contrato
-    if contrato.estrutura != contrato.Estrutura.QUINZENAL or contrato.dias_cobranca_mes:
+    if not segue_sequencia(contrato):
         return []
 
-    contrato.primeira_cobranca = vencimento.data_vencimento - datetime.timedelta(days=15 * (vencimento.numero - 1))
+    contrato.primeira_cobranca = primeira_cobranca_para_vencimento(
+        vencimento.data_vencimento, vencimento.numero - 1, contrato.estrutura
+    )
     contrato.atualizar_data_prevista_quitacao(salvar=False)
     contrato.save(update_fields=["primeira_cobranca", "data_prevista_quitacao", "atualizado_em"])
 
@@ -91,6 +101,7 @@ def _reagendar_proximas_quinzenais(vencimento: Vencimento, autor=None) -> list[A
         Vencimento.objects.select_for_update()
         .filter(
             ~Exists(Pagamento.objects.filter(vencimento=OuterRef("pk"))),
+            ~Exists(Acordo.objects.filter(vencimento=OuterRef("pk"), tipo=Acordo.Tipo.NOVA_DATA, desfeito_em__isnull=True)),
             contrato=contrato, numero__gt=vencimento.numero,
         )
         .exclude(status=Vencimento.Status.PAGO)
@@ -98,13 +109,19 @@ def _reagendar_proximas_quinzenais(vencimento: Vencimento, autor=None) -> list[A
     )
     for posterior in posteriores:
         nova_data = contrato.data_da_parcela(posterior.numero)
-        if posterior.data_vencimento == nova_data:
+        mudou = posterior.data_vencimento != nova_data
+        if not mudou and posterior.data_original is None:
             continue
         # Sem ``data_original``: isso é calendário, não prorrogação; editar o contrato ainda pode mover.
-        posterior.data_vencimento = nova_data
-        posterior.juros_abonado = Decimal("0.00")
-        posterior.save(update_fields=["data_vencimento", "juros_abonado", "atualizado_em"])
-        avisos.extend(_renovar_pix(posterior, "Calendário quinzenal alterado", autor))
+        posterior.data_original = None
+        campos = ["data_vencimento", "data_original", "atualizado_em"]
+        if mudou:
+            posterior.data_vencimento = nova_data
+            posterior.juros_abonado = Decimal("0.00")
+            campos.append("juros_abonado")
+        posterior.save(update_fields=campos)
+        if mudou:
+            avisos.extend(_renovar_pix(posterior, "Calendário alterado", autor))
     return avisos
 
 

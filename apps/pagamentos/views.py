@@ -165,6 +165,7 @@ class ParcelaEditarView(LoginRequiredMixin, View):
         return render(request, self.template_name, {
             "vencimento": vencimento, "contrato": vencimento.contrato, "form": form,
             "motivo": parcelas.motivo_para_nao_editar(vencimento),
+            "segue_sequencia": parcelas.segue_sequencia(vencimento.contrato),
         })
 
     def get(self, request, pk):
@@ -193,10 +194,9 @@ class ParcelaEditarView(LoginRequiredMixin, View):
                 texto = f"Parcela {vencimento.numero} atualizada."
                 if (
                     form.cleaned_data["data_vencimento"] != vencimento.data_vencimento
-                    and vencimento.contrato.estrutura == Contrato.Estrutura.QUINZENAL
-                    and not vencimento.contrato.dias_cobranca_mes
+                    and parcelas.segue_sequencia(vencimento.contrato)
                 ):
-                    texto += " As próximas parcelas sem pagamento foram ajustadas para a nova sequência quinzenal."
+                    texto += " As próximas parcelas sem pagamento seguiram a nova data."
                 messages.success(request, texto)
                 for nivel, texto in avisos:
                     getattr(messages, nivel)(request, texto)

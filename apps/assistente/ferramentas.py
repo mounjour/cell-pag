@@ -499,7 +499,10 @@ def validar_ajuste(p: dict) -> tuple[dict, str, list[str]]:
         f"Ajustar a parcela {venc.numero} de {_nome_do_contrato(contrato)}: " + "; ".join(partes)
         + f". Fica em {_brl(base + acrescimo)}."
     )
-    return normalizados, resumo, ["O Pix aberto dessa parcela é refeito com o valor novo."]
+    avisos = ["O Pix aberto dessa parcela é refeito com o valor novo."]
+    if data != venc.data_vencimento and parcelas.segue_sequencia(contrato):
+        avisos.append("As próximas parcelas sem pagamento passam a seguir em sequência a partir da nova data.")
+    return normalizados, resumo, avisos
 
 
 def executar_ajuste(p: dict, usuario) -> str:
