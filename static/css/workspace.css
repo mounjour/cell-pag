@@ -204,6 +204,14 @@ tbody tr:hover td { background: var(--accent-wash); }
 .cobrar-ajuda { margin-block: .75rem; }
 .previsao-form { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .previsao-form p { margin: .5rem 0; white-space: pre-line; }
+.previsao-form [data-previsao-card] { transition: opacity .2s ease; }
+.previsao-form [data-previsao-card].carregando { opacity: .55; }
+.previsao-form h3 { margin: .9rem 0 .4rem; font-size: 1rem; }
+.quadro-pos { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius-sm); overflow: hidden; font-size: .9rem; }
+.quadro-pos th, .quadro-pos td { padding: .45rem .6rem; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+.quadro-pos th:first-child { text-align: left; font-weight: 500; color: var(--ink-soft); }
+.quadro-pos td:last-child { font-weight: 650; color: var(--ink); }
+.quadro-pos small { display: block; font-size: .78rem; font-weight: 400; color: var(--ink-soft); }
 .tabbar .menu-mais > summary { position: relative; }
 @media (max-width: 700px) {
   .cobrar-resumo { gap: .5rem; margin-block: .6rem; }

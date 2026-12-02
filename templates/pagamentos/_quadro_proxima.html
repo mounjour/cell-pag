@@ -1,0 +1,1 @@
+{% if p %}Nº {{ p.numero }}<small>{{ p.data_vencimento|date:"d/m/Y" }}</small><small>falta R$ {{ p.saldo|floatformat:"2g" }}</small>{% else %}Nenhuma em aberto{% endif %}

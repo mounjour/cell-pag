@@ -16,6 +16,7 @@ from django.core.cache import cache
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -573,16 +574,23 @@ def _voltar_para_origem(request, padrao="pagamentos:pix_painel"):
 
 class PagamentoPrevisaoView(LoginRequiredMixin, View):
     def post(self, request, contrato_pk):
-        from .previsao import prever_pagamento
+        from .previsao import antes_e_depois, prever_pagamento
 
         contrato = get_object_or_404(Contrato, pk=contrato_pk)
         form = PagamentoForm(request.POST, contrato=contrato)
         if contrato.quitado or not form.is_valid() or not form.cleaned_data.get("vencimento"):
-            return JsonResponse({"texto": "Confira a parcela, a data e os valores para visualizar o resultado da baixa."})
+            return JsonResponse({
+                "texto": "Confira a parcela, a data e os valores para visualizar o resultado da baixa.",
+                "html": render_to_string("pagamentos/_quadro_pos_pagamento.html"),
+            })
         dados = form.cleaned_data
-        return JsonResponse({"texto": prever_pagamento(
-            contrato, dados["vencimento"], dados["valor_pago"], dados["juros_pago"],
-        )})
+        quadro = antes_e_depois(
+            contrato, dados["vencimento"], dados["valor_pago"], dados["juros_pago"], dados["data_pagamento"],
+        )
+        return JsonResponse({
+            "texto": prever_pagamento(contrato, dados["vencimento"], dados["valor_pago"], dados["juros_pago"]),
+            "html": render_to_string("pagamentos/_quadro_pos_pagamento.html", quadro),
+        })
 
 
 class PagamentoCreateView(LoginRequiredMixin, CreateView):
