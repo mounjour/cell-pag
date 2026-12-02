@@ -17,7 +17,7 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from apps.arquivos import servir_anexo
 from apps.clientes.models import Cliente
 
-from .forms import ContratoForm, DocumentoContratoForm, PlanilhaPreviaForm, PrevisaoContratoForm, ResolverImportacaoForm, moeda_para_decimal
+from .forms import ContratoForm, DocumentoContratoForm, PlanilhaPreviaForm, PrevisaoContratoForm, ResolverImportacaoForm, moeda_para_decimal, erro_de_parcela_paga_no_futuro
 from . import importacao as importacao_contratos
 from .exclusao import excluir_contrato
 from .models import Contrato, DocumentoContrato, ImportacaoContratoPendente
@@ -268,6 +268,12 @@ class ResolverImportacaoView(LoginRequiredMixin, View):
                 dias_mes = dados.get("dias_mes", "")
                 primeira = primeira_cobranca_para_vencimento(
                     datetime.date.fromisoformat(dados["vencimento"]), pagas, dados["estrutura"], dias_mes)
+                calendario = Contrato(
+                    estrutura=dados["estrutura"], data_inicio=datetime.date.fromisoformat(dados["inicio"]),
+                    primeira_cobranca=primeira, dias_cobranca_mes=dias_mes,
+                )
+                if erro := erro_de_parcela_paga_no_futuro(calendario, pagas):
+                    raise ValueError(erro)
                 contrato = Contrato.objects.create(primeira_cobranca=primeira, dias_cobranca_mes=dias_mes, cliente=cliente, aparelho=aparelho, imei=(dados.get("imei") or ""), apelido=dados["modelo"], aparelho_modelo=dados["modelo"], valor_total=total, valor_parcela=moeda_para_decimal(dados["valor"]), juros_diario=moeda_para_decimal(dados["juros"]), num_parcelas=int(dados["parcelas"]), estrutura=dados["estrutura"], data_inicio=datetime.date.fromisoformat(dados["inicio"]), proximo_vencimento=datetime.date.fromisoformat(dados["vencimento"]), observacoes=dados.get("observacoes", ""))
                 _gerar_parcelas_ao_salvar(request, contrato)
                 _registrar_parcelas_ja_pagas(request, contrato, pagas)

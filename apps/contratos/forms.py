@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 
 from django import forms
 from django.db import models
+from django.utils import timezone
 
 from apps.aparelhos.models import Aparelho
 from apps.aparelhos.catalogo import opcoes_modelos
@@ -319,6 +320,15 @@ class ContratoForm(forms.ModelForm):
         self._resolver_dia_de_cobranca(dados)
         return dados
 
+    def _post_clean(self):
+        # Só aqui a instância já tem a compra e o calendário informados.
+        super()._post_clean()
+        quantidade = self.cleaned_data.get("parcelas_ja_pagas")
+        if not quantidade or self.errors:
+            return
+        if erro := erro_de_parcela_paga_no_futuro(self.instance, quantidade):
+            self.add_error("parcelas_ja_pagas", erro)
+
     def _resolver_dia_de_cobranca(self, dados):
         """Valida o dia de cobrança e completa a primeira cobrança (sugerida quando vazia)."""
         contrato = self.instance
@@ -343,6 +353,36 @@ class ContratoForm(forms.ModelForm):
             return
         dados["primeira_cobranca"] = primeira
         contrato.dias_cobranca_mes = dias
+
+
+def erro_de_parcela_paga_no_futuro(contrato, quantidade: int, hoje=None) -> str:
+    """Mensagem de erro quando marcar como pagas as parcelas 1..``quantidade`` incluiria uma que ainda vai vencer.
+
+    "Parcelas já pagas" grava o vencimento como data do pagamento, então passar das vencidas criaria
+    recebimentos com data no futuro. Devolve ``""`` quando está tudo certo.
+    """
+    hoje = hoje or timezone.localdate()
+    existentes = {}
+    if contrato.pk:
+        existentes = {v.numero: v for v in contrato.vencimentos.prefetch_related("pagamentos")}
+    for numero in range(1, quantidade + 1):
+        venc = existentes.get(numero)
+        if venc is not None and venc.status == venc.Status.PAGO:
+            continue
+        if venc is not None and (venc.data_original or venc.pagamentos.all()):
+            data = venc.data_vencimento  # prorrogada ou com baixa: a edição do contrato não muda a data
+        else:
+            try:
+                data = contrato.data_da_parcela(numero)
+            except (ValueError, OverflowError):
+                return ""  # calendário incompleto ou longo demais: outras validações avisam
+        if data > hoje:
+            return (
+                f"A parcela {numero} só vence em {data:%d/%m/%Y} e não pode ser marcada como paga antes disso. "
+                f"Por este calendário, o máximo é {numero - 1}. Se o cliente já pagou mais que isso, "
+                "confira a data da primeira cobrança e a frequência."
+            )
+    return ""
 
 
 def _formata_moeda(valor: Decimal) -> str:
