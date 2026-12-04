@@ -10,11 +10,11 @@
   font-size: 15px; line-height: 1.45;
 }
 :root[data-tema="escuro"] .ic {
-  --ic-bg: #0f1713; --ic-surface: #16211b; --ic-ink: #eef4f0; --ic-muted: #b3c2ba; --ic-line: #2c3d33;
-  --ic-brand: #4fc08d; --ic-brand-ink: #0b1a12; --ic-brand-soft: #1b3a2b;
-  --ic-danger: #ff9a82; --ic-danger-soft: #3a1d17; --ic-warn: #f3c26b; --ic-warn-soft: #3a2d12;
-  --ic-ok: #6fdca6; --ic-ok-soft: #173627;
-  --ic-rec: #5fd39a; --ic-prev: #1f4434; --ic-prev2: #2a5a45; --ic-prev-edge: #7fe0b0;
+  --ic-bg: #111614; --ic-surface: #191f1c; --ic-ink: #e8eeea; --ic-muted: #b0bcb5; --ic-line: #304039;
+  --ic-brand: #82b99a; --ic-brand-ink: #102017; --ic-brand-soft: #20362a;
+  --ic-danger: #d99084; --ic-danger-soft: #3a2926; --ic-warn: #d4b477; --ic-warn-soft: #383124;
+  --ic-ok: #9bcaae; --ic-ok-soft: #22352b;
+  --ic-rec: #82b99a; --ic-prev: #334e42; --ic-prev2: #466355; --ic-prev-edge: #86b79b;
   --ic-shadow: none;
 }
 .ic *, .ic *::before, .ic *::after { box-sizing: border-box; }
