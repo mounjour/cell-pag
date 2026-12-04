@@ -325,10 +325,10 @@
   --ic-relatorios: #ea580c; --ic-juros: #ea580c; --ic-financeiro: #ea580c;
 }
 :root[data-tema="escuro"] .app-shell {
-  --ic-assistente: #60a5fa; --ic-inicio: #60a5fa; --ic-cobrar: #60a5fa; --ic-proximas: #60a5fa; --ic-bloqueio: #60a5fa; --ic-pix: #60a5fa; --ic-historico: #60a5fa; --ic-whatsapp: #60a5fa;
-  --ic-clientes: #a78bfa; --ic-contratos: #a78bfa; --ic-aparelhos: #a78bfa;
-  --ic-conexoes: #34d399;
-  --ic-relatorios: #fb923c; --ic-juros: #fb923c; --ic-financeiro: #fb923c;
+  --ic-assistente: #8fa9cf; --ic-inicio: #8fa9cf; --ic-cobrar: #8fa9cf; --ic-proximas: #8fa9cf; --ic-bloqueio: #8fa9cf; --ic-pix: #8fa9cf; --ic-historico: #8fa9cf; --ic-whatsapp: #8fa9cf;
+  --ic-clientes: #b0a1c8; --ic-contratos: #b0a1c8; --ic-aparelhos: #b0a1c8;
+  --ic-conexoes: #8abda4;
+  --ic-relatorios: #c9a27e; --ic-juros: #c9a27e; --ic-financeiro: #c9a27e;
 }
 :is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="inicio"] { color: var(--ic-inicio); }
 :is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="cobrar"] { color: var(--ic-cobrar); }
@@ -456,7 +456,7 @@ h1 > .icone { width: 1.05em; height: 1.05em; margin-right: 0.45rem; vertical-ali
 
 /* ── Marca CellPage ── */
 :root { --marca-1: #0a2a6b; --marca-2: #0a66ff; }
-:root[data-tema="escuro"] { --marca-1: #a9c2f7; --marca-2: #4d94ff; }
+:root[data-tema="escuro"] { --marca-1: #b5c3d9; --marca-2: #86a5cf; }
 .brand-nome { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
 .brand-nome b { color: var(--marca-1); font-weight: inherit; }
 .brand-nome i { color: var(--marca-2); font-style: normal; }
