@@ -10,11 +10,11 @@
   font-size: 15px; line-height: 1.45;
 }
 :root[data-tema="escuro"] .ic {
-  --ic-bg: #111614; --ic-surface: #191f1c; --ic-ink: #e8eeea; --ic-muted: #b0bcb5; --ic-line: #304039;
-  --ic-brand: #82b99a; --ic-brand-ink: #102017; --ic-brand-soft: #20362a;
-  --ic-danger: #d99084; --ic-danger-soft: #3a2926; --ic-warn: #d4b477; --ic-warn-soft: #383124;
-  --ic-ok: #9bcaae; --ic-ok-soft: #22352b;
-  --ic-rec: #82b99a; --ic-prev: #334e42; --ic-prev2: #466355; --ic-prev-edge: #86b79b;
+  --ic-bg: #111318; --ic-surface: #1a1e26; --ic-ink: #eceef2; --ic-muted: #b6bcc8; --ic-line: #303743;
+  --ic-brand: #8da8cc; --ic-brand-ink: #111722; --ic-brand-soft: #273549;
+  --ic-danger: #d99084; --ic-danger-soft: #3a2929; --ic-warn: #d4b477; --ic-warn-soft: #383124;
+  --ic-ok: #a0bdb2; --ic-ok-soft: #263630;
+  --ic-rec: #8da8cc; --ic-prev: #35475e; --ic-prev2: #4a5d77; --ic-prev-edge: #91a8c5;
   --ic-shadow: none;
 }
 .ic *, .ic *::before, .ic *::after { box-sizing: border-box; }

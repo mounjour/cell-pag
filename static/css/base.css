@@ -66,19 +66,19 @@
 @media all {
   :root[data-tema="escuro"] {
     color-scheme: dark;
-    --paper: #111416;
-    --surface: #191d1c;
-    --surface-2: #222725;
-    --ink: #e7ebe8;
-    --ink-soft: #b4bdb8;
-    --ink-faint: #89938e;
-    --line: #303936;
-    --line-strong: #46504b;
+    --paper: #111318;
+    --surface: #1a1d24;
+    --surface-2: #242933;
+    --ink: #eceef2;
+    --ink-soft: #b6bcc8;
+    --ink-faint: #8b93a1;
+    --line: #303640;
+    --line-strong: #475160;
 
-    --accent: #86a5cf;
-    --accent-ink: #a9bddb;
-    --accent-wash: #263241;
-    --on-accent: #10171d;
+    --accent: #8ea8cf;
+    --accent-ink: #b0c3df;
+    --accent-wash: #273448;
+    --on-accent: #101722;
 
     --amber: #d3b278;
     --amber-ink: #d9bb84;
@@ -86,14 +86,14 @@
     --critical: #d88f84;
     --critical-ink: #e0a095;
     --critical-wash: #3b2927;
-    --money: #8bc6a5;
-    --money-wash: #20342a;
-    --ok: #9bcaae;
-    --ok-ink: #a3d0b5;
-    --ok-wash: #22352b;
+    --money: #82b5b2;
+    --money-wash: #203238;
+    --ok: #a0bdb2;
+    --ok-ink: #a9c7bb;
+    --ok-wash: #263630;
 
-    --wa-ink: #8bc6a5;
-    --wa-wash: rgba(139, 198, 165, 0.16);
+    --wa-ink: #82b5a9;
+    --wa-wash: rgba(130, 181, 169, 0.16);
 
     --focus: #9ab6dc;
     --raise: 0 1px 2px rgb(0 0 0 / 40%);

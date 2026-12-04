@@ -327,7 +327,7 @@
 :root[data-tema="escuro"] .app-shell {
   --ic-assistente: #8fa9cf; --ic-inicio: #8fa9cf; --ic-cobrar: #8fa9cf; --ic-proximas: #8fa9cf; --ic-bloqueio: #8fa9cf; --ic-pix: #8fa9cf; --ic-historico: #8fa9cf; --ic-whatsapp: #8fa9cf;
   --ic-clientes: #b0a1c8; --ic-contratos: #b0a1c8; --ic-aparelhos: #b0a1c8;
-  --ic-conexoes: #8abda4;
+  --ic-conexoes: #82b5a9;
   --ic-relatorios: #c9a27e; --ic-juros: #c9a27e; --ic-financeiro: #c9a27e;
 }
 :is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="inicio"] { color: var(--ic-inicio); }
@@ -456,7 +456,7 @@ h1 > .icone { width: 1.05em; height: 1.05em; margin-right: 0.45rem; vertical-ali
 
 /* ── Marca CellPage ── */
 :root { --marca-1: #0a2a6b; --marca-2: #0a66ff; }
-:root[data-tema="escuro"] { --marca-1: #b5c3d9; --marca-2: #86a5cf; }
+:root[data-tema="escuro"] { --marca-1: #b8c6dc; --marca-2: #8ea8cf; }
 .brand-nome { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
 .brand-nome b { color: var(--marca-1); font-weight: inherit; }
 .brand-nome i { color: var(--marca-2); font-style: normal; }
