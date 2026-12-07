@@ -205,7 +205,7 @@ def baixar_automaticamente(recebimento: RecebimentoCora) -> Pagamento | None:
 
     O valor aceito está em :func:`_principal_coberto`. Com várias parcelas, a baixa é um único pagamento na mais
     antiga e o excedente quita as seguintes. Se mais de um contrato casar, ou nenhum, a entrada fica na lista
-    para a equipe decidir.
+    para a equipe decidir. Se sobrar atraso, o cliente recebe a cobrança do restante (:func:`_avisar_cliente`).
     """
     from apps.clientes.models import Cliente
 
@@ -231,6 +231,8 @@ def baixar_automaticamente(recebimento: RecebimentoCora) -> Pagamento | None:
 
     contrato, parcela, principal = candidatos[0]
     with transaction.atomic():
+        abertas = list(contrato.vencimentos.em_aberto().order_by("numero"))
+        suspensa = CobrancaCora.objects.filter(vencimento=parcela, status=CobrancaCora.Status.CANCELADO).exists()
         pagamento = Pagamento(
             contrato=contrato, vencimento=parcela, data_pagamento=dia, valor_pago=principal,
             juros_pago=recebimento.valor - principal, forma=Pagamento.Forma.PIX,
@@ -239,13 +241,33 @@ def baixar_automaticamente(recebimento: RecebimentoCora) -> Pagamento | None:
         pagamento.registrar()
         vincular(recebimento.pk, pagamento, None)
         encerrar_cobranca_automatica(pagamento)
+        ainda_abertas = set(contrato.vencimentos.em_aberto().values_list("pk", flat=True))
+        pagas = [v for v in abertas if v.pk not in ainda_abertas]
         pix = CobrancaCora.objects.filter(vencimento=parcela).first()
         if pix is not None:
             pix.total_pago, pix.pago_em, pix.status = recebimento.valor, recebimento.recebido_em, CobrancaCora.Status.PAGO
             pix.juros = pagamento.juros_pago  # o QR podia cobrar mais parcelas do que as pagas agora
             pix.save()
-            ao_confirmar_pix(pix, pagamento)
+            ao_confirmar_pix(pix, pagamento, confirmar=False)
+        # Depois do commit: nunca fazer chamada de rede dentro da transação da baixa.
+        transaction.on_commit(lambda: _avisar_cliente(
+            contrato, recebimento.valor, [] if suspensa else pagas, pix.pk if pix else None,
+        ))
     return pagamento
+
+
+def _avisar_cliente(contrato, valor, pagas, pix_id) -> None:
+    """Uma mensagem só por Pix: a cobrança do restante, quando cabe; senão, a confirmação de sempre."""
+    from .cobranca import enviar_cobranca_do_restante
+    from .comprovantes import enviar_confirmacao
+
+    try:
+        if enviar_cobranca_do_restante(contrato, valor, pagas):
+            return
+    except Exception:  # a baixa já foi gravada: o cliente ainda precisa da confirmação
+        logger.exception("Falha ao cobrar o restante do contrato %s", contrato.pk)
+    if pix_id:
+        enviar_confirmacao(pix_id)
 
 
 def _normaliza(texto: str) -> list[str]:

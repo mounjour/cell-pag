@@ -272,3 +272,82 @@ def test_varios_pix_seguidos_vao_quitando_o_atraso(cliente, extrato):
     assert not RecebimentoCora.objects.filter(pagamento__isnull=True).exists()
     qr.refresh_from_db()
     assert (qr.total_pago, qr.juros) == (Decimal("38.50"), Decimal("5.00"))
+
+
+@pytest.fixture
+def mensagens(monkeypatch, settings):
+    """Troca o envio do WhatsApp por uma lista: nenhuma mensagem real sai dos testes."""
+    from apps.pagamentos import cobranca, comprovantes
+
+    settings.PIX_MODO = "estatico"
+    settings.PIX_CHAVE = "pix@exemplo.com"
+    settings.PIX_RECEBEDOR_NOME = "Loja Teste"
+    settings.PIX_RECEBEDOR_CIDADE = "Fortaleza"
+    enviadas = []
+
+    def enviar(*, destinatario, texto):
+        enviadas.append(texto)
+        return {"simulado": False, "id": f"msg_{len(enviadas)}"}
+
+    monkeypatch.setattr(cobranca, "enviar_mensagem", enviar)
+    monkeypatch.setattr(comprovantes, "enviar_mensagem", enviar)
+    return enviadas
+
+
+def _receber(extrato, cliente, django_capture_on_commit_callbacks, valor, identificador="ent_r"):
+    from apps.pagamentos import recebidos
+
+    extrato.append(_entrada(identificador, valor, "Fulano", cliente.cpf))
+    with django_capture_on_commit_callbacks(execute=True):
+        recebidos.sincronizar(forcar=True)
+
+
+def test_pix_que_nao_cobre_o_atraso_cobra_o_restante_uma_vez(cliente, extrato, mensagens, django_capture_on_commit_callbacks):
+    from apps.pagamentos import recebidos
+    from apps.pagamentos.models import Cobranca, CobrancaCora
+
+    ct, parcelas = _contrato_diario(cliente, atrasos=[3, 2, 1])
+    _receber(extrato, cliente, django_capture_on_commit_callbacks, "38.50")
+    with django_capture_on_commit_callbacks(execute=True):
+        recebidos.sincronizar(forcar=True)  # a mesma entrada de novo não repete a mensagem
+
+    texto, codigo = mensagens
+    assert "Recebemos seu Pix de R$ 38,50" in texto
+    assert f"1 parcela(s): parcela 1 (venc. {parcelas[0].data_vencimento:%d/%m})" in texto
+    assert "Ainda faltam 2 parcela(s) vencidas:" in texto
+    assert "Parcelas: R$ 67,00\nJuros por atraso: R$ 10,00\nTotal: R$ 77,00" in texto
+    qr = CobrancaCora.objects.get(vencimento=parcelas[1])
+    assert codigo == qr.pix_copia_e_cola and qr.valor == Decimal("77.00")
+    do_dia = Cobranca.objects.get(contrato=ct)
+    assert do_dia.status == Cobranca.Status.ENVIADO and do_dia.vencimento == parcelas[1]
+
+
+def test_cobranca_do_restante_substitui_a_confirmacao(cliente, extrato, mensagens, django_capture_on_commit_callbacks):
+    from apps.pagamentos.models import CobrancaCora
+
+    _, parcelas = _contrato_diario(cliente, atrasos=[3, 2, 1])
+    CobrancaCora.objects.create(vencimento=parcelas[0], valor=Decimal("115.50"), juros=Decimal("15.00"),
+                                data_vencimento=parcelas[0].data_vencimento, status=CobrancaCora.Status.ABERTO)
+    _receber(extrato, cliente, django_capture_on_commit_callbacks, "77.00")
+    assert len(mensagens) == 2 and "Ainda faltam 1 parcela(s)" in mensagens[0]
+
+
+@pytest.mark.parametrize("motivo", ["quitou_tudo", "pausada", "suspensa"])
+def test_sem_cobranca_do_restante_vai_so_a_confirmacao(cliente, extrato, mensagens, django_capture_on_commit_callbacks, motivo):
+    from apps.pagamentos.models import CobrancaCora, ConfiguracaoCobranca
+
+    _, parcelas = _contrato_diario(cliente, atrasos=[2, 1])
+    CobrancaCora.objects.create(
+        vencimento=parcelas[0], valor=Decimal("77.00"), data_vencimento=parcelas[0].data_vencimento,
+        status=CobrancaCora.Status.CANCELADO if motivo == "suspensa" else CobrancaCora.Status.ABERTO)
+    if motivo == "pausada":
+        ConfiguracaoCobranca.definir(True)
+    _receber(extrato, cliente, django_capture_on_commit_callbacks, "77.00" if motivo == "quitou_tudo" else "38.50")
+    assert Pagamento.objects.count() == 1
+    assert len(mensagens) == 1 and "Recebemos o seu pagamento" in mensagens[0]
+
+
+def test_valores_da_cobranca_usam_separador_de_milhar():
+    from apps.pagamentos.cobranca import _reais
+
+    assert _reais(Decimal("1234.56")) == "R$ 1.234,56"
