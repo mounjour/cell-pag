@@ -222,3 +222,53 @@ def test_segundo_pix_de_mesmo_valor_nao_some_como_se_fosse_de_um_qr(cliente, ext
     recebidos.sincronizar(forcar=True)
     segunda = RecebimentoCora.objects.get(entrada_id="ent_b")
     assert segunda.situacao != RecebimentoCora.Situacao.VINCULADO or segunda.pagamento is not None
+
+
+@pytest.mark.parametrize("valor, principal, juros, quitadas", [
+    ("38.50", "33.50", "5.00", 1),
+    ("77.00", "67.00", "10.00", 2),
+    ("115.50", "100.50", "15.00", 3),
+])
+def test_pix_quita_as_parcelas_vencidas_mais_antigas(cliente, extrato, valor, principal, juros, quitadas):
+    from apps.pagamentos import recebidos
+
+    _, parcelas = _contrato_diario(cliente, atrasos=[3, 2, 1])
+    extrato.append(_entrada("ent_n", valor, "Fulano", cliente.cpf))
+    recebidos.sincronizar(forcar=True)
+    pagamento = Pagamento.objects.get()
+    assert pagamento.vencimento == parcelas[0]
+    assert (pagamento.valor_pago, pagamento.juros_pago) == (Decimal(principal), Decimal(juros))
+    for parcela in parcelas:
+        parcela.refresh_from_db()
+    assert [p.status == Vencimento.Status.PAGO for p in parcelas] == [n < quitadas for n in range(3)]
+    assert RecebimentoCora.objects.get().pagamento == pagamento
+
+
+@pytest.mark.parametrize("valor", ["33.50", "50.00", "80.00"])
+def test_valor_que_nao_fecha_parcelas_fica_para_a_equipe(cliente, extrato, valor):
+    from apps.pagamentos import recebidos
+
+    _contrato_diario(cliente, atrasos=[3, 2, 1])
+    extrato.append(_entrada("ent_x", valor, "Fulano", cliente.cpf))
+    recebidos.sincronizar(forcar=True)
+    assert not Pagamento.objects.exists()
+    assert RecebimentoCora.objects.get().situacao == RecebimentoCora.Situacao.NOVO
+
+
+def test_varios_pix_seguidos_vao_quitando_o_atraso(cliente, extrato):
+    """Caso real: 38,50, depois 77,00 e depois 38,50, com o QR gerado cobrando o total de todas."""
+    from apps.pagamentos import recebidos
+    from apps.pagamentos.models import CobrancaCora
+
+    _, parcelas = _contrato_diario(cliente, atrasos=[4, 3, 2, 1])
+    qr = CobrancaCora.objects.create(vencimento=parcelas[0], cora_id="inv_total", valor=Decimal("154.00"),
+                                     juros=Decimal("20.00"), data_vencimento=parcelas[0].data_vencimento,
+                                     status=CobrancaCora.Status.ABERTO)
+    for identificador, valor in (("ent_a", "38.50"), ("ent_b", "77.00"), ("ent_c", "38.50")):
+        extrato.append(_entrada(identificador, valor, "Fulano", cliente.cpf))
+        recebidos.sincronizar(forcar=True)
+    assert Pagamento.objects.count() == 3
+    assert not Vencimento.objects.em_aberto().exists()
+    assert not RecebimentoCora.objects.filter(pagamento__isnull=True).exists()
+    qr.refresh_from_db()
+    assert (qr.total_pago, qr.juros) == (Decimal("38.50"), Decimal("5.00"))

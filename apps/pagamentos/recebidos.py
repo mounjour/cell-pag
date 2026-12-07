@@ -45,7 +45,7 @@ def sincronizar(dias: int = 30, forcar: bool = False) -> str:
     novas = [e for e in entradas if e["id"] not in existentes and e["tipo"] == "PIX"]
     # Pagamento de um QR do próprio sistema já tem baixa pelo webhook: não entra na lista.
     de_qr = _entradas_de_qr(novas)
-    for entrada in novas:
+    for entrada in sorted(novas, key=lambda e: e["recebido_em"]):  # a mais antiga quita primeiro
         de_fatura = entrada["id"] in de_qr
         recebimento = RecebimentoCora.objects.create(
             entrada_id=entrada["id"], valor=entrada["valor"], recebido_em=entrada["recebido_em"],
@@ -176,18 +176,41 @@ def ligar_entrada_ao_pagamento(pagamento, usuario):
     return candidatos[0]
 
 
-def baixar_automaticamente(recebimento: RecebimentoCora) -> Pagamento | None:
-    """Dá a baixa quando o CPF de quem pagou é de um cliente e o valor cabe em **uma só** parcela em aberto.
+def _principal_coberto(contrato, parcela, valor, dia):
+    """Quanto do ``valor`` é principal, quando ele permite baixa sozinha a partir de ``parcela`` (a mais antiga).
 
-    O valor precisa estar entre a parcela (principal) e parcela + juros do dia do pagamento: assim quem pagou o
-    código de ontem (juros menor) também é reconhecido. Se mais de um contrato casar, ou nenhum, a entrada fica
-    na lista para a equipe decidir.
+    Vale a soma exata (parcela + juros) das N parcelas vencidas mais antigas. Vale também o que fica entre o
+    principal e o total de tudo o que o Pix cobra hoje: assim quem pagou o código de ontem (juros menor) é
+    reconhecido. Qualquer outro valor devolve ``None``.
+    """
+    from .agenda import parcelas_a_cobrar
+    from .pix_cora import composicao_do_pix
+
+    parcelas = parcelas_a_cobrar(contrato, dia)
+    if parcelas and parcelas[0].numero == parcela.numero:
+        principal = total = 0
+        for item in parcelas:
+            principal += item.saldo
+            total += item.total
+            if total == valor:
+                return principal
+    principal, juros = composicao_do_pix(parcela, dia)
+    if principal > 0 and principal <= valor <= principal + juros:
+        return principal
+    return None
+
+
+def baixar_automaticamente(recebimento: RecebimentoCora) -> Pagamento | None:
+    """Dá a baixa quando o CPF de quem pagou é de um cliente e o valor casa com **um só** contrato.
+
+    O valor aceito está em :func:`_principal_coberto`. Com várias parcelas, a baixa é um único pagamento na mais
+    antiga e o excedente quita as seguintes. Se mais de um contrato casar, ou nenhum, a entrada fica na lista
+    para a equipe decidir.
     """
     from apps.clientes.models import Cliente
 
     from .comprovantes import ao_confirmar_pix
     from .limpeza import encerrar_cobranca_automatica
-    from .pix_cora import composicao_do_pix
 
     if not recebimento.documento:
         return None
@@ -200,8 +223,8 @@ def baixar_automaticamente(recebimento: RecebimentoCora) -> Pagamento | None:
             )
             if parcela is None:
                 continue
-            principal, juros = composicao_do_pix(parcela, dia)
-            if principal > 0 and principal <= recebimento.valor <= principal + juros:
+            principal = _principal_coberto(contrato, parcela, recebimento.valor, dia)
+            if principal is not None:
                 candidatos.append((contrato, parcela, principal))
     if len(candidatos) != 1:
         return None
@@ -219,7 +242,7 @@ def baixar_automaticamente(recebimento: RecebimentoCora) -> Pagamento | None:
         pix = CobrancaCora.objects.filter(vencimento=parcela).first()
         if pix is not None:
             pix.total_pago, pix.pago_em, pix.status = recebimento.valor, recebimento.recebido_em, CobrancaCora.Status.PAGO
-            pix.juros = min(pix.juros, recebimento.valor)
+            pix.juros = pagamento.juros_pago  # o QR podia cobrar mais parcelas do que as pagas agora
             pix.save()
             ao_confirmar_pix(pix, pagamento)
     return pagamento
