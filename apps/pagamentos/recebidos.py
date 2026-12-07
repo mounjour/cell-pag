@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from . import cora_api
 from .models import CobrancaCora, Pagamento, RecebimentoCora
+from .pix_cora import PREFIXO_BAIXA_AUTOMATICA
 
 logger = logging.getLogger("pagamentos.recebidos")
 
@@ -41,16 +42,11 @@ def sincronizar(dias: int = 30, forcar: bool = False) -> str:
         return f"Não consegui consultar o extrato da Cora agora: {exc}"
 
     existentes = set(RecebimentoCora.objects.values_list("entrada_id", flat=True))
-    pagos = list(CobrancaCora.objects.filter(status=CobrancaCora.Status.PAGO, pago_em__isnull=False)
-                 .values_list("total_pago", "pago_em"))
-    for entrada in entradas:
-        if entrada["id"] in existentes or entrada["tipo"] != "PIX":
-            continue
-        # Pagamento de um QR do próprio sistema já tem baixa pelo webhook: não entra na lista.
-        de_fatura = any(
-            total == entrada["valor"] and abs((pago_em - entrada["recebido_em"]).total_seconds()) < 2 * 86400
-            for total, pago_em in pagos
-        )
+    novas = [e for e in entradas if e["id"] not in existentes and e["tipo"] == "PIX"]
+    # Pagamento de um QR do próprio sistema já tem baixa pelo webhook: não entra na lista.
+    de_qr = _entradas_de_qr(novas)
+    for entrada in novas:
+        de_fatura = entrada["id"] in de_qr
         recebimento = RecebimentoCora.objects.create(
             entrada_id=entrada["id"], valor=entrada["valor"], recebido_em=entrada["recebido_em"],
             tipo=entrada["tipo"], nome=entrada["nome"], documento=entrada["documento"],
@@ -61,6 +57,71 @@ def sincronizar(dias: int = 30, forcar: bool = False) -> str:
             _tratar_entrada_nova(recebimento)
     cache.set(_CHAVE_SINCRONIA, True, _TTL_SINCRONIA)
     return ""
+
+
+def _faturas_sem_entrada() -> list[CobrancaCora]:
+    """Faturas (QR) da Cora pagas cuja entrada no extrato ainda não foi reconhecida.
+
+    Só vale a fatura que a própria Cora confirmou (com baixa pelo webhook ou marcada como duplicidade). O registro
+    marcado como pago por uma baixa do extrato ou pelo código estático não é fatura paga: se contasse, o próximo Pix
+    de mesmo valor sumiria da lista sem gerar pagamento. Cada fatura corresponde a uma única entrada.
+    """
+    desde = timezone.now() - datetime.timedelta(days=45)
+    faturas = []
+    pagas = (CobrancaCora.objects.filter(status=CobrancaCora.Status.PAGO, pago_em__gte=desde)
+             .exclude(cora_id__isnull=True).exclude(cora_id="").select_related("vencimento__contrato__cliente"))
+    for fatura in pagas:
+        baixas = Pagamento.objects.filter(vencimento=fatura.vencimento_id, observacao__contains=f"({fatura.cora_id})")
+        if not (fatura.duplicada or baixas.exists()):
+            continue
+        if RecebimentoCora.objects.filter(pagamento__in=baixas).exists():
+            continue  # a equipe já ligou uma entrada a esta baixa
+        faturas.append(fatura)
+
+    # Entradas já reconhecidas como de QR (registradas sem pagamento ligado) ocupam a fatura delas.
+    reconhecidas = RecebimentoCora.objects.filter(
+        situacao=RecebimentoCora.Situacao.VINCULADO, pagamento__isnull=True, recebido_em__gte=desde,
+    ).order_by("recebido_em")
+    for item in reconhecidas:
+        _consumir_fatura(faturas, item.valor, item.recebido_em, item.documento)
+    return faturas
+
+
+def _consumir_fatura(faturas: list, valor, recebido_em, documento: str) -> bool:
+    """Tira da lista a fatura de mesmo valor, paga até 2 dias antes ou depois e do mesmo CPF (a mais próxima)."""
+    candidatas = [
+        f for f in faturas
+        if f.total_pago == valor and abs((f.pago_em - recebido_em).total_seconds()) < 2 * 86400
+        and (not documento or f.vencimento.contrato.cliente.cpf == documento)
+    ]
+    if not candidatas:
+        return False
+    faturas.remove(min(candidatas, key=lambda f: abs((f.pago_em - recebido_em).total_seconds())))
+    return True
+
+
+def _entradas_de_qr(entradas: list[dict]) -> set[str]:
+    """Ids das entradas novas do extrato que são o pagamento de um QR do sistema."""
+    from apps.clientes.models import Cliente
+
+    if not entradas:
+        return set()
+    faturas = _faturas_sem_entrada()
+    em_ordem = sorted(entradas, key=lambda e: e["recebido_em"])
+    # Primeiro quem tem o CPF do cliente da fatura.
+    de_qr = {
+        e["id"] for e in em_ordem
+        if e["documento"] and _consumir_fatura(faturas, e["valor"], e["recebido_em"], e["documento"])
+    }
+    # Depois quem não dá para identificar (sem CPF, ou CPF de fora do cadastro: um parente pagando o QR).
+    # CPF de outro cliente não entra: é o pagamento da parcela dele.
+    cpfs = set(Cliente.objects.values_list("cpf", flat=True))
+    de_qr |= {
+        e["id"] for e in em_ordem
+        if e["id"] not in de_qr and e["documento"] not in cpfs - {""}
+        and _consumir_fatura(faturas, e["valor"], e["recebido_em"], "")
+    }
+    return de_qr
 
 
 def _tratar_entrada_nova(recebimento: RecebimentoCora) -> None:
@@ -76,13 +137,15 @@ def _tratar_entrada_nova(recebimento: RecebimentoCora) -> None:
 
 
 def _pagamento_ja_registrado(recebimento: RecebimentoCora):
-    """Pagamento Pix do mesmo CPF, no mesmo dia e com o mesmo total (parcela + juros): foi registrado à mão."""
+    """Pagamento Pix do mesmo CPF, no mesmo dia e com o mesmo total (parcela + juros): foi registrado à mão.
+
+    A baixa feita pelo webhook não conta: ela pertence à entrada do QR dela, reconhecida em :func:`_entradas_de_qr`."""
     if not recebimento.documento:
         return None
     dia = timezone.localtime(recebimento.recebido_em).date()
     candidatos = Pagamento.objects.filter(
         contrato__cliente__cpf=recebimento.documento, data_pagamento=dia, forma=Pagamento.Forma.PIX,
-    ).exclude(recebimentos_cora__isnull=False)
+    ).exclude(recebimentos_cora__isnull=False).exclude(observacao__startswith=PREFIXO_BAIXA_AUTOMATICA)
     return next((p for p in candidatos if p.valor_pago + p.juros_pago == recebimento.valor), None)
 
 

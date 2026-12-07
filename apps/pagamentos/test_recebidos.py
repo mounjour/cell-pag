@@ -61,11 +61,46 @@ def test_pagamento_de_qr_do_sistema_nao_vira_pendencia(auth_client, cliente, ext
 
     ct = novo_contrato(cliente, estrutura=Contrato.Estrutura.MENSAL, valor_parcela="300.00", num_parcelas=3)
     venc = Vencimento.objects.create(contrato=ct, numero=1, valor_previsto=Decimal("300.00"), data_vencimento=timezone.localdate())
-    CobrancaCora.objects.create(vencimento=venc, valor=Decimal("300.00"), data_vencimento=venc.data_vencimento,
-                                status=CobrancaCora.Status.PAGO, total_pago=Decimal("300.00"), pago_em=timezone.now())
-    extrato.append(_entrada("ent_qr", "300.00", "Fulano", "00000000000"))
+    _qr_pago_pelo_webhook(ct, venc, "300.00")
+    extrato.append(_entrada("ent_qr", "300.00", "Fulano", "00000000000"))  # parente pagando o QR
     auth_client.get(reverse("pagamentos:recebidos"))
     assert RecebimentoCora.objects.get().situacao == RecebimentoCora.Situacao.VINCULADO
+
+
+def _qr_pago_pelo_webhook(contrato, vencimento, valor, cora_id="inv_qr"):
+    from apps.pagamentos.models import CobrancaCora
+
+    CobrancaCora.objects.create(vencimento=vencimento, cora_id=cora_id, valor=Decimal(valor),
+                                data_vencimento=vencimento.data_vencimento, status=CobrancaCora.Status.PAGO,
+                                total_pago=Decimal(valor), pago_em=timezone.now())
+    Pagamento(contrato=contrato, vencimento=vencimento, valor_pago=Decimal(valor),
+              data_pagamento=timezone.localdate(), forma="pix",
+              observacao=f"Baixa automática pela Cora ({cora_id}).").registrar()
+
+
+def test_um_qr_pago_absorve_uma_unica_entrada(cliente, extrato):
+    from apps.pagamentos import recebidos
+
+    ct, venc = _contrato_com_parcela(cliente)
+    _qr_pago_pelo_webhook(ct, venc, "300.00")
+    extrato.append(_entrada("ent_1", "300.00", "Fulano", cliente.cpf))
+    recebidos.sincronizar(forcar=True)
+    extrato.append(_entrada("ent_2", "300.00", "Fulano", cliente.cpf))
+    recebidos.sincronizar(forcar=True)
+    situacoes = dict(RecebimentoCora.objects.values_list("entrada_id", "situacao"))
+    assert situacoes == {"ent_1": RecebimentoCora.Situacao.VINCULADO, "ent_2": RecebimentoCora.Situacao.NOVO}
+
+
+def test_qr_pago_de_um_cliente_nao_esconde_o_pix_de_outro(cliente, extrato):
+    from apps.clientes.models import Cliente
+    from apps.pagamentos import recebidos
+
+    ct, venc = _contrato_com_parcela(cliente)
+    _qr_pago_pelo_webhook(ct, venc, "300.00")
+    outro = Cliente.objects.create(nome="Outro Cliente", cpf="11144477735")
+    extrato.append(_entrada("ent_outro", "300.00", "Outro", outro.cpf))
+    recebidos.sincronizar(forcar=True)
+    assert RecebimentoCora.objects.get().situacao == RecebimentoCora.Situacao.NOVO
 
 
 def _contrato_com_parcela(cliente, dias_de_atraso=0, valor="300.00"):
@@ -158,3 +193,32 @@ def test_pix_com_juros_abre_a_baixa_com_o_juros_separado(auth_client, cliente):
 
     inicial = auth_client.get(reverse("pagamentos:novo", args=[ct.pk]) + f"?recebido={entrada.pk}").context["form"].initial
     assert inicial["valor_pago"] == "300,00" and inicial["juros_pago"] == "5,00"
+
+
+def _contrato_diario(cliente, atrasos, **kwargs):
+    """Contrato diário de 33,50 (+ 5,00 de juros por diária vencida); uma parcela para cada item de ``atrasos``."""
+    ct = novo_contrato(cliente, valor_parcela="33.50", num_parcelas=30, juros_diario=Decimal("5.00"), **kwargs)
+    parcelas = [
+        Vencimento.objects.create(contrato=ct, numero=numero, valor_previsto=Decimal("33.50"),
+                                  data_vencimento=timezone.localdate() - datetime.timedelta(days=dias))
+        for numero, dias in enumerate(atrasos, start=1)
+    ]
+    return ct, parcelas
+
+
+def test_segundo_pix_de_mesmo_valor_nao_some_como_se_fosse_de_um_qr(cliente, extrato):
+    from apps.pagamentos import recebidos
+    from apps.pagamentos.models import CobrancaCora
+
+    _, (parcela,) = _contrato_diario(cliente, atrasos=[1])
+    CobrancaCora.objects.create(vencimento=parcela, cora_id="inv_a", valor=Decimal("38.50"), juros=Decimal("5.00"),
+                                data_vencimento=parcela.data_vencimento, status=CobrancaCora.Status.ABERTO)
+    extrato.append(_entrada("ent_a", "38.50", "Fulano", cliente.cpf))
+    recebidos.sincronizar(forcar=True)
+    assert Pagamento.objects.count() == 1
+
+    _contrato_diario(cliente, atrasos=[1])  # nova dívida do mesmo valor
+    extrato.append(_entrada("ent_b", "38.50", "Fulano", cliente.cpf))
+    recebidos.sincronizar(forcar=True)
+    segunda = RecebimentoCora.objects.get(entrada_id="ent_b")
+    assert segunda.situacao != RecebimentoCora.Situacao.VINCULADO or segunda.pagamento is not None
