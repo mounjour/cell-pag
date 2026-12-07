@@ -525,6 +525,8 @@ def validar_perdao(p: dict) -> tuple[dict, str, list[str]]:
     from apps.pagamentos import acordos
 
     contrato = _contrato(p.get("contrato_id"))
+    if p.get("parcelas") or p.get("todas") in (True, "true", "sim"):
+        return _validar_perdao_em_lote(contrato, p)
     venc = _parcela(contrato, p.get("parcela_numero"))
     if motivo := acordos.motivo_para_nao_negociar(venc):
         raise ErroFerramenta(motivo)
@@ -543,9 +545,49 @@ def validar_perdao(p: dict) -> tuple[dict, str, list[str]]:
     )
 
 
+def _validar_perdao_em_lote(contrato: Contrato, p: dict) -> tuple[dict, str, list[str]]:
+    from apps.pagamentos import acordos
+
+    if p.get("parcela_numero") not in (None, ""):
+        raise ErroFerramenta("Use parcela_numero (uma parcela) OU parcelas/todas (várias), não os dois.")
+    numeros = None
+    if p.get("parcelas"):
+        try:
+            numeros = [int(n) for n in p["parcelas"]]
+        except (TypeError, ValueError):
+            raise ErroFerramenta("O campo parcelas é uma lista de números, ex.: [3, 4].")
+    valor = _dinheiro(p["juros"], "os juros a perdoar", exclusivo=True) if p.get("juros") not in (None, "") else None
+    try:
+        plano = acordos.planejar_dispensa(contrato, numeros=numeros, valor=valor)
+    except acordos.AcordoInvalido as exc:
+        raise ErroFerramenta(str(exc))
+    total = sum(juros for _, juros in plano)
+    detalhe = ", ".join(f"parcela {v.numero} ({_brl(juros)})" for v, juros in plano)
+    nota = str(p.get("nota") or "")[:200]
+    return (
+        {"contrato_id": contrato.pk, "parcelas": [v.numero for v, _ in plano], "juros": str(total), "nota": nota},
+        f"Perdoar {_brl(total)} de juros de {_nome_do_contrato(contrato)}: {detalhe}"
+        + (f" ({nota})." if nota else "."),
+        [],
+    )
+
+
 def executar_perdao(p: dict, usuario) -> str:
     from apps.pagamentos import acordos
 
+    if "parcelas" in p:
+        try:
+            feitos, avisos = acordos.dispensar_juros(
+                _contrato(p["contrato_id"]), numeros=p["parcelas"], valor=Decimal(p["juros"]), autor=usuario,
+                nota=p["nota"] or MARCA_ASSISTENTE,
+            )
+        except acordos.AcordoInvalido as exc:
+            raise ErroFerramenta(str(exc))
+        ids = ", ".join(str(a.pk) for a in feitos)
+        return (
+            f"{_brl(p['juros'])} de juros perdoados em {len(feitos)} parcela(s) (acordos {ids})."
+            + "".join(f" {t}" for _, t in avisos)
+        )
     venc = _contrato(p["contrato_id"]).vencimentos.get(numero=p["parcela_numero"])
     try:
         acordo, avisos = acordos.aplicar_acordo(
@@ -1191,9 +1233,11 @@ FERRAMENTAS = [
          "data_vencimento": {"type": "string", "description": "AAAA-MM-DD, nova data de cobrança."},
          "motivo": {"type": "string", "description": "Por que o ajuste (até 120 letras), ex.: troca de tela."},
      }, ["contrato_id"])},
-    {"name": "perdoar_juros", "description": "PERDOA juros de atraso de uma parcela (acordo). Sem o campo juros, perdoa todos os de hoje. A pessoa autoriza no pedido de permissão do Claude Desktop.",
+    {"name": "perdoar_juros", "description": "PERDOA (dispensa) juros de atraso: de uma parcela (parcela_numero), de várias (parcelas) ou de todas (todas). Sem o campo juros, perdoa todos os de hoje das parcelas escolhidas; com ele, em várias parcelas é o TOTAL, abatido das mais antigas. Cada parcela vira um acordo. A pessoa autoriza no pedido de permissão do Claude Desktop.",
      "input_schema": _esquema({
          "contrato_id": {"type": "integer"}, "parcela_numero": {"type": "integer"},
+         "parcelas": {"type": "array", "items": {"type": "integer"}, "description": "Números das parcelas, para várias de uma vez."},
+         "todas": {"type": "boolean", "description": "true = todas as parcelas do contrato com juros hoje."},
          "juros": {"type": "string", "description": "Quanto perdoar, ex.: 10.00. Omitido = todos os juros de hoje."},
          "nota": {"type": "string"},
      }, ["contrato_id"])},
