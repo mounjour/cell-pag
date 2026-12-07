@@ -349,3 +349,23 @@ def test_dispensa_de_parcela_nova_atualiza_o_pix_da_mais_antiga(diario, settings
     acordos.dispensar_juros(diario, numeros=[3])
     pix.refresh_from_db()
     assert pix.valor == Decimal("144.00")
+
+
+def test_dispensar_juros_pela_tela(auth_client, diario):
+    url = reverse("pagamentos:dispensar_juros", args=[diario.pk])
+    assert url in auth_client.get(reverse("contratos:detalhe", args=[diario.pk])).content.decode()
+    html = auth_client.get(url).content.decode()
+    assert "Juros hoje: R$ 15,00" in html and html.count("checked") == 3
+
+    recusado = auth_client.post(url, {"valor": "", "nota": ""})  # nenhuma parcela marcada
+    assert "Escolha ao menos uma parcela" in recusado.content.decode()
+
+    resposta = auth_client.post(url, {"parcelas": ["1", "2"], "valor": "7,00", "nota": "telefone"})
+    assert resposta.status_code == 302
+    assert _abonos(diario) == [Decimal("5"), Decimal("2"), Decimal("0"), Decimal("0")]
+
+
+def test_dispensar_juros_exige_login(client, diario):
+    resposta = client.post(reverse("pagamentos:dispensar_juros", args=[diario.pk]), {"parcelas": ["1"]})
+    assert resposta.status_code == 302 and "/entrar/" in resposta["Location"]
+    assert not Acordo.objects.exists()

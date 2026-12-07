@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Dispensar juros{% endblock %}
+
+{% block content %}
+{% url 'contratos:detalhe' contrato.pk as volta_url %}{% include "_voltar.html" with url=volta_url %}
+<h1>Dispensar juros</h1>
+<p class="note">{{ contrato.cliente.nome }}, {{ contrato.apelido }}. Cada parcela ganha um acordo, que pode ser desfeito enquanto ela não for paga. Se houver Pix aberto, ele é refeito com o valor novo (no modo de fatura, a Cora cobra R$ 0,30 por cancelamento).</p>
+
+{% if tem_juros %}
+  <section class="card">
+    <p><strong>Juros hoje: R$ {{ total_juros|floatformat:"2g" }}</strong></p>
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      <fieldset>
+        <legend>{{ form.parcelas.label }}</legend>
+        {% for opcao in form.parcelas %}
+          <label class="check-linha">{{ opcao.tag }} {{ opcao.choice_label }}</label>
+        {% endfor %}
+        {{ form.parcelas.errors }}
+      </fieldset>
+      {% include "_field.html" with field=form.valor %}
+      {% include "_field.html" with field=form.nota %}
+      <div class="form-actions"><button type="submit" class="btn">{% include "_icone.html" with nome="salvar" %}Dispensar juros</button></div>
+    </form>
+  </section>
+{% else %}
+  <p class="empty">Este contrato não tem juros para dispensar hoje.</p>
+{% endif %}
+{% endblock %}

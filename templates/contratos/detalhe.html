@@ -131,6 +131,9 @@
 {% with vencimentos=contrato.vencimentos.all total_venc=contrato.vencimentos.count %}
   {% if vencimentos %}
     <p class="count">{{ total_venc }} parcela{{ total_venc|pluralize }} gerada{{ total_venc|pluralize }}{% if total_venc > vencimentos_exibidos|length %}, mostrando {{ vencimentos_exibidos|length }} (a partir da primeira em aberto), <a href="?todas=1">ver todas</a>{% elif ver_todas and total_venc > 24 %}, <a href="?">mostrar menos</a>{% endif %}.</p>
+    {% if not contrato.quitado and resumo_cobranca.juros > 0 %}
+      <p><a class="btn secondary" href="{% url 'pagamentos:dispensar_juros' contrato.pk %}">{% include "_icone.html" with nome="negociar" %}Dispensar juros</a></p>
+    {% endif %}
     {% if not contrato.quitado and contrato.valor_parcela %}
       <form method="post" action="{% url 'contratos:gerar_vencimentos' contrato.pk %}" class="ct-gerar">
         {% csrf_token %}

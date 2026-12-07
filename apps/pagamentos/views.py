@@ -33,7 +33,7 @@ from .contatos import promessas_a_retornar
 from .proximas import JANELAS, proximas_cobrancas
 from . import acordos, parcelas, recebidos
 from .forms import (
-    AcordoNovaDataForm, AcordoPerdaoForm, ContatoDeCobrancaForm, PagamentoEdicaoForm, PagamentoForm, ParcelaEditarForm,
+    AcordoNovaDataForm, AcordoPerdaoForm, DispensarJurosForm, ContatoDeCobrancaForm, PagamentoEdicaoForm, PagamentoForm, ParcelaEditarForm,
 )
 from .comprovantes import conferir_na_cora
 from .limpeza import encerrar_cobranca_automatica
@@ -152,6 +152,48 @@ class AcordoView(LoginRequiredMixin, View):
         ctx["form_perdao"] = form if not usa_data else AcordoPerdaoForm(initial={"juros": hoje_juros})
         ctx["form_data"] = form if usa_data else AcordoNovaDataForm()
         return render(request, self.template_name, ctx)
+
+
+class DispensarJurosView(LoginRequiredMixin, View):
+    """Dispensa juros de várias parcelas de um contrato (GET mostra, POST aplica)."""
+
+    template_name = "pagamentos/dispensar_juros.html"
+
+    def _contrato(self, pk):
+        return get_object_or_404(Contrato.objects.select_related("cliente"), pk=pk)
+
+    def _render(self, request, contrato, com_juros, form):
+        return render(request, self.template_name, {
+            "contrato": contrato, "form": form, "tem_juros": bool(com_juros) and not contrato.quitado,
+            "total_juros": sum((juros for _, juros in com_juros), Decimal("0.00")),
+        })
+
+    def get(self, request, contrato_pk):
+        contrato = self._contrato(contrato_pk)
+        com_juros = acordos.parcelas_com_juros(contrato)
+        form = DispensarJurosForm(com_juros=com_juros, initial={"parcelas": [v.numero for v, _ in com_juros]})
+        return self._render(request, contrato, com_juros, form)
+
+    def post(self, request, contrato_pk):
+        contrato = self._contrato(contrato_pk)
+        com_juros = acordos.parcelas_com_juros(contrato)
+        form = DispensarJurosForm(request.POST, com_juros=com_juros)
+        if form.is_valid():
+            try:
+                feitos, avisos = acordos.dispensar_juros(
+                    contrato, numeros=form.cleaned_data["parcelas"], valor=form.cleaned_data["valor"],
+                    autor=request.user, nota=form.cleaned_data["nota"],
+                )
+            except acordos.AcordoInvalido as exc:
+                form.add_error(None, str(exc))
+            else:
+                total = f"{sum(a.juros_perdoados for a in feitos):.2f}".replace(".", ",")
+                numeros = ", ".join(str(a.vencimento.numero) for a in feitos)
+                messages.success(request, f"R$ {total} de juros dispensados na(s) parcela(s) {numeros}.")
+                for nivel, texto in avisos:
+                    getattr(messages, nivel)(request, texto)
+                return redirect(reverse("contratos:detalhe", args=[contrato.pk]) + "#acordos")
+        return self._render(request, contrato, com_juros, form)
 
 
 class ParcelaEditarView(LoginRequiredMixin, View):

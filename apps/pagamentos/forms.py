@@ -255,6 +255,42 @@ class AcordoPerdaoForm(forms.Form):
         return valor
 
 
+class DispensarJurosForm(forms.Form):
+    """Dispensar juros de várias parcelas. Sem ``valor``, zera os juros das marcadas."""
+
+    parcelas = forms.TypedMultipleChoiceField(
+        coerce=int, required=False, widget=forms.CheckboxSelectMultiple, label="Parcelas",
+    )
+    valor = forms.CharField(
+        label="Valor a dispensar (R$, opcional)", required=False,
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "todo o juros", "class": "money"}),
+        help_text="Em branco, dispensa todo o juros das parcelas marcadas. Com valor, abate das mais antigas.",
+    )
+    nota = forms.CharField(
+        label="Anotação (opcional)", required=False, max_length=200,
+        widget=forms.TextInput(attrs={"placeholder": "Ex.: acordo por telefone"}),
+    )
+
+    def __init__(self, *args, com_juros=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["parcelas"].choices = [
+            (v.numero, f"Parcela {v.numero} · {v.data_vencimento:%d/%m/%Y} · juros R$ {f'{juros:.2f}'.replace('.', ',')}")
+            for v, juros in com_juros
+        ]
+
+    def clean_valor(self):
+        texto = (self.cleaned_data.get("valor") or "").strip()
+        if not texto:
+            return None
+        try:
+            valor = moeda_para_decimal(texto)
+        except forms.ValidationError:
+            raise forms.ValidationError("Informe um valor válido, ex.: 15,00.") from None
+        if valor is None or valor <= 0:
+            raise forms.ValidationError("Informe um valor maior que zero.")
+        return valor
+
+
 class AcordoNovaDataForm(forms.Form):
     """Marcar uma nova data de cobrança para a parcela."""
 
