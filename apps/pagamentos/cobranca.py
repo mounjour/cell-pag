@@ -8,7 +8,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.utils import timezone
 
-from .agenda import montar_agenda_do_dia
+from .agenda import montar_agenda_do_dia, parcelas_a_cobrar
 from .models import Cobranca, CobrancaCora, ConfiguracaoCobranca, Vencimento
 from .pix_cora import obter_ou_criar_cobranca
 from .whatsapp import WhatsAppErro, conexao_caiu, enviar_imagem, enviar_mensagem, reiniciar_conexao
@@ -18,6 +18,11 @@ logger = logging.getLogger("pagamentos.cobranca")
 
 def _moeda(valor) -> str:
     return f"{valor:.2f}".replace(".", ",")
+
+
+def _reais(valor) -> str:
+    """``R$ 1.234,56``."""
+    return "R$ " + f"{valor:,.2f}".translate(str.maketrans(",.", ".,"))
 
 
 def _dias(n: int) -> str:
@@ -354,6 +359,72 @@ def mensagens_do_dia(dia: datetime.date, grupo: str = "") -> dict:
 
 def _destino_legivel(destinatario: str) -> str:
     return "o grupo do WhatsApp" if "@" in str(destinatario) else "o telefone do cliente"
+
+
+def _mensagem_do_restante(contrato, valor_recebido, pagas, restantes, hoje) -> str:
+    """Explica ao cliente o que o Pix pagou e por que ainda há cobrança. O copia e cola vai na mensagem seguinte."""
+    nome = (contrato.cliente.nome or "").split()
+    quitadas = ", ".join(f"parcela {v.numero} (venc. {v.data_vencimento:%d/%m})" for v in pagas)
+    saldo = sum((p.saldo for p in restantes), Decimal("0.00"))
+    juros = sum((p.juros for p in restantes), Decimal("0.00"))
+    de_hoje = " (contando a de hoje)" if any(not p.dias_atraso for p in restantes) else ""
+    return "\n\n".join([
+        f"Olá, {nome[0].title() if nome else ''}! Recebemos seu Pix de {_reais(valor_recebido)}. Obrigado!",
+        f"Com ele, demos baixa em {len(pagas)} parcela(s): {quitadas}.",
+        "O valor não cobriu todo o atraso, porque o Pix quita primeiro as parcelas mais antigas. "
+        f"Ainda faltam {len(restantes)} parcela(s) vencidas{de_hoje}:\n"
+        f"Parcelas: {_reais(saldo)}\nJuros por atraso: {_reais(juros)}\nTotal: {_reais(saldo + juros)}",
+        "Para regularizar, use o Pix copia e cola abaixo:",
+    ])
+
+
+def enviar_cobranca_do_restante(contrato, valor_recebido, pagas, hoje: datetime.date | None = None) -> bool:
+    """Depois de um Pix que quitou só parte do atraso, cobra o que falta. Devolve se a mensagem saiu.
+
+    Não envia (``False``) com as cobranças pausadas, sem parcela vencida, com a parcela suspensa ou sem um código
+    Pix no valor certo. Quem chama garante o "uma vez por Pix recebido". A mensagem vira a cobrança do dia do
+    contrato, para a rotina não mandar outra e uma baixa seguinte poder apagá-la.
+    """
+    hoje = hoje or timezone.localdate()
+    if not pagas or ConfiguracaoCobranca.esta_pausada():
+        return False
+    restantes = parcelas_a_cobrar(contrato, hoje)
+    if not any(p.dias_atraso for p in restantes):
+        return False
+    proxima = contrato.vencimentos.get(numero=restantes[0].numero)
+    pix = obter_ou_criar_cobranca(proxima, hoje=hoje)
+    total = sum((p.total for p in restantes), Decimal("0.00"))
+    if pix.status != CobrancaCora.Status.ABERTO or not pix.pix_copia_e_cola or pix.valor != total:
+        return False
+
+    destinatario = contrato.cliente.destino_whatsapp
+    mensagem = _mensagem_do_restante(contrato, valor_recebido, pagas, restantes, hoje)
+    try:
+        resposta = enviar_mensagem(destinatario=destinatario, texto=mensagem)
+    except WhatsAppErro as exc:
+        logger.warning("Cobrança do restante do contrato %s não enviada: %s", contrato.pk, exc)
+        return False
+    id_codigo, erro = "", ""
+    try:
+        id_codigo = enviar_mensagem(destinatario=destinatario, texto=pix.pix_copia_e_cola).get("id", "")
+    except WhatsAppErro as exc:
+        erro = f"Copia-e-cola não enviado: {exc}"
+        logger.warning("Copia-e-cola do restante do contrato %s não enviado: %s", contrato.pk, exc)
+
+    cobranca, _ = Cobranca.objects.get_or_create(
+        contrato=contrato, data_alvo=hoje, canal=Cobranca.Canal.WHATSAPP,
+        defaults={"destinatario": destinatario, "mensagem": mensagem},
+    )
+    cobranca.vencimento, cobranca.destinatario, cobranca.mensagem = proxima, destinatario, mensagem
+    cobranca.tentativas += 1
+    if resposta["simulado"]:
+        cobranca.erro = "Modo de simulação: mensagem não enviada."
+    else:
+        cobranca.status = Cobranca.Status.ENVIADO
+        cobranca.id_externo, cobranca.id_externo_codigo, cobranca.erro = resposta["id"], id_codigo, erro
+        cobranca.enviado_em, cobranca.entregue_em, cobranca.lido_em = timezone.now(), None, None
+    cobranca.save()
+    return True
 
 
 def enviar_agora(contrato, hoje: datetime.date | None = None, reenviar: bool = False) -> tuple[str, str]:
