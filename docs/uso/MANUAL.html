@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Manual de uso — Acompanhamento de Pagamentos de Celulares</title>
+<title>Manual de uso do CellPage</title>
 <style>
   :root{
     --bg:#edeae0; --surface:#f6f4ee; --surface-2:#eae7dc;
@@ -101,511 +101,306 @@
 </head>
 <body>
 <div class="wrap">
-
-<header class="doc">
-  <span class="eyebrow">Manual de operação</span>
-  <h1>Sistema de Acompanhamento de Pagamentos de Celulares</h1>
-  <p class="lead">Guia de uso no dia a dia (financeiro e dono). Explica cada página, o que fazer nela e as regras por trás dos números.</p>
-</header>
-
-<div class="callout">
-  <p>Documentação técnica de instalação e deploy fica em <code>README.md</code>, <code>docs/deploy/DEPLOY.md</code>, <code>docs/integracoes/WHATSAPP.md</code> e <code>docs/integracoes/CORA.md</code>. Este manual é só de <strong>operação</strong>.</p>
-</div>
-
-<nav class="toc" aria-label="Sumário">
-  <strong>Sumário</strong>
-  <ol>
-    <li><a href="#c1">Conceitos que aparecem em toda tela</a></li>
-    <li><a href="#c2">Entrar / Sair</a></li>
-    <li><a href="#c3">Barra de navegação</a></li>
-    <li><a href="#c4">Início — resumo do dia</a></li>
-    <li><a href="#c5">Clientes — lista</a></li>
-    <li><a href="#c6">Clientes — novo / editar</a></li>
-    <li><a href="#c7">Clientes — ficha do cliente</a></li>
-    <li><a href="#c8">Contratos — lista</a></li>
-    <li><a href="#c9">Contratos — novo / editar</a></li>
-    <li><a href="#c10">Contratos — detalhe do contrato</a></li>
-    <li><a href="#c11">Registrar pagamento (dar baixa)</a></li>
-    <li><a href="#c12">Cobrar hoje</a></li>
-    <li><a href="#c13">Pix</a></li>
-    <li><a href="#c14">Histórico de pagamentos</a></li>
-    <li><a href="#c15">Relatórios — só dono</a></li>
-    <li><a href="#c16">Admin — só equipe técnica</a></li>
-    <li><a href="#c17">Rotina do dia sugerida</a></li>
-    <li><a href="#c18">Automações (o que o sistema faz sozinho)</a></li>
-    <li><a href="#c19">Perguntas frequentes</a></li>
-  </ol>
-</nav>
-
-<h2 id="c1">1. Conceitos que aparecem em toda tela <a class="back" href="#">▲ topo</a></h2>
-
-<h3>Perfis de acesso</h3>
-<div class="tbl"><table>
-  <thead><tr><th>Perfil</th><th>Enxerga</th><th>Não enxerga</th></tr></thead>
-  <tbody>
-    <tr><td><b>Financeiro</b></td><td>Início, Clientes, Contratos, Cobrar hoje, Pix, Histórico</td><td>Relatórios, Admin</td></tr>
-    <tr><td><b>Dono</b></td><td>Tudo do financeiro <b>+ Relatórios</b></td><td>Admin (a não ser que também seja equipe/staff)</td></tr>
-    <tr><td><b>Equipe técnica (staff)</b></td><td>Tudo + <b>Admin</b></td><td>—</td></tr>
-  </tbody>
-</table></div>
-<p>O dono vê tudo que o financeiro vê e ainda tem os Relatórios. O contrário não vale. O perfil de cada usuário é definido no Admin (campo <strong>perfil</strong>).</p>
-
-<h3>Estruturas de pagamento</h3>
-<p>Como as parcelas se repetem no tempo. A primeira parcela vence <strong>um período depois</strong> da data de início (o dia da compra não conta como vencimento).</p>
-<div class="tbl"><table>
-  <thead><tr><th>Estrutura</th><th>Vencimento da parcela nº <em>n</em></th><th>Observação</th></tr></thead>
-  <tbody>
-    <tr><td><b>Diária</b></td><td>início + <em>n</em> dias</td><td>todo dia, domingo incluído</td></tr>
-    <tr><td><b>Semanal</b></td><td>início + 7×<em>n</em> dias</td><td>o atraso só começa <b>na segunda-feira</b> depois do domingo que fecha a semana</td></tr>
-    <tr><td><b>Por dezena</b></td><td>início + 10×<em>n</em> dias</td><td>"pegou dia 3, paga dia 13"</td></tr>
-    <tr><td><b>Quinzenal</b></td><td>início + 15×<em>n</em> dias</td><td>15 dias corridos, não é "duas vezes no mês"</td></tr>
-    <tr><td><b>Mensal</b></td><td>mesmo dia do mês, mês a mês</td><td>31/01 → cai em 28/02 nos meses curtos</td></tr>
-  </tbody>
-</table></div>
-
-<h3>Status e cores</h3>
-<p>O status é <strong>recalculado toda vez que a tela abre</strong>, com base na parcela em aberto mais antiga do contrato.</p>
-<div class="tbl"><table>
-  <thead><tr><th>Selo</th><th>Significado</th></tr></thead>
-  <tbody>
-    <tr><td><span class="pill g">Em dia</span></td><td>sem parcela vencida</td></tr>
-    <tr><td><span class="pill r">Atrasado</span></td><td>1 a 6 dias de atraso</td></tr>
-    <tr><td><span class="pill r">Inadimplente</span></td><td>7 dias de atraso ou mais</td></tr>
-    <tr><td><span class="pill n">Quitado</span></td><td>contrato encerrado; parou de cobrar</td></tr>
-  </tbody>
-</table></div>
-
-<h3>Juros</h3>
-<ul>
-  <li><strong>R$ 5,00 fixos por dia de atraso</strong> (5 × dias de atraso).</li>
-  <li>Começa a contar <strong>no dia seguinte</strong> ao vencimento (vencer "hoje" ainda não é atraso).</li>
-  <li>Na estrutura <strong>semanal</strong>, começa na segunda-feira após o domingo que fecha a semana.</li>
-  <li>No atraso, a cobrança continua <strong>todos os dias</strong>.</li>
-</ul>
-
-<h3>Alerta de bloqueio</h3>
-<p>Aos <strong>7 dias de atraso</strong> o sistema mostra <strong>"⚠ hora de bloquear o aparelho"</strong>. O sistema <strong>só avisa</strong> — o bloqueio em si é ação manual do vendedor.</p>
-
-<h3>Parcela (Vencimento) × Pagamento (baixa)</h3>
-<ul>
-  <li><strong>Parcela / Vencimento:</strong> o que o cliente <em>deve</em> pagar numa data (nº, data, valor previsto). O sistema gera automaticamente.</li>
-  <li><strong>Pagamento / baixa:</strong> o registro de que o dinheiro <em>entrou</em>. Você lança à mão.</li>
-  <li>Cada parcela aceita <strong>uma única baixa</strong>. Para corrigir, use <strong>estornar</strong> e lance de novo.</li>
-</ul>
-
-<h3>Dinheiro nos formulários</h3>
-<p>Digite com vírgula decimal: <code>1.234,56</code> ou <code>1234,56</code> ou <code>1234.56</code> — todos são aceitos. O sistema mostra sempre com vírgula.</p>
-
-<h3>Anexos (Comprovante e Documentos)</h3>
-<p>Os arquivos enviados em <strong>Comprovante</strong> (baixa) e <strong>Documentos</strong> (contrato) só aceitam <strong>PDF, JPG, JPEG, PNG ou WEBP</strong>, até <strong>10 MB</strong>. Outro tipo de arquivo é recusado com aviso na tela. O download exige estar <strong>logado</strong> — o link nunca abre para quem não tem acesso ao sistema.</p>
-
-<h2 id="c2">2. Entrar / Sair <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/entrar/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todo mundo (é a porta de entrada).</p>
-<p>Qualquer endereço do sistema sem login manda para esta tela.</p>
-<p><strong>O que fazer:</strong></p>
+<h1 id="manual-de-uso-do-cellpage">Manual de uso do CellPage</h1>
+<p>Guia para quem usa o sistema no dia a dia (financeiro e dono). Explica cada página, o que fazer em cada uma e as regras por trás dos números.</p>
+<div class="callout"><p>Instalação, deploy e integrações ficam em <code>README.md</code> e na pasta <code>docs/</code>. Este manual é só de <strong>operação</strong>. Dentro do sistema há também a página <strong>Ajuda</strong>.</p></div>
+<h2 id="sumário">Sumário</h2>
 <ol>
-  <li>Digite <strong>usuário</strong> e <strong>senha</strong>.</li>
-  <li>Clique em <strong>Entrar</strong>.</li>
+<li><a href="#1-regras-que-valem-em-toda-tela">Regras que valem em toda tela</a></li>
+<li><a href="#2-entrar-convites-e-conta">Entrar, convites e conta</a></li>
+<li><a href="#3-menu-busca-e-notificações">Menu, busca e notificações</a></li>
+<li><a href="#4-início">Início</a></li>
+<li><a href="#5-cobrar-hoje">Cobrar hoje</a></li>
+<li><a href="#6-próximas-cobranças">Próximas cobranças</a></li>
+<li><a href="#7-bloqueios">Bloqueios</a></li>
+<li><a href="#8-pix">Pix</a></li>
+<li><a href="#9-mensagens">Mensagens</a></li>
+<li><a href="#10-histórico-de-pagamentos">Histórico de pagamentos</a></li>
+<li><a href="#11-clientes">Clientes</a></li>
+<li><a href="#12-contratos">Contratos</a></li>
+<li><a href="#13-registrar-editar-e-estornar-pagamento">Registrar, editar e estornar pagamento</a></li>
+<li><a href="#14-editar-parcela-acordos-e-contatos">Editar parcela, acordos e contatos</a></li>
+<li><a href="#15-aparelhos">Aparelhos</a></li>
+<li><a href="#16-conexões">Conexões</a></li>
+<li><a href="#17-claude-desktop">Claude Desktop</a></li>
+<li><a href="#18-financeiro-e-juros-só-dono">Financeiro e Juros (só dono)</a></li>
+<li><a href="#19-admin-só-equipe-técnica">Admin (só equipe técnica)</a></li>
+<li><a href="#20-automações">Automações</a></li>
+<li><a href="#21-rotina-do-dia-sugerida">Rotina do dia sugerida</a></li>
+<li><a href="#22-perguntas-frequentes">Perguntas frequentes</a></li>
 </ol>
-<ul>
-  <li>Usuário/senha errados → mensagem "Usuário ou senha inválidos."</li>
-  <li>No primeiro acesso após a atualização dos termos, leia a tela <strong>Termos de uso e privacidade</strong>, marque o aceite e confirme para continuar. Isso também vale para usuários que já tinham conta. O aceite fica salvo; só será solicitado novamente se houver uma nova versão dos termos.</li>
-  <li>Depois de aceitar, você cai na tela <strong>Início</strong> (resumo do dia). Se tinha tentado abrir outra página antes do login, o sistema te leva direto para ela.</li>
-  <li><strong>Sair:</strong> botão <strong>Sair</strong> no canto superior direito (ao lado do seu nome).</li>
-  <li><strong>Esqueceu a senha ou precisa trocá-la?</strong> Peça ao administrador. Ele faz a troca em <strong>Admin → Usuários → seu usuário → alterar senha</strong>. Não há recuperação de senha por e-mail nem troca de senha pelo menu da conta.</li>
-  <li>Novos usuários são criados pelo administrador no Admin.</li>
-  <li>Os <strong>Termos de uso e privacidade</strong> (<code>/termos/</code>) podem ser consultados sem login, pelo link na tela de entrada, e também pelo menu da conta.</li>
-  <li><strong>Muitas tentativas erradas seguidas bloqueiam o acesso por segurança</strong> (tela "Acesso bloqueado — Muitas tentativas"). O bloqueio se libera sozinho depois de cerca de <strong>1 hora</strong>; para liberar antes, é preciso pedir à equipe técnica.</li>
-</ul>
-
-<h2 id="c3">3. Barra de navegação <a class="back" href="#">▲ topo</a></h2>
-<p>Aparece no topo de todas as páginas depois do login (fica <strong>fixa no topo</strong> ao rolar a tela, também no celular):</p>
+<h2 id="1-regras-que-valem-em-toda-tela">1. Regras que valem em toda tela</h2>
+<h3 id="perfis-de-acesso">Perfis de acesso</h3>
 <div class="tbl"><table>
-  <thead><tr><th>Link</th><th>Vai para</th><th>Quem vê</th></tr></thead>
-  <tbody>
-    <tr><td><b>Acompanhamento de Pagamentos</b> (título)</td><td>Início</td><td>todos</td></tr>
-    <tr><td><b>Início</b></td><td>Resumo do dia (números e gráficos)</td><td>todos</td></tr>
-    <tr><td><b>Cobrar hoje</b></td><td>Agenda de cobrança do dia</td><td>todos</td></tr>
-    <tr><td><b>Pix</b></td><td>Painel das cobranças Pix da Cora</td><td>todos</td></tr>
-    <tr><td><b>Clientes</b></td><td>Lista de clientes</td><td>todos</td></tr>
-    <tr><td><b>Contratos</b></td><td>Lista de contratos</td><td>todos</td></tr>
-    <tr><td><b>Relatórios</b></td><td>Painel de relatórios</td><td>só dono</td></tr>
-    <tr><td><b>Admin</b></td><td>Painel administrativo do Django</td><td>só equipe/staff</td></tr>
-    <tr><td><i>(seu nome)</i> + <b>Sair</b></td><td>Encerra a sessão</td><td>todos</td></tr>
-  </tbody>
+<tr><th>Perfil</th><th>O que enxerga</th></tr>
+<tr><td><strong>Financeiro</strong></td><td>Todo o dia a dia: cobranças, bloqueios, Pix, mensagens, histórico, cadastros, conexões</td></tr>
+<tr><td><strong>Dono</strong></td><td>Tudo do financeiro, mais <strong>Financeiro</strong>, <strong>Juros</strong> e <strong>Convidar usuário</strong></td></tr>
+<tr><td><strong>Equipe técnica (staff)</strong></td><td>Também o <strong>Admin</strong></td></tr>
 </table></div>
-<p>O link da seção em que você está fica destacado.</p>
-
-<h2 id="c4">4. Início — resumo do dia <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/</code> (também chamada de <code>relatorios:inicio</code>) &nbsp;·&nbsp; <b>Quem acessa:</b> todos (financeiro e dono — diferente de Relatórios, que é só do dono).</p>
-<p>Página que abre logo depois do login. Dá o retrato rápido do negócio sem precisar entrar em Relatórios.</p>
-<p><strong>Números do topo (do mês corrente, salvo indicação contrária):</strong></p>
-<ul>
-  <li><strong>A receber em aberto</strong> — soma de tudo que ainda não foi pago.</li>
-  <li><strong>Em atraso (hoje)</strong> — valor e quantidade de parcelas vencidas até hoje.</li>
-  <li><strong>Recebido no mês</strong> — quanto entrou, com o previsto do mês ao lado.</li>
-  <li><strong>Contratos ativos</strong> — quantidade (não quitados).</li>
-  <li><strong>Inadimplentes</strong> — quantidade de contratos com 7+ dias de atraso, com o total de atrasados (1+ dia) ao lado.</li>
-  <li><strong>Valor médio por contrato</strong> — média do valor total dos contratos ativos (o preço do aparelho a prazo, não o que já foi pago).</li>
-</ul>
-<p><strong>Gráficos:</strong></p>
-<ul>
-  <li><strong>Recebido × previsto por mês</strong> — barras dos últimos 6 meses.</li>
-  <li><strong>Contratos por status</strong> — rosca com a distribuição Em dia / Atrasado / Inadimplente / Quitado.</li>
-</ul>
-<p><strong>"Precisa de atenção"</strong> — tabela com os contratos em atraso agora (Cliente, Contrato, dias de atraso, valor em aberto) e o link <strong>registrar</strong> direto para a baixa. Sem ninguém atrasado, aparece "Nenhum contrato em atraso agora. 🎉".</p>
-<p>Botão <strong>"Ir para Cobrar hoje"</strong> no topo leva direto para a agenda do dia.</p>
-
-<h2 id="c5">5. Clientes — lista <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/clientes/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>Lista de todos os clientes cadastrados, em ordem alfabética, <strong>20 por página</strong>.</p>
-<p><strong>Elementos da tela:</strong></p>
-<ul>
-  <li><strong>Buscar por nome ou CPF</strong> — digite parte do nome ou os números do CPF e clique <strong>Buscar</strong>. A busca é "contém" (não precisa ser exato).</li>
-  <li><strong>Novo cliente</strong> — botão à direita, abre o formulário de cadastro.</li>
-  <li><strong>Tabela</strong> com: Nome (link para a ficha), CPF formatado, Telefone (link <code>tel:</code> que disca no celular) e nº de Contratos.</li>
-  <li><strong>Paginação</strong> ("Anterior / Próxima") no rodapé quando há mais de 20.</li>
-  <li>Se não houver ninguém (ou a busca não achar), aparece um aviso e o atalho para cadastrar.</li>
-</ul>
-
-<h2 id="c6">6. Clientes — novo / editar <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URLs:</b> <code>/clientes/novo/</code> e <code>/clientes/&lt;id&gt;/editar/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>Mesma tela para cadastrar e para alterar (o título muda para "Editar cliente").</p>
+<h3 id="frequência-e-dia-de-cobrança">Frequência e dia de cobrança</h3>
+<p>As frequências são <strong>diária, semanal, quinzenal e mensal</strong>.</p>
 <div class="tbl"><table>
-  <thead><tr><th>Campo</th><th>Obrigatório</th><th>Regras</th></tr></thead>
-  <tbody>
-    <tr><td><b>Nome completo</b></td><td>Sim</td><td>livre, até 150 caracteres</td></tr>
-    <tr><td><b>CPF</b></td><td>Sim</td><td>só números; o sistema tira pontos e traços sozinho; <b>valida os dígitos</b> (CPF inválido é recusado); <b>não pode repetir</b> — dois clientes não podem ter o mesmo CPF</td></tr>
-    <tr><td><b>Telefone / WhatsApp</b></td><td>Sim</td><td>número brasileiro; usado para os links de ligação e de WhatsApp</td></tr>
-    <tr><td><b>Endereço</b></td><td>Não</td><td>livre</td></tr>
-  </tbody>
+<tr><th>Frequência</th><th>Dia de cobrança</th><th>Como vencem as parcelas</th></tr>
+<tr><td><strong>Diária</strong></td><td>não tem: cobra todo dia, domingo incluído</td><td>uma parcela por dia; a primeira é o dia seguinte à compra (dá para alterar)</td></tr>
+<tr><td><strong>Semanal</strong></td><td>um dia da semana</td><td>toda semana nesse dia; o atraso só começa na segunda-feira depois do domingo que fecha a semana</td></tr>
+<tr><td><strong>Quinzenal a cada 15 dias</strong></td><td>dia da semana da primeira cobrança</td><td>de 15 em 15 dias</td></tr>
+<tr><td><strong>Quinzenal em dois dias do mês</strong></td><td>dois dias (ex.: 5 e 20)</td><td>todo mês nesses dois dias</td></tr>
+<tr><td><strong>Mensal</strong></td><td>um dia do mês</td><td>todo mês nesse dia; mês curto cai no último dia</td></tr>
 </table></div>
-<p><strong>Botões:</strong> <strong>Salvar</strong> (grava e vai para a ficha do cliente, com a mensagem "Cliente cadastrado/atualizado") · <strong>Cancelar</strong> (volta sem gravar). Erros de validação aparecem em vermelho embaixo do campo.</p>
-
-<h2 id="c7">7. Clientes — ficha do cliente <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/clientes/&lt;id&gt;/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>Tudo sobre um cliente numa página só.</p>
-<p><strong>Topo:</strong></p>
-<ul>
-  <li>Nome do cliente.</li>
-  <li><strong>Editar</strong> — vai para o formulário.</li>
-  <li><strong>Novo contrato</strong> — abre o cadastro de contrato <strong>já com este cliente preenchido</strong>.</li>
-</ul>
-<p><strong>Dados do cliente:</strong> CPF, Telefone (link <code>tel:</code> que também é o número usado no WhatsApp), Endereço, Data de cadastro.</p>
-<p><strong>Contratos</strong> — tabela de todos os contratos do cliente: Apelido (link), Aparelho, Estrutura, Valor total e Status (selo colorido, recalculado na hora).</p>
-<p><strong>Pagamentos</strong> — os <strong>50 pagamentos mais recentes</strong> do cliente (todos os contratos juntos): Data, Contrato, nº da parcela, Valor e Forma. Se houver mais de 50, há o link <strong>"ver histórico"</strong> (abre o Histórico já filtrado por este cliente).</p>
-<p>Se o cliente não tem contratos ou pagamentos, cada bloco mostra um aviso curto.</p>
-
-<h2 id="c8">8. Contratos — lista <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/contratos/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>Todos os contratos, ordenados por nome do cliente, <strong>20 por página</strong>.</p>
-<ul>
-  <li><strong>Filtro por status</strong> — lista suspensa: Todos / Em dia / Atrasado / Inadimplente / Quitado. Muda a lista na hora. Usa o status <strong>calculado hoje</strong> (o mesmo que a tela mostra).</li>
-  <li><strong>Novo contrato</strong> — botão à direita.</li>
-  <li><strong>Tabela:</strong> Apelido (link para o detalhe), Cliente (link para a ficha), Estrutura, Valor total, Início e Status.</li>
-  <li><strong>Paginação</strong> no rodapé.</li>
-</ul>
-
-<h2 id="c9">9. Contratos — novo / editar <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URLs:</b> <code>/contratos/novo/</code> e <code>/contratos/&lt;id&gt;/editar/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>Mesma tela para cadastrar e alterar. No topo há um bloco <strong>"Como os campos de parcela e datas funcionam"</strong> que se abre ao clicar — vale a pena ler na primeira vez. O formulário é dividido em quatro blocos:</p>
-
-<h3>Cliente e aparelho</h3>
+<p>Ao escolher o dia, o sistema sugere a <strong>primeira cobrança</strong>. Você pode alterar a data. Contratos antigos, sem dia de cobrança, contam a partir da data da compra.</p>
+<h3 id="status">Status</h3>
+<p>O status é recalculado quando a tela abre, a partir da parcela em aberto mais antiga.</p>
 <div class="tbl"><table>
-  <thead><tr><th>Campo</th><th>Obrigatório</th><th>Observação</th></tr></thead>
-  <tbody>
-    <tr><td><b>Cliente</b></td><td>Sim</td><td>escolha na lista; já vem preenchido se você veio do botão "Novo contrato" da ficha</td></tr>
-    <tr><td><b>Apelido / descrição</b></td><td>Sim</td><td>diferencia contratos do mesmo cliente. Ex.: "iPhone 11"</td></tr>
-    <tr><td><b>Aparelho (modelo)</b></td><td>Sim</td><td>ex.: "iPhone 11 64GB"</td></tr>
-    <tr><td><b>IMEI</b></td><td>Não</td><td>só números; o sistema tira o que não for dígito</td></tr>
-  </tbody>
+<tr><th>Status</th><th>Significado</th></tr>
+<tr><td><strong>Em dia</strong></td><td>sem parcela vencida</td></tr>
+<tr><td><strong>Atrasado</strong></td><td>1 ou 2 dias de atraso</td></tr>
+<tr><td><strong>Inadimplente</strong></td><td>3 dias de atraso ou mais</td></tr>
+<tr><td><strong>Quitado</strong></td><td>contrato encerrado; não cobra mais</td></tr>
 </table></div>
-
-<h3>Valores e estrutura</h3>
+<h3 id="juros">Juros</h3>
+<p>O valor padrão é <strong>R$ 5,00</strong> e fica gravado em cada contrato (campo <strong>Juros diário</strong>). Não há multa.</p>
+<ul>
+<li><strong>Diária:</strong> o valor é somado <strong>uma única vez</strong> por diária vencida. Ex.: diária de R$ 27,50 vencida fica em R$ 32,50; duas vencidas somam R$ 65,00. O número de dias de atraso continua valendo para o status e o bloqueio.</li>
+<li><strong>Semanal, quinzenal e mensal:</strong> o valor é cobrado <strong>por dia</strong> de atraso, em cada parcela.</li>
+<li>Vencer hoje ainda não é atraso.</li>
+<li>A cobrança é <strong>parcela mais juros</strong>: a mensagem de WhatsApp mostra a conta e o Pix já vem com o total. Na baixa, o juros fica registrado à parte e não abate a parcela.</li>
+</ul>
+<h3 id="alerta-de-bloqueio">Alerta de bloqueio</h3>
+<p>No <strong>8º dia de atraso</strong> o sistema avisa para bloquear o aparelho. Quem bloqueia é a equipe, no próprio celular; o sistema só registra (ver <a href="#7-bloqueios">Bloqueios</a>).</p>
+<h3 id="parcela-e-pagamento">Parcela e pagamento</h3>
+<ul>
+<li><strong>Parcela</strong> é o que o cliente deve numa data. O sistema gera sozinho, até cerca de 60 dias à frente.</li>
+<li><strong>Pagamento</strong> (baixa) é o registro do dinheiro que entrou.</li>
+<li>Uma parcela pode receber <strong>vários pagamentos</strong> até ser quitada.</li>
+</ul>
+<h3 id="dinheiro-e-anexos">Dinheiro e anexos</h3>
+<ul>
+<li>Valores aceitam vírgula ou ponto decimal (<code>1.234,56</code>, <code>1234,56</code>, <code>1234.56</code>).</li>
+<li>Comprovantes e documentos: <strong>PDF, JPG, JPEG, PNG ou WEBP</strong>, até <strong>10 MB</strong>. O download exige login.</li>
+</ul>
+<h2 id="2-entrar-convites-e-conta">2. Entrar, convites e conta</h2>
+<p><strong>Entrar</strong> (<code>/entrar/</code>): usuário ou e-mail e senha. <strong>Manter conectado</strong> guarda a sessão por 30 dias; sem marcar, ela expira depois de 12 horas sem uso.</p>
+<ul>
+<li>No primeiro acesso (e quando os termos mudam), é preciso aceitar os <strong>Termos de uso e privacidade</strong>.</li>
+<li>Não há recuperação de senha por e-mail. Peça a quem administra o sistema (Admin, em Usuários).</li>
+<li>Muitas tentativas erradas seguidas bloqueiam o acesso por cerca de 1 hora.</li>
+</ul>
+<p><strong>Convidar usuário</strong> (menu da conta, só dono): escolha o perfil e gere um código. Envie o link ou o código (dá para copiar ou mandar por WhatsApp). A pessoa cria o próprio usuário e já entra. Cada código vale <strong>uma vez</strong> e expira em <strong>48 horas</strong>; pode ser cancelado antes de usado. Quem recebeu o código usa <strong>Criar meu usuário</strong> na tela de entrada.</p>
+<h2 id="3-menu-busca-e-notificações">3. Menu, busca e notificações</h2>
+<p><strong>Menu lateral</strong> (computador), que pode ser recolhido:</p>
 <div class="tbl"><table>
-  <thead><tr><th>Campo</th><th>Obrigatório</th><th>Observação</th></tr></thead>
-  <tbody>
-    <tr><td><b>Valor total do contrato</b></td><td>Sim</td><td>com vírgula: <code>1.500,00</code></td></tr>
-    <tr><td><b>Estrutura de pagamento</b></td><td>Sim</td><td>diária / semanal / por dezena / quinzenal / mensal</td></tr>
-    <tr><td><b>Valor da parcela</b></td><td>Não*</td><td><b>digitado à mão</b> (o cálculo é feito fora do sistema). <b>Sem ele o sistema não gera as parcelas.</b></td></tr>
-    <tr><td><b>Nº de parcelas</b></td><td>Não*</td><td><b>digitado à mão</b>. Sem ele não há <b>data prevista de quitação</b> e a geração usa um teto de segurança</td></tr>
-  </tbody>
+<tr><th>Grupo</th><th>Itens</th></tr>
+<tr><td><strong>Dia a dia</strong></td><td>Início, Cobrar hoje, Próximas cobranças, Bloqueios, Pix, Mensagens, Histórico</td></tr>
+<tr><td><strong>Cadastros</strong></td><td>Clientes, Contratos, Aparelhos</td></tr>
+<tr><td><strong>Conexões</strong></td><td>Conexões</td></tr>
+<tr><td><strong>Análise</strong> (só dono)</td><td>Financeiro, Juros</td></tr>
 </table></div>
-<p>* Não são obrigatórios para salvar, mas <strong>sem os dois o contrato fica incompleto</strong> (não gera parcelas / não calcula quitação).</p>
-<div class="callout warn">
-  <p><strong>Aviso de conferência:</strong> se <code>valor da parcela × nº de parcelas</code> não bater com o valor total, aparece um aviso amarelo ("Parcela × nº dá R$ X, diferente do valor total"). É só um alerta — <strong>o sistema não recalcula nada</strong> e deixa você salvar.</p>
-</div>
-
-<h3>Datas</h3>
+<p>No celular há uma barra inferior (Início, Cobrar, Clientes, Contratos e <strong>Mais</strong>).</p>
+<p><strong>Barra do topo:</strong></p>
+<ul>
+<li><strong>Busca</strong> por cliente (nome ou CPF) e contrato (nome, modelo, IMEI ou cliente), com sugestões enquanto digita. A tecla <code>/</code> leva direto ao campo.</li>
+<li><strong>Ajuda</strong>, com explicações e o contato do suporte.</li>
+<li><strong>Tema</strong> claro ou escuro, salvo na sua conta.</li>
+<li><strong>Sino de notificações:</strong> pendências de importação, alertas do Pix, WhatsApp desconectado, cobranças do dia com erro, aparelhos para bloquear ou desbloquear, promessas a retornar, contratos com parcelas não geradas, tarefas automáticas com problema e cobranças desligadas.</li>
+<li><strong>Conta:</strong> convites, Admin, Ajuda, Termos e <strong>Sair</strong>.</li>
+</ul>
+<p>Nas listas de <strong>Clientes, Contratos, Aparelhos e Mensagens</strong>, trocar o filtro atualiza só a lista, sem recarregar a página.</p>
+<h2 id="4-início">4. Início</h2>
+<p>Tela que abre depois do login.</p>
+<ul>
+<li><strong>Indicadores:</strong> a cobrar hoje, recebido hoje, em atraso, parcelas dos próximos 7 dias, contratos ativos e <strong>Recebido do dia</strong> (percentual do que era do dia, com juros).</li>
+<li><strong>Cliente mais atrasado</strong>, com os atalhos para registrar pagamento, falar com ele e registrar o bloqueio.</li>
+<li><strong>Parcelas de hoje</strong> (todas, pendentes ou pagas).</li>
+<li><strong>Resumo do dia</strong>, <strong>contratos por situação</strong> e <strong>status dos serviços</strong> (Pix e WhatsApp).</li>
+<li><strong>Recebido e previsto na semana</strong>, <strong>próximos 7 dias</strong>, <strong>últimos pagamentos</strong> e o <strong>resumo financeiro</strong> da carteira.</li>
+</ul>
+<h2 id="5-cobrar-hoje">5. Cobrar hoje</h2>
+<p>Lista os contratos atrasados ou com cobrança hoje, do mais atrasado ao menos. Quitados não aparecem.</p>
+<h3 id="cobranças-automáticas">Cobranças automáticas</h3>
+<p>No alto da tela:</p>
+<ul>
+<li><strong>Começar cobranças</strong> (primeira vez): exige marcar que tudo foi conferido (WhatsApp conectado, cadastros importados, Pix testado).</li>
+<li><strong>Pausar / Retomar:</strong> pausadas, a rotina não gera Pix nem manda mensagem. Pagamentos continuam recebendo baixa.</li>
+</ul>
+<h3 id="a-lista">A lista</h3>
+<ul>
+<li>Resumo: para cobrar, atrasados, alerta de bloqueio e total previsto (parcela mais juros).</li>
+<li>Filtro por frequência.</li>
+<li>Cada cliente mostra situação, valor a cobrar com a composição, estado do <strong>Pix</strong> e da <strong>mensagem</strong> do dia e a promessa de pagamento, se houver.</li>
+<li>Ações: <strong>Registrar pagamento</strong>, ligar, abrir o WhatsApp, <strong>Enviar cobrança</strong> (ou <strong>Reenviar</strong>, quando já saiu hoje; a mensagem sai de verdade) e <strong>Abrir cliente</strong>.</li>
+<li>O cartão <strong>Promessas de pagamento</strong> reúne quem prometeu pagar até hoje e ainda não pagou.</li>
+</ul>
+<h2 id="6-próximas-cobranças">6. Próximas cobranças</h2>
+<p>O que a rotina das 8h30 vai cobrar <strong>de amanhã em diante</strong>, por dia, nos próximos <strong>7, 14 ou 30 dias</strong>. As atrasadas e as de hoje ficam em Cobrar hoje. Cada linha tem <strong>Editar</strong> e <strong>Negociar</strong> e mostra a promessa de pagamento. Se algum contrato tiver parcelas ainda não geradas na janela, um aviso lista os clientes: abra o contrato e clique em <strong>Gerar parcelas seguintes</strong>.</p>
+<h2 id="7-bloqueios">7. Bloqueios</h2>
 <div class="tbl"><table>
-  <thead><tr><th>Campo</th><th>Obrigatório</th><th>Observação</th></tr></thead>
-  <tbody>
-    <tr><td><b>Data de início</b></td><td>Sim</td><td>base de todo o cronograma de parcelas</td></tr>
-    <tr><td><b>Dia(s) de referência</b></td><td>Não</td><td>anotação livre (ex.: "dia 15", "a cada 10 dias"). <b>Não entra no cálculo</b>, é só lembrete</td></tr>
-    <tr><td><b>Próximo vencimento</b></td><td>Não</td><td>data manual da próxima parcela. Só é usada para medir atraso/juros <b>enquanto o contrato ainda não tem parcelas geradas</b>. Depois disso quem manda é a parcela em aberto mais antiga</td></tr>
-    <tr><td><b>Data prevista de quitação</b></td><td>Não</td><td>normalmente <b>calculada pelo sistema</b> (data da última parcela). Só preencha à mão em casos especiais</td></tr>
-  </tbody>
+<tr><th>Lista</th><th>Quando o contrato aparece</th><th>O que fazer</th></tr>
+<tr><td><strong>Para bloquear</strong></td><td>8 dias de atraso ou mais, sem bloqueio registrado</td><td>bloqueie o celular e clique em <strong>Bloqueei</strong></td></tr>
+<tr><td><strong>Bloqueados agora</strong></td><td>bloqueado e ainda devendo</td><td>acompanhar</td></tr>
+<tr><td><strong>Para desbloquear</strong></td><td>bloqueado, mas o cliente regularizou ou quitou</td><td>libere o celular e clique em <strong>Desbloqueei</strong></td></tr>
 </table></div>
-
-<h3>Outros</h3>
+<p>Fica registrado quem bloqueou ou liberou e quando. O mesmo botão existe na tela do contrato.</p>
+<h2 id="8-pix">8. Pix</h2>
+<h3 id="como-funciona-modo-estático">Como funciona (modo estático)</h3>
+<p>O sistema não cria nem cancela nada na Cora. Para cada cobrança ele monta o código Pix <strong>copia e cola</strong> com a chave da conta, o valor (parcelas vencidas e a de hoje, mais juros) e uma referência da parcela. Quando o juros muda, sai um código novo.</p>
+<p>A Cora serve para avisar que o dinheiro entrou: o sistema lê o extrato (só leitura), reconhece o cliente pelo <strong>CPF de quem pagou</strong> e dá a <strong>baixa sozinho</strong> quando o valor casa com um só contrato. Com várias parcelas vencidas, a soma exata (com juros) das mais antigas quita essas parcelas; também vale o que fica entre o principal e o total do dia, o que cobre quem pagou o código de ontem.</p>
+<ul>
+<li>Quando o Pix quita tudo o que estava atrasado, o cliente recebe a confirmação por WhatsApp.</li>
+<li>Quando quita só parte, no lugar da confirmação vai uma mensagem com o que foi pago e o que falta, seguida do novo código. Ela conta como a cobrança do dia e não sai com as cobranças pausadas ou a parcela suspensa.</li>
+<li>Ficam para a equipe: pagamento feito por outra pessoa, valor que não fecha parcelas, dois contratos com o mesmo valor e entradas com mais de 36 horas.</li>
+<li>O código antigo continua valendo (não existe cancelar). O sistema registra o que entrou.</li>
+</ul>
+<p>Configuração do servidor e teste do código: ver <code>docs/integracoes/CORA.md</code>.</p>
+<h3 id="painel-pix">Painel Pix</h3>
+<ul>
+<li><strong>Precisa da sua atenção:</strong> comprovantes mandados pelo WhatsApp sem Pix confirmado (conferir na Cora ou descartar; o arquivo não prova o pagamento) e Pix para revisão manual (duplicidade ou divergência).</li>
+<li>Indicadores: pagos hoje, aguardando, não pagos e com erro.</li>
+<li>Por cobrança: valor, status do Pix, situação da mensagem, <strong>Copiar código</strong> e cancelamento.</li>
+</ul>
+<h3 id="pix-recebidos-sem-baixa">Pix recebidos sem baixa</h3>
+<p>Entradas do extrato (últimos 30 dias) que ainda não viraram pagamento. O sistema sugere o cliente pelo CPF ou pelo nome. O botão de cada contrato abre <strong>Registrar pagamento</strong> já preenchido; confira a parcela e o juros. <strong>Ignorar</strong> tira da lista o que não é parcela.</p>
+<h3 id="conferir-com-a-cora">Conferir com a Cora</h3>
+<p>Compara o extrato com o sistema, <strong>sem alterar nada</strong>: dinheiro não registrado, baixa Pix sem crédito, códigos Pix com valor diferente da parcela, taxas, mensalidade e faturas abertas.</p>
+<h2 id="9-mensagens">9. Mensagens</h2>
+<p>O que saiu pelo WhatsApp em cada dia, com o filtro Todas, Enviadas, Com erro e Pendentes. Mostra se foi <strong>no grupo</strong> ou <strong>no privado</strong>, o horário, as tentativas e o motivo da falha. Dá para <strong>Enviar agora</strong>, <strong>Tentar de novo</strong> ou <strong>Reenviar</strong>. Erro <code>Connection Closed</code>: reinicie em <strong>Conexões</strong>.</p>
+<h2 id="10-histórico-de-pagamentos">10. Histórico de pagamentos</h2>
+<p>Todos os pagamentos, do mais recente ao mais antigo, agrupados por dia, 50 por página. Mostra forma, juros incluído e quem deu a baixa. Pela ficha do cliente (<strong>ver histórico</strong>) abre já filtrado; <strong>Ver todos</strong> limpa o filtro.</p>
+<h2 id="11-clientes">11. Clientes</h2>
+<h3 id="lista">Lista</h3>
+<p>Busca por nome ou CPF e abas <strong>Todos, Em atraso, Em dia e Sem contrato</strong>. Cada linha mostra a situação, o valor a receber e os atalhos de contato. Há <strong>Ver arquivados</strong>, <strong>Importar CSV</strong> (com prévia antes de gravar) e <strong>Novo cliente</strong>.</p>
+<h3 id="cadastro">Cadastro</h3>
 <div class="tbl"><table>
-  <thead><tr><th>Campo</th><th>Observação</th></tr></thead>
-  <tbody>
-    <tr><td><b>Status</b></td><td>em dia / atrasado / inadimplente / quitado. Em geral deixe "em dia" — o sistema recalcula sozinho nas telas. Use "quitado" só se quiser encerrar já no cadastro</td></tr>
-    <tr><td><b>Observações</b></td><td>texto livre</td></tr>
-  </tbody>
+<tr><th>Campo</th><th>Observação</th></tr>
+<tr><td><strong>Nome completo</strong></td><td>obrigatório</td></tr>
+<tr><td><strong>CPF</strong></td><td>obrigatório, válido e sem repetir</td></tr>
+<tr><td><strong>Telefone / WhatsApp</strong></td><td>obrigatório</td></tr>
+<tr><td><strong>Grupo do WhatsApp</strong></td><td>opcional; com grupo, as mensagens do sistema vão para ele. Dá para escolher na lista ou colar o identificador</td></tr>
+<tr><td><strong>Endereço</strong></td><td>opcional</td></tr>
 </table></div>
-<div class="callout">
-  <p><strong>Ao salvar:</strong> se o <strong>valor da parcela</strong> estiver preenchido, o sistema <strong>já gera as parcelas na hora</strong> (até ~60 dias à frente), calcula a data prevista de quitação e ajusta o status. Você vê mensagens tipo "3 parcela(s) gerada(s) automaticamente". O botão "Gerar parcelas" no detalhe continua disponível como reforço.</p>
-</div>
-
-<h2 id="c10">10. Contratos — detalhe do contrato <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/contratos/&lt;id&gt;/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>A tela mais completa do sistema. De cima para baixo:</p>
-
-<h3>Barra de ações (topo)</h3>
+<p>No grupo, deixe só o cliente e a equipe: a cobrança mostra valores.</p>
+<h3 id="ficha-do-cliente">Ficha do cliente</h3>
+<p>Dados, contratos, contatos de cobrança, cobranças enviadas no WhatsApp e pagamentos (os 50 mais recentes). Botões <strong>Editar</strong> e <strong>Novo contrato</strong>.</p>
 <ul>
-  <li><strong>Ver cliente</strong> — vai para a ficha.</li>
-  <li><strong>Editar</strong> — formulário do contrato.</li>
-  <li><strong>Registrar pagamento</strong> — dar baixa numa parcela (só aparece se o contrato <strong>não</strong> estiver quitado).</li>
+<li><strong>Arquivar:</strong> oferecido quando todos os contratos estão quitados. Some da lista, o histórico fica. <strong>Reativar</strong> traz de volta.</li>
+<li><strong>Excluir cliente</strong> (fim da página): apaga para sempre o cadastro, contratos, parcelas e pagamentos. Os aparelhos voltam ao estoque. Não dá para desfazer.</li>
 </ul>
-
-<h3>Caixa "Marcar como quitado"</h3>
-<p>Aparece <strong>só quando todas as parcelas previstas já estão pagas</strong>. Traz o botão <strong>Marcar como quitado</strong>.</p>
-<div class="callout warn">
-  <p><strong>Importante:</strong> a baixa <strong>nunca</strong> quita o contrato sozinha. Quitar é <strong>ação manual</strong>. Depois de quitado, o contrato para de cobrar, registra a data real de quitação e some da agenda "Cobrar hoje".</p>
-</div>
-
-<h3>Dados do contrato</h3>
-<p>Aparelho + IMEI, Estrutura, Telefone (com link WhatsApp), Status, Valor total, <strong>Parcela</strong> (valor da parcela × nº de parcelas, ex.: "R$ 600,00 x 6"), Data de início, Dia(s) de referência, Próximo vencimento, Previsão de quitação. Se <code>parcela × nº</code> não bate com o total, repete aqui o aviso de conferência.</p>
-
-<h3>"Situação hoje"</h3>
-<p>Cartão com o retrato do dia:</p>
-<ul>
-  <li><span class="pill g">Em dia</span> — "Sem atraso. Parcela nº X vence em dd/mm/aaaa."</li>
-  <li><span class="pill r">Atrasado / Inadimplente</span> — "N dias de atraso (parcela nº X) · juros acumulados R$ Y".</li>
-  <li>Aos 7+ dias: faixa vermelha <strong>"⚠ N dias — hora de bloquear o aparelho (ação manual do vendedor)"</strong>.</li>
-  <li>Se não há como medir atraso (sem parcelas geradas e sem "próximo vencimento"), aparece o aviso para preencher o <strong>próximo vencimento</strong> no contrato.</li>
-</ul>
-
-<h3>Parcelas</h3>
-<p>Tabela das parcelas geradas (mostra as <strong>24 primeiras</strong>): Nº, Vencimento, Previsto, Pago, Saldo, Status (Em aberto / Parcial / Pago) e o link <strong>"dar baixa"</strong> nas que ainda não estão pagas.</p>
-<ul>
-  <li><strong>Botão "Gerar parcelas" / "Gerar parcelas seguintes":</strong> cria as parcelas que faltam <strong>até 60 dias à frente</strong>, a partir da data de início + estrutura. Pode clicar de novo mais tarde para gerar as próximas. É <strong>idempotente</strong> (clicar duas vezes não duplica nada).</li>
-  <li>Se <strong>não há parcelas</strong> e falta o <strong>valor da parcela</strong>, a tela pede para editar o contrato e preencher esse campo primeiro.</li>
-</ul>
-
-<h3>Saldo transportado</h3>
-<p>Aviso que aparece <strong>só quando existe</strong> saldo de um pagamento parcial (ou de um pagamento a maior) que não achou parcela seguinte onde encaixar. Esse valor entra automaticamente na <strong>próxima parcela gerada</strong>.</p>
-
-<h3>Pagamentos</h3>
-<p>Tabela de todas as baixas do contrato: Data, Parcela, Valor, Forma, quem deu a baixa e quando, link <strong>baixar</strong> do comprovante (se anexado) e o botão <strong>estornar</strong>.</p>
-<ul>
-  <li><strong>Estornar</strong> pede confirmação. Desfaz a baixa, devolve a parcela para "em aberto/parcial" e recalcula o status.</li>
-  <li>Se a baixa estornada havia <strong>transportado saldo</strong> para parcelas seguintes, o sistema <strong>avisa</strong> que os valores previstos das próximas parcelas precisam ser conferidos <strong>à mão</strong> (ele não desfaz o transporte sozinho).</li>
-</ul>
-
-<h3>Documentos</h3>
-<p>Tabela dos arquivos anexados (Tipo, Descrição, link <strong>baixar</strong>, quem enviou e quando) e o formulário <strong>"Anexar documento"</strong>:</p>
-<ul>
-  <li><strong>Tipo:</strong> Contrato assinado / RG / Comprovante de residência / Outro.</li>
-  <li><strong>Arquivo:</strong> PDF, JPG, JPEG, PNG ou WEBP, até 10 MB (ver <a href="#c1">seção 1</a>).</li>
-  <li><strong>Descrição:</strong> opcional.</li>
-  <li>Clique <strong>Anexar documento</strong>. O sistema guarda quem enviou e a data.</li>
-  <li>Os links de download (<strong>baixar</strong>) exigem login — não são links públicos.</li>
-</ul>
-
-<h2 id="c11">11. Registrar pagamento (dar baixa) <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/pagamentos/contrato/&lt;id&gt;/novo/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>Chega-se aqui pelo botão <strong>Registrar pagamento</strong> (detalhe do contrato), pelo link <strong>"dar baixa"</strong> numa parcela, pelo link <strong>"Registrar pagamento"</strong> da agenda "Cobrar hoje" ou pelo link <strong>"registrar"</strong> na lista "Precisa de atenção" da tela <strong>Início</strong>. Se o contrato estiver <strong>quitado</strong>, o sistema recusa e volta para o detalhe.</p>
-<p><strong>Cabeçalho:</strong> Cliente, Contrato + estrutura, Valor da parcela.</p>
+<h2 id="12-contratos">12. Contratos</h2>
+<h3 id="lista">Lista</h3>
+<p>Busca por nome do contrato ou do cliente, abas por <strong>frequência</strong> e por <strong>status</strong>, 20 por página. Botões <strong>Novo contrato</strong>, <strong>Importar planilha</strong> e <strong>Pendências de importação</strong> (quando houver).</p>
+<h3 id="cadastro">Cadastro</h3>
 <div class="tbl"><table>
-  <thead><tr><th>Campo</th><th>Preenchimento</th><th>Regras</th></tr></thead>
-  <tbody>
-    <tr><td><b>Parcela</b></td><td>já vem selecionada a <b>mais antiga em aberto</b>; a lista mostra "Parcela N · vence dd/mm/aaaa · falta R$ X"</td><td>só aparece parcelas não pagas; se a parcela escolhida já tiver baixa, o sistema recusa e manda estornar a anterior</td></tr>
-    <tr><td><b>Data do pagamento</b></td><td>vem com <b>hoje</b></td><td><b>não pode ser no futuro</b></td></tr>
-    <tr><td><b>Valor pago</b></td><td>vem com o <b>saldo da parcela</b></td><td>tem que ser <b>maior que zero</b></td></tr>
-    <tr><td><b>Forma</b></td><td>Pix / Dinheiro / Outro</td><td>padrão: Pix</td></tr>
-    <tr><td><b>Comprovante</b></td><td>opcional</td><td>anexo — PDF, JPG, JPEG, PNG ou WEBP, até 10 MB</td></tr>
-    <tr><td><b>Observação</b></td><td>opcional</td><td>texto livre</td></tr>
-  </tbody>
+<tr><th>Campo</th><th>Observação</th></tr>
+<tr><td><strong>Cliente</strong></td><td>obrigatório</td></tr>
+<tr><td><strong>Nome do contrato</strong></td><td>diferencia contratos do mesmo cliente</td></tr>
+<tr><td><strong>Aparelho do estoque</strong></td><td>contrato novo parte de um aparelho disponível; modelo e IMEI vêm dele</td></tr>
+<tr><td><strong>Valor total</strong> e <strong>quantidade de parcelas</strong></td><td>o valor da parcela é calculado (total ÷ quantidade, arredondado para R$ 0,10)</td></tr>
+<tr><td><strong>Juros diário</strong></td><td>padrão R$ 5,00</td></tr>
+<tr><td><strong>Data da compra</strong>, <strong>frequência</strong>, <strong>dia de cobrança</strong>, <strong>primeira cobrança</strong></td><td>ver <a href="#1-regras-que-valem-em-toda-tela">seção 1</a></td></tr>
+<tr><td><strong>Parcelas já pagas antes do cadastro</strong></td><td>para contrato em andamento. Não dá para marcar parcela que ainda vai vencer</td></tr>
+<tr><td><strong>Entrada</strong> e forma</td><td>valor recebido no fechamento; não é parcela</td></tr>
+<tr><td><strong>Observações</strong></td><td>texto livre</td></tr>
 </table></div>
-<p><strong>Botões:</strong> <strong>Registrar baixa</strong> · <strong>Cancelar</strong>.</p>
-<p><strong>O que acontece ao registrar:</strong></p>
+<p>O resumo da cobrança aparece enquanto você digita. Antes de salvar há uma <strong>conferência em passos</strong>, com declaração de que os dados foram conferidos. Nada é criado até confirmar, e a confirmação não envia mensagem na hora.</p>
+<p><strong>Ao editar:</strong> parcelas sem pagamento recebem o novo valor e as novas datas; parcelas pagas ou com pagamento não mudam. Também dá para corrigir a entrada e marcar parcelas já pagas.</p>
+<h3 id="importar-por-planilha">Importar por planilha</h3>
+<p>Envie <code>.xlsx</code> ou <code>.csv</code>. O que não puder virar contrato vira <strong>pendência</strong>: use <strong>Resolver</strong> ou <strong>Descartar</strong> (uma ou todas). Com a coluna IMEI, o aparelho é criado ou reaproveitado no estoque. Se você cadastrar o mesmo contrato à mão, a pendência sai sozinha quando o sistema consegue ligar os dois.</p>
+<h3 id="tela-do-contrato">Tela do contrato</h3>
 <ul>
-  <li><strong>Valor igual ao saldo</strong> → parcela vira <strong>Pago</strong>.</li>
-  <li><strong>Valor menor</strong> (pagamento parcial) → parcela vira <strong>Parcial</strong>; o que faltou é <strong>somado ao valor previsto da próxima parcela em aberto</strong> (ou vira "saldo transportado" se não houver próxima).</li>
-  <li><strong>Valor maior</strong> (pagou a mais) → o troco <strong>abate as próximas parcelas</strong> (em cascata), ou vira crédito no "saldo transportado".</li>
-  <li>Se, com essa baixa, <strong>todas as parcelas</strong> ficarem pagas, o sistema avisa para usar <strong>"Marcar como quitado"</strong> no detalhe — mas <strong>não quita sozinho</strong>.</li>
+<li>Indicadores: a cobrar hoje, próxima cobrança, parcelas e valor total.</li>
+<li>Aparelho, cliente, valores, datas, bloqueio e <strong>Situação hoje</strong>.</li>
+<li><strong>Marcar como quitado</strong> aparece quando todas as parcelas estão pagas. A baixa nunca quita sozinha.</li>
+<li><strong>Parcelas:</strong> previsto, pago, saldo, juros e status, com <strong>Registrar pagamento</strong>, <strong>Editar</strong> e <strong>Negociar</strong>. <strong>Dispensar juros</strong> aparece quando há juros. <strong>Gerar parcelas seguintes</strong> cria as que faltam (clicar de novo não duplica).</li>
+<li>Acordos, Pix cancelados, pagamentos (com <strong>Editar</strong> e <strong>Estornar</strong>), contatos de cobrança e documentos.</li>
+<li><strong>Excluir contrato:</strong> apaga parcelas, pagamentos e cobranças dele para sempre; o aparelho volta ao estoque. Pede confirmação.</li>
 </ul>
-<p>Abaixo do formulário há a tabela <strong>"Parcelas em aberto"</strong> (as 8 primeiras) para consulta.</p>
-
-<h2 id="c12">12. Cobrar hoje <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/cobrar-hoje/</code> (ou <code>/pagamentos/cobrar-hoje/</code>) &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>A agenda de trabalho do dia. Lista os contratos <strong>atrasados</strong> (qualquer estrutura) <strong>ou</strong> com <strong>vencimento hoje</strong>. Contratos quitados nunca aparecem.</p>
-<p><strong>Resumo do topo (números do dia):</strong></p>
-<ul>
-  <li><strong>Para cobrar</strong> — quantos contratos na lista.</li>
-  <li><strong>Atrasados</strong> — quantos já passaram do vencimento.</li>
-  <li><strong>Alerta de bloqueio</strong> — quantos com 7+ dias de atraso.</li>
-  <li><strong>Total previsto (parcela + juros)</strong> — soma do que dá para receber hoje.</li>
-</ul>
-<p><strong>Tabela</strong> (ordenada por dias de atraso, do maior para o menor):</p>
+<h2 id="13-registrar-editar-e-estornar-pagamento">13. Registrar, editar e estornar pagamento</h2>
+<h3 id="registrar">Registrar</h3>
 <div class="tbl"><table>
-  <thead><tr><th>Coluna</th><th>O que mostra</th></tr></thead>
-  <tbody>
-    <tr><td><b>Cliente</b></td><td>nome (link para a ficha)</td></tr>
-    <tr><td><b>Contrato</b></td><td>apelido (link) + estrutura</td></tr>
-    <tr><td><b>Situação</b></td><td>"Vence hoje" (verde) <b>ou</b> selo do status + selo "⚠ bloquear aparelho" (lado a lado, quando for o caso) + "N dias de atraso" em destaque numa linha própria</td></tr>
-    <tr><td><b>A cobrar</b></td><td>valor da parcela + juros; a linha de baixo detalha "parcela R$ X + juros R$ Y". Se não houver valor de parcela no contrato, mostra "só juros R$ Y · defina o valor da parcela no contrato"</td></tr>
-    <tr><td><b>Envio</b></td><td>dois selos: <b>Pix</b> (estado da cobrança Cora da parcela) e <b>Msg</b> (estado da mensagem de WhatsApp do dia). "não gerado / não preparada" quando ainda não existem. Passe o mouse para ver o detalhe</td></tr>
-    <tr><td><b>Contato</b></td><td>ícone de telefone (link de ligação), ícone de WhatsApp, e o botão <b>Registrar</b> (baixa)</td></tr>
-  </tbody>
+<tr><th>Campo</th><th>Preenchimento</th></tr>
+<tr><td><strong>Parcela</strong></td><td>vem a mais antiga em aberto</td></tr>
+<tr><td><strong>Quantas parcelas este pagamento quita?</strong></td><td>aparece quando há mais de uma; o padrão é 1. Ao mudar, soma valor e juros</td></tr>
+<tr><td><strong>Data do pagamento</strong></td><td>hoje; não pode ser no futuro</td></tr>
+<tr><td><strong>Forma</strong></td><td>Pix, Dinheiro ou Outro</td></tr>
+<tr><td><strong>Valor da parcela recebido</strong></td><td>o saldo da parcela</td></tr>
+<tr><td><strong>Juros recebidos</strong></td><td>o juros de hoje; fica à parte</td></tr>
+<tr><td><strong>Comprovante</strong> e <strong>Observação</strong></td><td>opcionais</td></tr>
 </table></div>
-<p><strong>Como usar:</strong> percorra a lista, entre em contato pelo WhatsApp/telefone e, quando o cliente pagar, clique em <strong>Registrar</strong> naquela linha para dar baixa. Se não há nada: <strong>"Nada para cobrar hoje. 🎉"</strong></p>
-
-<h2 id="c13">13. Pix <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/pagamentos/pix/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>Acompanhamento das cobranças <strong>Pix automáticas da Cora</strong>. Cada parcela pode receber uma cobrança Pix; quando a Cora confirma o pagamento, a <strong>baixa é automática</strong> (você não precisa lançar nada).</p>
-<p><strong>Resumo do topo:</strong></p>
+<p>O quadro <strong>Como ficará este pagamento</strong> mostra o contrato antes e depois.</p>
 <ul>
-  <li><strong>Na tela</strong> — total de linhas exibidas.</li>
-  <li><strong>✅ Pagos hoje</strong> — confirmados pela Cora hoje.</li>
-  <li><strong>⏳ Aguardando</strong> — cobrança gerada, cliente ainda não pagou.</li>
-  <li><strong>❌ Não pagos</strong> — a cobrança <strong>venceu</strong> sem pagamento → o financeiro deve entrar em contato.</li>
-  <li><strong>⚠ Erros</strong> — falha ao gerar/processar a cobrança.</li>
+<li><strong>Valor menor:</strong> abate a parcela e o saldo continua sendo cobrado <strong>nela</strong>. A mensagem antiga do dia é apagada e uma nova pode sair com o saldo.</li>
+<li><strong>Valor maior:</strong> quita a parcela e o que sobra abate as seguintes; sem parcela seguinte, vira <strong>saldo transportado</strong> e entra na próxima gerada.</li>
+<li>Um pagamento idêntico lançado há menos de 10 minutos é recusado, para evitar lançamento em dobro.</li>
 </ul>
-<p><strong>Tabela:</strong> Cliente (link), Contrato (link), nº da Parcela, Vencimento, Valor, Status (com selo colorido) e <strong>Pix</strong> — o botão <strong>"Copiar código"</strong> copia o código Pix copia-e-cola para a área de transferência, pronto para colar e mandar ao cliente. A tela mostra as cobranças <strong>pendentes, aguardando, não pagas e com erro</strong>, além das <strong>pagas hoje</strong>. Cobranças pagas em dias anteriores não poluem a lista.</p>
-<div class="callout">
-  <p>Enquanto a integração da Cora estiver em modo seguro (<code>CORA_PROVIDER=log</code>), nada é enviado de verdade. Ativação em <code>docs/integracoes/CORA.md</code>.</p>
-</div>
-
-<h2 id="c14">14. Histórico de pagamentos <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/pagamentos/historico/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> todos.</p>
-<p>Todas as baixas já registradas, da mais recente para a mais antiga, <strong>50 por página</strong>.</p>
-<p><strong>Colunas:</strong> Data, Cliente (link), Contrato (link), nº da Parcela, Valor, Forma, e <strong>Baixa</strong> (quem lançou + data/hora).</p>
-<p><strong>Filtros</strong> (chegam pela URL, normalmente ao clicar "ver histórico" numa ficha):</p>
+<p>Quando o cliente paga por fora e já havia cobrança enviada, o sistema tenta apagar a mensagem do WhatsApp (dentro do prazo permitido).</p>
+<h3 id="editar-e-estornar">Editar e estornar</h3>
 <ul>
-  <li><code>?cliente=&lt;id&gt;</code> — só as baixas daquele cliente.</li>
-  <li><code>?contrato=&lt;id&gt;</code> — só as daquele contrato.</li>
-  <li>Quando um filtro está ativo, aparece <strong>"Filtrado · ver todos"</strong> para limpar.</li>
+<li><strong>Editar</strong> um pagamento muda data, juros, forma e observação. Para mudar o valor, estorne e registre de novo.</li>
+<li><strong>Estornar</strong> pede confirmação, tira o valor da parcela e a reabre. Se o pagamento tinha abatido parcelas seguintes, elas voltam ao valor original. Se aparecer o aviso de conferência, confira os valores à mão.</li>
 </ul>
-<p>Paginação com "Anterior / Próxima" preservando o filtro.</p>
-
-<h2 id="c15">15. Relatórios — só dono <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/relatorios/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> <b>só perfil dono</b> (financeiro recebe "acesso negado"). Não confundir com a tela <b>Início</b>, que também mostra números-chave mas é aberta para todos.</p>
-<p>Consolidação de um período.</p>
-
-<h3>Filtro</h3>
+<h2 id="14-editar-parcela-acordos-e-contatos">14. Editar parcela, acordos e contatos</h2>
+<h3 id="editar-parcela">Editar parcela</h3>
+<p>Muda a data, o valor e um <strong>valor a mais</strong> (positivo soma, negativo desconta, com motivo). Em contratos <strong>diários, semanais e quinzenais de 15 em 15 dias</strong>, mudar a data leva as parcelas seguintes junto (menos as pagas, as que receberam pagamento e as adiadas em acordo). Nos mensais e quinzenais em dias fixos, muda só aquela.</p>
+<h3 id="acordo-botão-negociar">Acordo (botão <strong>Negociar</strong>)</h3>
 <div class="tbl"><table>
-  <thead><tr><th>Campo</th><th>Uso</th></tr></thead>
-  <tbody>
-    <tr><td><b>Período</b></td><td>Diário / Semanal / Mensal / Personalizado</td></tr>
-    <tr><td><b>Data de referência</b></td><td>o dia base. Diário = esse dia; Semanal = a semana (segunda a domingo) que o contém; Mensal = o mês inteiro</td></tr>
-    <tr><td><b>Início / Fim (personalizado)</b></td><td>só quando o período é "Personalizado". Fim não pode ser antes do Início; máximo de 367 dias</td></tr>
-  </tbody>
+<tr><th>Acordo</th><th>Efeito</th></tr>
+<tr><td><strong>Perdoar juros</strong></td><td>tira todo o juros de hoje ou parte dele</td></tr>
+<tr><td><strong>Nova data de cobrança</strong></td><td>a parcela passa a vencer na nova data e o juros recomeça</td></tr>
 </table></div>
-<p>Clique <strong>Atualizar</strong>. Sem nenhum filtro, o padrão é <strong>o dia de hoje</strong>.</p>
-
-<h3>Indicadores do período</h3>
+<p>A mensagem, o Pix e as telas passam a usar o combinado. Cada acordo fica registrado e pode ser <strong>desfeito</strong> (do mais recente para o mais antigo) enquanto a parcela não tiver nenhum pagamento.</p>
+<h3 id="dispensar-juros-de-várias-parcelas">Dispensar juros de várias parcelas</h3>
+<p>Na tela do contrato, <strong>Dispensar juros</strong>. Todas vêm marcadas; desmarque o que não for dispensar. Valor em branco zera os juros das marcadas; valor preenchido abate das mais antigas.</p>
+<h3 id="contatos-de-cobrança-e-promessas">Contatos de cobrança e promessas</h3>
+<p>Na tela do contrato, anote como foi o contato (ligação, WhatsApp, pessoalmente), o resultado e uma observação. Quem <strong>prometeu pagar</strong> informa até quando. A promessa é dada como cumprida quando entra um pagamento do contrato. Anotar contato não envia nada nem muda valores.</p>
+<h2 id="15-aparelhos">15. Aparelhos</h2>
+<p>Estoque com busca por modelo ou IMEI e a situação de cada um (disponível, alocado ou vendido), cliente e custo. No cadastro, o modelo é escolhido numa lista de iPhones (11 em diante), o IMEI é obrigatório e custo, fornecedor e data da compra são opcionais.</p>
+<p><strong>Importar CSV:</strong> colunas <code>modelo</code> e <code>imei</code> (opcionais: <code>custo</code>, <code>fornecedor</code>, <code>data da compra</code>, <code>observações</code>). Só entram IMEIs válidos de 15 dígitos e ainda não cadastrados. Nada é gravado até clicar em <strong>Cadastrar</strong>.</p>
+<h2 id="16-conexões">16. Conexões</h2>
 <ul>
-  <li><strong>Previsto no período</strong> — soma dos valores previstos das parcelas que vencem no intervalo.</li>
-  <li><strong>Recebido no período</strong> — soma das baixas com data de pagamento no intervalo.</li>
-  <li><strong>Total em atraso</strong> — soma em aberto das parcelas vencidas <strong>até o fim do período</strong> (retrato histórico: uma parcela paga depois do fim do período ainda conta como atrasada aqui).</li>
-  <li><strong>Parcelas atrasadas</strong> — quantidade das acima.</li>
-  <li><strong>Novos clientes</strong> — cadastrados no intervalo.</li>
-  <li><strong>Contratos quitados</strong> — marcados como quitados no intervalo.</li>
+<li><strong>WhatsApp:</strong> conectado, desconectado ou modo simulação. <strong>Reiniciar a conexão</strong> resolve <code>Connection Closed</code> sem QR. <strong>Gerar QR Code</strong> quando estiver desconectado. <strong>Desconectar e ler o QR de novo</strong> é o último recurso.</li>
+<li><strong>Cora:</strong> modo, webhook e último evento recebido.</li>
+<li><strong>Outras ferramentas:</strong> Claude Desktop, Grupos do WhatsApp, Mensagens enviadas e <strong>Tarefas automáticas</strong> (se cada rotina rodou e qual versão está publicada).</li>
 </ul>
-
-<h3>Tabelas</h3>
+<h2 id="17-claude-desktop">17. Claude Desktop</h2>
+<p>Liga o Claude Desktop ao sistema para consultar e registrar por conversa. Entre em <strong>Conexões</strong>, <strong>Claude Desktop</strong> e siga os quatro passos: criar a sua chave, baixar e abrir o instalador (Windows, precisa de Python), fechar e abrir o Claude Desktop e colar as instruções num Projeto.</p>
+<p><strong>O que ele faz:</strong> consultar clientes, contratos, atrasos, próximas cobranças, relatórios, extrato e tarefas automáticas; registrar, corrigir e estornar pagamentos; ajustar parcelas, perdoar juros, adiar e desfazer acordos; cadastrar e editar clientes (com o grupo), aparelhos e contratos; arquivar, quitar e excluir; anotar contatos e bloqueios; tratar pendências do Pix; pausar ou retomar cobranças e enviar uma cobrança por WhatsApp.</p>
+<p><strong>O que fica só nas telas:</strong> usuários, convites, chaves do conector, conexão do WhatsApp, o primeiro começo das cobranças automáticas.</p>
+<p><strong>Segurança:</strong></p>
 <ul>
-  <li><strong>Recebimentos por forma</strong> — Pix / Dinheiro / Outro, com quantidade e total.</li>
-  <li><strong>Recebimentos</strong> — cada baixa: Data, Cliente, Contrato, Forma, Valor.</li>
-  <li><strong>Parcelas em atraso até o fim do período</strong> — Cliente, Contrato, Vencimento, nº, Em aberto.</li>
+<li>Antes de cada gravação, clique em <strong>Permitir uma vez</strong>. Nunca em <strong>Sempre permitir</strong>.</li>
+<li>Excluir cliente, contrato ou aparelho exige que o Claude informe também o nome, e não dá para desfazer.</li>
+<li>A tela lista o que o Claude gravou, com o nome de quem pediu. Quem registrou um pagamento por ele pode usar <strong>Desfazer</strong> (estorna a baixa).</li>
+<li>Cada chave pode ser <strong>revogada</strong>.</li>
 </ul>
-
-<h3>Exportar</h3>
-<ul>
-  <li><strong>Baixar Excel</strong> — arquivo <code>.xlsx</code> com abas <strong>Resumo</strong>, <strong>Recebimentos</strong> e <strong>Em atraso</strong>.</li>
-  <li><strong>Baixar PDF</strong> — mesmo conteúdo em PDF paisagem.</li>
-</ul>
-<p>Os dois botões respeitam o período que está na tela.</p>
-
-<h2 id="c16">16. Admin — só equipe técnica <a class="back" href="#">▲ topo</a></h2>
-<p class="meta-line"><b>URL:</b> <code>/admin/</code> &nbsp;·&nbsp; <b>Quem acessa:</b> usuários marcados como <b>equipe (staff)</b> ou <b>superusuário</b>.</p>
-<p>Painel administrativo do Django. Uso principal:</p>
-<ul>
-  <li><strong>Usuários</strong> — criar logins, definir <strong>perfil</strong> (financeiro / dono), marcar quem é equipe/staff, <strong>trocar senha</strong>, ativar/desativar acesso.</li>
-  <li><strong>Clientes</strong> — cadastro completo <strong>com importação e exportação</strong> (CSV/Excel): botões <strong>Importar</strong> e <strong>Exportar</strong> no topo da lista. Busca por nome, CPF ou telefone.</li>
-  <li><strong>Contratos</strong> — idem, com <strong>importação e exportação</strong>. Busca por nome/CPF do cliente, apelido, aparelho ou IMEI.</li>
-  <li><strong>Vencimentos, Pagamentos, Cobranças (WhatsApp), Cobranças Cora, Eventos Cora</strong> — consulta e ajuste fino quando algo precisa ser corrigido manualmente.</li>
-</ul>
-<div class="callout warn">
-  <p>O Admin é uma ferramenta técnica: alterações aqui não passam pelas validações e avisos das telas normais. Use com cuidado e, de preferência, só a importação/exportação de clientes e contratos e a gestão de usuários.</p>
-</div>
-
-<h2 id="c17">17. Rotina do dia sugerida <a class="back" href="#">▲ topo</a></h2>
+<h2 id="18-financeiro-e-juros-só-dono">18. Financeiro e Juros (só dono)</h2>
+<p><strong>Financeiro:</strong> escolha o período no calendário. Mostra o que entrou, o percentual realizado e o atraso, comparado com o período anterior; a carteira; a evolução de previsto e recebido; quem está devendo por faixa de atraso; quem mais pagou; formas de pagamento; agenda dos próximos dias; alertas; Pix e extrato; aparelhos. <strong>Baixar Excel</strong> e <strong>Baixar PDF</strong> usam o período da tela.</p>
+<p><strong>Juros:</strong> juros em aberto hoje, por contrato, e juros recebidos no período escolhido.</p>
+<h2 id="19-admin-só-equipe-técnica">19. Admin (só equipe técnica)</h2>
+<p><code>/admin/</code>: usuários (perfil, senha, ativar e desativar), importação e exportação de clientes e contratos e correções pontuais. Alterações aqui não passam pelos avisos das telas normais.</p>
+<h2 id="20-automações">20. Automações</h2>
+<div class="tbl"><table>
+<tr><th>Quando</th><th>O que acontece</th></tr>
+<tr><td><strong>8h30</strong></td><td>gera parcelas, manda o resumo do dia para o financeiro e envia as cobranças</td></tr>
+<tr><td><strong>12h30 e 16h30</strong></td><td>nova tentativa das cobranças que não saíram</td></tr>
+<tr><td><strong>A cada poucos minutos</strong> (se agendado)</td><td>lê o extrato da Cora e dá baixa nos Pix reconhecidos</td></tr>
+</table></div>
+<p>O resumo do dia traz quem cobrar, as promessas, quantos aparelhos bloquear e as cobranças dos próximos 3 dias. A tela <strong>Tarefas automáticas</strong> mostra se cada rotina rodou.</p>
+<h2 id="21-rotina-do-dia-sugerida">21. Rotina do dia sugerida</h2>
 <ol>
-  <li><strong>Início</strong> — dê uma olhada rápida nos números do dia e em "Precisa de atenção".</li>
-  <li><strong>Cobrar hoje</strong> — abra a agenda. Veja os números do topo.</li>
-  <li>Para cada linha: contate o cliente (WhatsApp/telefone).</li>
-  <li><strong>Pix</strong> — confira os <strong>"❌ Não pagos"</strong> e os <strong>"⚠ Erros"</strong>; entre em contato nesses casos. Os <strong>"✅ Pagos hoje"</strong> já entraram sozinhos.</li>
-  <li>Quando alguém pagar fora do Pix: <strong>Registrar pagamento</strong> na linha correspondente.</li>
-  <li>Contrato com <strong>todas as parcelas pagas</strong> → abra o detalhe e clique <strong>Marcar como quitado</strong>.</li>
-  <li>Cadastros do dia (novos clientes / contratos) entram por <strong>Clientes → Novo</strong> e <strong>Contratos → Novo</strong>.</li>
-  <li>Fim de mês / a pedido do dono: <strong>Relatórios</strong> e exportação em Excel/PDF.</li>
+<li><strong>Sino</strong> e <strong>Início</strong>: veja o que precisa de atenção.</li>
+<li><strong>Cobrar hoje</strong>: fale com os clientes e registre os pagamentos feitos por fora.</li>
+<li><strong>Pix</strong>: comprovantes, revisões manuais, não pagos e erros; confira os recebidos sem baixa.</li>
+<li><strong>Mensagens</strong>: reenvie o que falhou.</li>
+<li><strong>Bloqueios</strong>: bloqueie e libere o que for preciso.</li>
+<li>Contrato com todas as parcelas pagas: <strong>Marcar como quitado</strong>.</li>
 </ol>
-
-<h2 id="c18">18. Automações (o que o sistema faz sozinho) <a class="back" href="#">▲ topo</a></h2>
-<p>Rodam no servidor uma vez por dia (não precisam de ação sua):</p>
-<div class="tbl"><table>
-  <thead><tr><th>Tarefa</th><th>O que faz</th></tr></thead>
-  <tbody>
-    <tr><td><b>Gerar vencimentos</b></td><td>cria as parcelas que faltam até ~60 dias à frente, atualiza a data prevista de quitação e o status de todos os contratos</td></tr>
-    <tr><td><b>Lembrete diário</b></td><td>monta o resumo do dia para a Yslane</td></tr>
-    <tr><td><b>Cobrança dos clientes</b></td><td>prepara e envia (quando a Evolution API está ligada) as mensagens de vencimento/atraso pelo WhatsApp</td></tr>
-    <tr><td><b>Reconciliação Cora</b></td><td>confere na Cora as cobranças Pix abertas e registra as baixas confirmadas</td></tr>
-  </tbody>
-</table></div>
-<p>Por padrão os envios ficam em <strong>modo seguro</strong> (<code>WHATSAPP_PROVIDER=log</code> / <code>CORA_PROVIDER=log</code>): as filas são criadas e aparecem nos painéis, mas <strong>nada sai do sistema</strong> até a equipe técnica ativar cada integração (<code>docs/integracoes/WHATSAPP.md</code>, <code>docs/integracoes/CORA.md</code>).</p>
-
-<h2 id="c19">19. Perguntas frequentes <a class="back" href="#">▲ topo</a></h2>
-
-<p><strong>Lancei uma baixa errada. E agora?</strong><br>
-No detalhe do contrato, seção <strong>Pagamentos</strong>, clique <strong>estornar</strong> na linha. Se aparecer o aviso de saldo transportado, confira à mão os valores previstos das parcelas seguintes.</p>
-
-<p><strong>O cliente pagou só uma parte. Posso registrar?</strong><br>
-Pode. A parcela fica <strong>Parcial</strong> e a diferença entra na próxima parcela automaticamente.</p>
-
-<p><strong>Por que o contrato não gera parcelas?</strong><br>
-Falta o <strong>valor da parcela</strong> no cadastro. Edite o contrato, preencha e salve (ou use o botão <strong>Gerar parcelas</strong> no detalhe).</p>
-
-<p><strong>A baixa quitou o contrato?</strong><br>
-Não. Quitar é sempre <strong>manual</strong>: botão <strong>Marcar como quitado</strong> no detalhe, que só aparece quando todas as parcelas previstas estão pagas.</p>
-
-<p><strong>Mudei o status do contrato no formulário e ele "voltou".</strong><br>
-Normal. O status é <strong>recalculado</strong> toda vez que a tela abre, a partir das parcelas em aberto. O campo no formulário só vale para casos manuais (ex.: quitar).</p>
-
-<p><strong>"Cobrar hoje" está diferente de "Pix".</strong><br>
-São coisas diferentes: <strong>Cobrar hoje</strong> é a agenda de quem contatar (atraso + vencimento do dia); <strong>Pix</strong> é o acompanhamento das cobranças automáticas da Cora.</p>
-
-<p><strong>"Início" está diferente de "Relatórios".</strong><br>
-<strong>Início</strong> é o resumo rápido do dia/mês, aberto para financeiro e dono. <strong>Relatórios</strong> é a consolidação detalhada e exportável de um período à escolha, só para o dono.</p>
-
-<p><strong>Não consigo ver Relatórios.</strong><br>
-Relatórios é <strong>só para o perfil dono</strong>. Peça à equipe técnica para ajustar seu perfil no Admin.</p>
-
-<p><strong>Como cadastro um novo usuário do sistema?</strong><br>
-Só pelo <strong>Admin</strong> (<code>/admin/</code> → Usuários), por quem tem acesso de equipe/staff.</p>
-
-<p><strong>Errei a senha várias vezes e travou.</strong><br>
-É a proteção contra tentativas de invasão (bloqueio automático). Espere cerca de 1 hora ou peça à equipe técnica para liberar antes pelo servidor.</p>
-
-<footer class="doc">
-  Manual de operação — Sistema de Acompanhamento de Pagamentos de Celulares. Uso interno.
-  Versão de referência do código: fases 1 a 7 implementadas.
-</footer>
-
+<h2 id="22-perguntas-frequentes">22. Perguntas frequentes</h2>
+<p><strong>Lancei um pagamento errado.</strong> Na tela do contrato, <strong>Editar</strong> (data, juros, forma) ou <strong>Estornar</strong>.</p>
+<p><strong>O cliente pagou só uma parte.</strong> Registre. O saldo continua sendo cobrado na mesma parcela.</p>
+<p><strong>A baixa quitou o contrato?</strong> Não. Quitar é sempre manual.</p>
+<p><strong>Um cliente não aparece em Próximas cobranças.</strong> Faltam parcelas geradas: abra o contrato e clique em <strong>Gerar parcelas seguintes</strong>.</p>
+<p><strong>As mensagens não estão saindo.</strong> Veja se as cobranças estão pausadas (Cobrar hoje), se o WhatsApp está conectado (Conexões) e o erro na tela Mensagens.</p>
+<p><strong>Como cadastro um novo usuário?</strong> O dono usa <strong>Convidar usuário</strong> no menu da conta.</p>
+<p><strong>Errei a senha várias vezes e travou.</strong> Espere cerca de 1 hora ou peça à equipe técnica.</p>
 </div>
 </body>
 </html>

@@ -62,8 +62,8 @@ Alvo: `main`. Marque:
 
 - **Require a pull request before merging** (pode deixar *Required approvals: 0*
   — você trabalha sozinho; o ganho é não commitar direto na `main`).
-- **Require status checks to pass** → adicione o check do CI **quando ele
-  existir** (hoje não há workflow; volte aqui depois de criar um).
+- **Require status checks to pass** → adicione os checks do CI
+  (`.github/workflows/ci.yml`).
 - **Block force pushes** (bloqueia `git push --force` na `main`).
 - **Restrict deletions**.
 - *Não* marque "Do not allow bypassing" se quiser poder fazer um hotfix direto —
@@ -148,8 +148,8 @@ só-números e parecida com o usuário) — o mínimo voltou de 12 para 8 por de
 do Alisson (PR #10 / `SEGURANCA.md` item 13). **8 é o piso, não a meta:** use
 uma senha longa (12+) e única, de gerador. Usuários hoje em produção: `Yslane`
 (financeiro) e `IsaqueSant` (dono/superusuário — recriado em 29/09/2026 com
-senha temporária; **trocar assim que entrar**, pelo formulário de alterar
-senha ou por `changepassword` no shell da produção).
+senha temporária; **trocar assim que entrar**, pelo Admin ou por
+`changepassword` no shell da produção).
 
 ```bash
 python manage.py changepassword <usuario>
@@ -207,10 +207,9 @@ ora). Ações que continuam suas:
 
 ## D. Saúde do projeto (recomendado, não bloqueia)
 
-- **CI:** o workflow (`.github/workflows/ci.yml`) já roda `pytest` +
-  `manage.py check` em cada PR. Ainda falta `manage.py check --deploy` (pega
-  regressão de configuração de segurança) e `pip-audit` (dependência com CVE
-  conhecida) — ⬜ pendente.
+- **CI:** o workflow (`.github/workflows/ci.yml`) roda `manage.py check`,
+  `check --deploy`, migrações pendentes, `pytest` e gitleaks em cada PR. Ainda
+  falta `pip-audit` (dependência com CVE conhecida): ⬜ pendente.
 - **Sentry** (plano free): captura de erro em produção — hoje um 500 só
   aparece se alguém abrir o log do Coolify na hora. ⬜ pendente.
 - **Heartbeat da `rotina_diaria`:** ✅ feito em 29/09/2026 — a rotina avisa um
@@ -240,6 +239,6 @@ Contas
   [x] C5  LGPD.md preenchido e aviso pronto para uso — 29/09/2026
 Saúde do projeto
   [x] D1  Heartbeat da rotina diária (healthchecks.io) — 29/09/2026
-  [ ] D2  CI com manage.py check --deploy + pip-audit
+  [ ] D2  CI com pip-audit (check --deploy já roda)
   [ ] D3  Sentry (ou equivalente) para erro 500 em produção
 ```

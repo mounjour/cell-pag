@@ -9,8 +9,8 @@ pronto: `Dockerfile`, `deploy/entrypoint.sh` e `.dockerignore`.
 - **Banco: PostgreSQL na própria VPS** (recurso do Coolify). O Neon fica nos EUA e
   cada consulta custaria ~130 ms de ida e volta; as telas fazem várias consultas,
   então ficariam lentas. Local, a latência é ~0.
-- **Endereço:** um domínio `sslip.io` gerado pelo Coolify (HTTPS grátis) para
-  começar. Domínio próprio é melhor a longo prazo: a URL do webhook da Cora e da
+- **Endereço:** hoje `celulares-pag.duckdns.org` (o começo foi com um domínio
+  `sslip.io` gerado pelo Coolify). Domínio próprio é melhor a longo prazo: a URL do webhook da Cora e da
   Evolution ficam gravadas nesses serviços e trocar de domínio exige refazê-las.
 - **Rotinas diárias:** Scheduled Tasks do Coolify (no lugar dos crons do Render).
 
@@ -59,6 +59,11 @@ Coolify → projeto → **+ New** → **Database** → **PostgreSQL 16**.
 | `CORA_CERT_B64` | certificado em base64 (abaixo) |
 | `CORA_KEY_B64` | chave privada em base64 (abaixo) |
 | `CORA_WEBHOOK_TOKEN` | texto aleatório longo |
+| `PIX_MODO` | `estatico` (sem a variável, o sistema cria faturas na Cora) |
+| `PIX_CHAVE` | chave Pix da conta (vazio usa `WHATSAPP_PIX_CHAVE`) |
+| `PIX_RECEBEDOR_NOME` / `PIX_RECEBEDOR_CIDADE` | aparecem para quem paga |
+| `SUPORTE_WHATSAPP` | número do suporte da página Ajuda (só dígitos, com 55 e DDD) |
+| `ROTINA_HEALTHCHECK_URL` | opcional (ver o alerta da rotina diária) |
 
 Gerar um valor aleatório sem mostrá-lo na tela (PowerShell; cai na área de
 transferência, e é só colar no Coolify):
@@ -105,6 +110,15 @@ horários abaixo já estão convertidos de Brasília (UTC−3):
 
 O retry é seguro: `processar_cobrancas` pula quem já foi enviado.
 
+No modo Pix estático, agende também a leitura do extrato para a baixa sair em minutos:
+
+| Nome | Comando | Frequência (cron) |
+|---|---|---|
+| conferir-recebidos | `python manage.py conferir_recebidos` | `*/10 * * * *` |
+
+Sem essa tarefa o extrato só é lido antes das cobranças e ao abrir a página de recebidos, e a tela
+**Tarefas automáticas** acusa a rotina como parada (ela espera uma execução a cada 2 horas).
+
 ### Alerta da rotina diária
 
 Crie um check no Healthchecks.io com cron `30 8 * * *`, fuso
@@ -133,10 +147,10 @@ aplicação).
 ## 6. Webhooks
 
 - **Evolution → site:** `https://SEU-DOMINIO/pagamentos/webhooks/whatsapp/`, evento
-  `messages.update` (ver `docs/integracoes/WHATSAPP.md`).
-- **Cora → site:** `https://SEU-DOMINIO/pagamentos/webhooks/cora/` (ver
-  `docs/integracoes/CORA.md`). Sem o webhook o pagamento só é reconhecido pelo
-  `reconciliar_cora`.
+  `messages.update` e `messages.upsert` (ver `docs/integracoes/WHATSAPP.md`).
+- **Cora → site:** `https://SEU-DOMINIO/pagamentos/webhooks/cora/?token=<CORA_WEBHOOK_TOKEN>`
+  (ver `docs/integracoes/CORA.md`). Vale para faturas; sem o webhook elas só são reconhecidas pela
+  reconciliação. No Pix estático a baixa vem do extrato.
 
 ## 7. Ligar de verdade
 
@@ -146,8 +160,8 @@ Ligue um por vez, começando pelo WhatsApp.
 
 ## Atualizar o site
 
-Push na `main` → no Coolify, **Deploy** (ou ative o webhook do GitHub para deploy
-automático). As migrações rodam sozinhas.
+Todo merge na `main` publica sozinho pelo webhook do GitHub. Se não publicar, use **Deploy** no
+Coolify. As migrações rodam na subida. A tela **Tarefas automáticas** mostra a versão no ar.
 
 ## Observações de segurança
 
