@@ -22,7 +22,7 @@
     {% if eh_hoje and config_cobranca.pausada %}
       <a class="msg-estado" href="{% url 'pagamentos:cobrar_hoje' %}" title="Nenhuma mensagem sai sozinha até você retomar em Cobrar hoje."><i aria-hidden="true"></i>Cobranças automáticas pausadas</a>
     {% endif %}
-    <nav class="msg-navegar" aria-label="Escolher o dia">
+    <nav class="msg-navegar" aria-label="Escolher o dia" id="msg-navegar" data-segmentos-atualiza>
       <a class="msg-seta" href="?data={{ dia_anterior|date:'Y-m-d' }}{% if grupo %}&grupo={{ grupo }}{% endif %}" aria-label="Dia anterior" title="Dia anterior"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
       <span class="msg-data"><b>{% if eh_hoje %}Hoje{% else %}{{ dia|date:"l"|capfirst }}{% endif %}</b><small>{{ dia|date:"d/m/Y" }}</small></span>
       {% if not eh_hoje %}
@@ -36,7 +36,7 @@
 </header>
 
 <div class="msg-controles">
-<nav class="msg-abas" aria-label="Filtrar mensagens" data-segmentos="mensagens">
+<nav class="msg-abas" aria-label="Filtrar mensagens" data-segmentos="mensagens" data-segmentos-alvo="msg-resultados" data-segmentos-param="grupo">
   <a class="msg-aba{% if not grupo %} ativo{% endif %}" href="?data={{ dia|date:'Y-m-d' }}"{% if not grupo %} aria-current="page"{% endif %}>Todas <span class="msg-n">{{ contagem.todas }}</span></a>
   <a class="msg-aba{% if grupo == 'enviadas' %} ativo{% endif %}" href="?data={{ dia|date:'Y-m-d' }}&grupo=enviadas"{% if grupo == 'enviadas' %} aria-current="page"{% endif %}>Enviadas <span class="msg-n">{{ contagem.enviadas }}</span></a>
   <a class="msg-aba{% if grupo == 'erro' %} ativo{% endif %}{% if contagem.erro %} msg-aba--alerta{% endif %}" href="?data={{ dia|date:'Y-m-d' }}&grupo=erro"{% if grupo == 'erro' %} aria-current="page"{% endif %}>Com erro <span class="msg-n">{{ contagem.erro }}</span></a>
@@ -48,6 +48,7 @@
   </div>
 </div>
 
+<div id="msg-resultados" aria-live="polite">
 {% if mensagens or sem_mensagem %}
   <div class="msg-cabecalho" aria-hidden="true"><span>Cliente</span><span>Situação</span><span>Enviada</span><span></span></div>
   <ul class="msg-lista">
@@ -120,5 +121,6 @@
   <p class="msg-vazio">Nenhuma mensagem {% if grupo %}neste filtro{% else %}nesta data{% endif %}.</p>
 {% endif %}
 </div>
-<script src="{% static 'js/segmentos.js' %}?v=2" defer></script>
+</div>
+<script src="{% static 'js/segmentos.js' %}?v=3" defer></script>
 {% endblock %}

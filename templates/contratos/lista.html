@@ -2,14 +2,14 @@
 {% load static %}
 {% block title %}Contratos{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_lista.css' %}?v=1">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_lista.css' %}?v=2">{% endblock %}
 
 {% block content %}
 <div class="cl">
 <header class="cl-topo">
   <div>
     <h1>{% include "_icone.html" with nome="contratos" %}Contratos</h1>
-    <p class="cl-sub">{{ page_obj.paginator.count }} contrato{{ page_obj.paginator.count|pluralize }}{% if status_atual or estrutura_atual %} neste filtro{% else %} na lista, com a situação de cada um{% endif %}.</p>
+    <p class="cl-sub" id="cl-sub" data-segmentos-atualiza>{{ page_obj.paginator.count }} contrato{{ page_obj.paginator.count|pluralize }}{% if status_atual or estrutura_atual %} neste filtro{% else %} na lista, com a situação de cada um{% endif %}.</p>
   </div>
   <div class="cl-acoes">
     {% if importacoes_pendentes_n %}<a class="btn secondary" href="{% url 'contratos:importacao_pendencias' %}">{% include "_icone.html" with nome="alerta" %}Pendências de importação ({{ importacoes_pendentes_n }})</a>{% endif %}
@@ -19,13 +19,13 @@
 </header>
 
 <div class="cl-filtros">
-  <nav class="cl-abas" aria-label="Filtrar por frequência">
+  <nav class="cl-abas" aria-label="Filtrar por frequência" data-segmentos="contratos-tipo" data-segmentos-alvo="cl-resultados" data-segmentos-param="estrutura">
     <a class="cl-aba{% if not estrutura_atual %} ativo{% endif %}" href="?{% if status_atual %}status={{ status_atual }}{% endif %}">Todos os tipos</a>
     {% for valor, rotulo in estrutura_opcoes %}
       <a class="cl-aba{% if valor == estrutura_atual %} ativo{% endif %}" href="?estrutura={{ valor }}{% if status_atual %}&status={{ status_atual }}{% endif %}">{{ rotulo }}</a>
     {% endfor %}
   </nav>
-  <nav class="cl-abas" aria-label="Filtrar por situação">
+  <nav class="cl-abas" aria-label="Filtrar por situação" data-segmentos="contratos-status" data-segmentos-alvo="cl-resultados" data-segmentos-param="status">
     <a class="cl-aba{% if not status_atual %} ativo{% endif %}" href="?{% if estrutura_atual %}estrutura={{ estrutura_atual }}{% endif %}">Todos os status</a>
     {% for valor, rotulo in status_opcoes %}
       <a class="cl-aba{% if valor == status_atual %} ativo{% endif %}" href="?status={{ valor }}{% if estrutura_atual %}&estrutura={{ estrutura_atual }}{% endif %}">{{ rotulo }}</a>
@@ -33,6 +33,7 @@
   </nav>
 </div>
 
+<div id="cl-resultados" aria-live="polite">
 {% if contratos %}
   <div class="cl-cabecalho" aria-hidden="true"><span>Contrato</span><span>Cliente</span><span class="cl-col-num">Parcela</span><span class="cl-col-num">Compra</span><span class="cl-col-num">Situação</span></div>
   <ul class="cl-lista">
@@ -60,4 +61,6 @@
   </div>
 {% endif %}
 </div>
+</div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/segmentos.js' %}?v=3" defer></script>{% endblock %}

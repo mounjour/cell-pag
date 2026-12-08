@@ -23,7 +23,7 @@
     {% include "_icone.html" with nome="busca" %}
     <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por modelo ou IMEI" aria-label="Buscar aparelho por modelo ou IMEI" data-busca-clientes autocomplete="off">
   </form>
-  <nav class="apa-abas" aria-label="Filtrar por situação" data-segmentos="aparelhos">
+  <nav class="apa-abas" aria-label="Filtrar por situação" data-segmentos="aparelhos" data-segmentos-alvo="apa-resultados" data-segmentos-param="status">
     <a class="apa-aba{% if not status_atual %} ativo{% endif %}" href="?{% if busca %}q={{ busca|urlencode }}{% endif %}">Todos <span class="apa-n">{{ contagens.todos }}</span></a>
     {% for valor, rotulo in status_opcoes %}
       <a class="apa-aba{% if valor == status_atual %} ativo{% endif %}" href="?status={{ valor }}{% if busca %}&q={{ busca|urlencode }}{% endif %}">{{ rotulo }} <span class="apa-n">{% if valor == "disponivel" %}{{ contagens.disponivel }}{% elif valor == "alocado" %}{{ contagens.alocado }}{% else %}{{ contagens.vendido }}{% endif %}</span></a>
@@ -31,6 +31,7 @@
   </nav>
 </div>
 
+<div id="apa-resultados" aria-live="polite">
 {% if aparelhos %}
   {% if busca %}<p class="apa-resultado">{{ page_obj.paginator.count }} aparelho{{ page_obj.paginator.count|pluralize }} para “{{ busca }}”</p>{% endif %}
   <div class="apa-cabecalho" aria-hidden="true"><span>Aparelho</span><span>Situação</span><span>Cliente</span><span class="apa-col-num">Custo</span></div>
@@ -58,5 +59,6 @@
   </div>
 {% endif %}
 </div>
+</div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/lista_clientes.js' %}?v=1" defer></script><script src="{% static 'js/segmentos.js' %}?v=2" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/lista_clientes.js' %}?v=1" defer></script><script src="{% static 'js/segmentos.js' %}?v=3" defer></script>{% endblock %}
