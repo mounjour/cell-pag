@@ -29,7 +29,7 @@
     {% include "_icone.html" with nome="busca" %}
     <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome ou CPF" aria-label="Buscar cliente por nome ou CPF" data-busca-clientes autocomplete="off">
   </form>
-  <nav class="cli-abas" aria-label="Filtrar por situação" data-segmentos="clientes">
+  <nav class="cli-abas" aria-label="Filtrar por situação" data-segmentos="clientes" data-segmentos-alvo="cli-resultados" data-segmentos-param="situacao">
     <a class="cli-aba{% if not filtro_atual %} ativo{% endif %}" href="?{% if arquivados %}arquivados=1&{% endif %}{% if busca %}q={{ busca|urlencode }}{% endif %}">Todos <span class="cli-n">{{ contagens.todos }}</span></a>
     <a class="cli-aba{% if filtro_atual == 'atraso' %} ativo{% endif %}{% if contagens.atraso %} cli-aba--alerta{% endif %}" href="?{% if arquivados %}arquivados=1&{% endif %}{% if busca %}q={{ busca|urlencode }}&{% endif %}situacao=atraso">Em atraso <span class="cli-n">{{ contagens.atraso|default:0 }}</span></a>
     <a class="cli-aba{% if filtro_atual == 'em_dia' %} ativo{% endif %}" href="?{% if arquivados %}arquivados=1&{% endif %}{% if busca %}q={{ busca|urlencode }}&{% endif %}situacao=em_dia">Em dia <span class="cli-n">{{ contagens.em_dia|default:0 }}</span></a>
@@ -37,6 +37,7 @@
   </nav>
 </div>
 
+<div id="cli-resultados" aria-live="polite">
 {% if clientes %}
   {% if busca %}<p class="cli-resultado">{{ page_obj.paginator.count }} cliente{{ page_obj.paginator.count|pluralize }} para “{{ busca }}”</p>{% endif %}
   <div class="cli-cabecalho" aria-hidden="true"><span>Cliente</span><span>Situação</span><span class="cli-col-num">A receber</span><span class="cli-col-num">Contato</span></div>
@@ -82,5 +83,6 @@
   </div>
 {% endif %}
 </div>
+</div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/lista_clientes.js' %}?v=1" defer></script><script src="{% static 'js/segmentos.js' %}?v=2" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/lista_clientes.js' %}?v=1" defer></script><script src="{% static 'js/segmentos.js' %}?v=3" defer></script>{% endblock %}
