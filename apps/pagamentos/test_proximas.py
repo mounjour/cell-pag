@@ -8,7 +8,7 @@ from django.utils import timezone
 from apps.contratos.models import Contrato
 from apps.contratos.tests import cliente, novo_contrato  # noqa: F401  (cliente é fixture)
 from apps.pagamentos.models import Pagamento, Vencimento
-from apps.pagamentos.proximas import proximas_cobrancas
+from apps.pagamentos.proximas import contratos_sem_parcelas, proximas_cobrancas
 
 pytestmark = pytest.mark.django_db
 
@@ -67,3 +67,17 @@ def test_pagina_avisa_contrato_sem_parcelas_geradas_e_tem_atalhos(auth_client, c
     _parcela(ct, 1, 3)  # só 1 de 9 geradas e a última acaba dentro da janela
     html = auth_client.get(reverse("pagamentos:proximas_cobrancas")).content.decode()
     assert "parcelas ainda não geradas" in html and "editar" in html and "negociar" in html
+
+
+def test_antecipar_ultima_parcela_nao_cria_alerta_falso(cliente):
+    ct = novo_contrato(
+        cliente,
+        estrutura=Contrato.Estrutura.MENSAL,
+        valor_parcela="300.00",
+        num_parcelas=3,
+        primeira_cobranca=datetime.date(2026, 12, 19),
+    )
+    # A parcela 1 foi antecipada para dentro da janela, mas a parcela 2 do
+    # cronograma ainda está fora dela.
+    _parcela(ct, 1, 1)
+    assert contratos_sem_parcelas(datetime.date(2026, 12, 22)) == []

@@ -215,6 +215,23 @@ def test_lista_filtra_por_estrutura(auth_client, cliente):
 
 
 @pytest.mark.django_db
+def test_lista_busca_por_contrato_ou_cliente(auth_client, cliente):
+    cliente.nome = "Maria da Silva"
+    cliente.save(update_fields=["nome"])
+    novo_contrato(cliente, apelido="iPhone azul")
+    outro = Cliente(nome="João de Souza", cpf=CPFGen().generate(), telefone_whatsapp="+5583988880000")
+    outro.full_clean()
+    outro.save()
+    novo_contrato(outro, apelido="Galaxy preto")
+
+    por_apelido = auth_client.get(reverse("contratos:lista"), {"q": "iPhone"})
+    assert {c.apelido for c in por_apelido.context["contratos"]} == {"iPhone azul"}
+
+    por_cliente = auth_client.get(reverse("contratos:lista"), {"q": "Maria"})
+    assert {c.apelido for c in por_cliente.context["contratos"]} == {"iPhone azul"}
+
+
+@pytest.mark.django_db
 def test_lista_combina_filtro_de_estrutura_e_status(auth_client, cliente):
     novo_contrato(
         cliente, apelido="A", estrutura=Contrato.Estrutura.MENSAL, status=Contrato.Status.ATRASADO

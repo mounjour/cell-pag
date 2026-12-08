@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core import signing
 from django.http import JsonResponse
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -294,6 +295,9 @@ class ContratoListView(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         qs = super().get_queryset().select_related("cliente").order_by("cliente__nome", "apelido")
+        self.busca = self.request.GET.get("q", "").strip()
+        if self.busca:
+            qs = qs.filter(Q(apelido__icontains=self.busca) | Q(cliente__nome__icontains=self.busca))
         self.estrutura = self.request.GET.get("estrutura", "").strip()
         if self.estrutura:
             qs = qs.filter(estrutura=self.estrutura)
@@ -309,6 +313,7 @@ class ContratoListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["status_atual"] = self.status
+        ctx["busca_atual"] = self.busca
         ctx["status_opcoes"] = Contrato.Status.choices
         ctx["estrutura_atual"] = self.estrutura
         ctx["estrutura_opcoes"] = Contrato.ESTRUTURAS_ATIVAS

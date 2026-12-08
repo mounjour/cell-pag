@@ -51,6 +51,10 @@
       var h = Math.round(link.offsetHeight * 0.56);
       return { y: link.offsetTop + Math.round((link.offsetHeight - h) / 2), h: h };
     };
+    var corDaSecao = function (link) {
+      var icone = link && link.querySelector(".icone");
+      return icone ? getComputedStyle(icone).color : "";
+    };
     var colocar = function (pos, animar) {
       if (!animar) marcador.classList.add("sem-transicao");
       marcador.style.height = pos.h + "px";
@@ -64,6 +68,7 @@
 
     var ativo = nav.querySelector("a.active");
     if (ativo) {
+      marcador.style.backgroundColor = corDaSecao(ativo);
       var destino = posicao(ativo);
       var antes = parseFloat(guardado());
       if (!isNaN(antes) && Math.abs(antes - destino.y) > 1) {
@@ -90,6 +95,7 @@
       var link = ev.target.closest && ev.target.closest("a");
       if (!link || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
       var pos = posicao(link);
+      marcador.style.backgroundColor = corDaSecao(link);
       colocar(pos, true);
       guardar(pos.y);
     });
