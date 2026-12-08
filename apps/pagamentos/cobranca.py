@@ -6,6 +6,7 @@ import time
 from decimal import Decimal
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from .agenda import montar_agenda_do_dia, parcelas_a_cobrar
@@ -265,56 +266,70 @@ def _processar_linha(linha: dict, hoje: datetime.date, resultado: dict, somente_
     if somente_preparar:
         return
 
-    try:
-        if pix and pix.qr_code_url:
-            resposta = _enviar_com_recuperacao(
-                enviar_imagem, resultado,
-                destinatario=destinatario,
-                imagem_url=pix.qr_code_url,
-                legenda=dados["mensagem"],
-            )
-        else:
-            resposta = _enviar_com_recuperacao(
-                enviar_mensagem, resultado,
-                destinatario=destinatario,
-                texto=dados["mensagem"],
-            )
-    except WhatsAppErro as exc:
-        cobranca.status = Cobranca.Status.ERRO
-        cobranca.erro = str(exc)
+    # A trava é mantida durante o envio para que duas instâncias da rotina não
+    # vejam PENDENTE ao mesmo tempo. Em produção, PostgreSQL serializa esse
+    # trecho; a checagem repetida após adquirir a trava é indispensável.
+    with transaction.atomic():
+        cobranca = Cobranca.objects.select_for_update().get(pk=cobranca.pk)
+        if cobranca.status in {
+            Cobranca.Status.ENVIADO,
+            Cobranca.Status.ENTREGUE,
+            Cobranca.Status.LIDO,
+            Cobranca.Status.CANCELADO,
+            Cobranca.Status.APAGADO,
+        }:
+            resultado["ignoradas"] += 1
+            return
+        try:
+            if pix and pix.qr_code_url:
+                resposta = _enviar_com_recuperacao(
+                    enviar_imagem, resultado,
+                    destinatario=destinatario,
+                    imagem_url=pix.qr_code_url,
+                    legenda=dados["mensagem"],
+                )
+            else:
+                resposta = _enviar_com_recuperacao(
+                    enviar_mensagem, resultado,
+                    destinatario=destinatario,
+                    texto=dados["mensagem"],
+                )
+        except WhatsAppErro as exc:
+            cobranca.status = Cobranca.Status.ERRO
+            cobranca.erro = str(exc)
+            cobranca.tentativas += 1
+            cobranca.save(update_fields=["status", "erro", "tentativas", "atualizado_em"])
+            resultado["erros"] += 1
+            logger.exception("Falha na cobrança %s", cobranca.pk)
+            return
+
+        # A mensagem pode ter sido reaberta depois de um pagamento: guarda o texto e a parcela de agora, para a
+        # baixa seguinte achar (e apagar) esta mensagem.
+        cobranca.mensagem = dados["mensagem"]
+        cobranca.vencimento = dados["vencimento"]
         cobranca.tentativas += 1
-        cobranca.save(update_fields=["status", "erro", "tentativas", "atualizado_em"])
-        resultado["erros"] += 1
-        logger.exception("Falha na cobrança %s", cobranca.pk)
-        return
+        if resposta["simulado"]:
+            cobranca.erro = "Modo de simulação: mensagem não enviada."
+            resultado["simuladas"] += 1
+        else:
+            cobranca.status = Cobranca.Status.ENVIADO
+            cobranca.id_externo = resposta["id"]
+            cobranca.erro = ""
+            cobranca.enviado_em = timezone.now()
+            resultado["enviadas"] += 1
+            # Copia-e-cola sozinho, por último: é a mensagem que o cliente toca e
+            # segura para copiar. Se só ele falhar, a cobrança principal já saiu
+            # (o cliente tem o QR) — registra o aviso sem marcar como erro, para
+            # o retry não reenviar tudo de novo.
+            if dados["codigo_pix"]:
+                try:
+                    resposta_codigo = enviar_mensagem(destinatario=destinatario, texto=dados["codigo_pix"])
+                    cobranca.id_externo_codigo = resposta_codigo.get("id", "")
+                except WhatsAppErro as exc:
+                    cobranca.erro = f"Copia-e-cola não enviado: {exc}"
+                    logger.warning("Copia-e-cola da cobrança %s não enviado: %s", cobranca.pk, exc)
 
-    # A mensagem pode ter sido reaberta depois de um pagamento: guarda o texto e a parcela de agora, para a
-    # baixa seguinte achar (e apagar) esta mensagem.
-    cobranca.mensagem = dados["mensagem"]
-    cobranca.vencimento = dados["vencimento"]
-    cobranca.tentativas += 1
-    if resposta["simulado"]:
-        cobranca.erro = "Modo de simulação: mensagem não enviada."
-        resultado["simuladas"] += 1
-    else:
-        cobranca.status = Cobranca.Status.ENVIADO
-        cobranca.id_externo = resposta["id"]
-        cobranca.erro = ""
-        cobranca.enviado_em = timezone.now()
-        resultado["enviadas"] += 1
-        # Copia-e-cola sozinho, por último: é a mensagem que o cliente toca e
-        # segura para copiar. Se só ele falhar, a cobrança principal já saiu
-        # (o cliente tem o QR) — registra o aviso sem marcar como erro, para
-        # o retry não reenviar tudo de novo.
-        if dados["codigo_pix"]:
-            try:
-                resposta_codigo = enviar_mensagem(destinatario=destinatario, texto=dados["codigo_pix"])
-                cobranca.id_externo_codigo = resposta_codigo.get("id", "")
-            except WhatsAppErro as exc:
-                cobranca.erro = f"Copia-e-cola não enviado: {exc}"
-                logger.warning("Copia-e-cola da cobrança %s não enviado: %s", cobranca.pk, exc)
-
-    cobranca.save()
+        cobranca.save()
 
 
 def processar_cobrancas(hoje: datetime.date | None = None, *, somente_preparar=False) -> dict:

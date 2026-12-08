@@ -125,6 +125,8 @@ def _processar(payload) -> int:
             continue
         if cobranca.status in (Cobranca.Status.CANCELADO, Cobranca.Status.APAGADO):
             continue  # já encerrada por pagamento em outro meio: aviso atrasado não reabre
+        if novo == cobranca.status:
+            continue  # replay do mesmo ACK: não regrava nem conta como atualização
         if novo != Cobranca.Status.ERRO and _ORDEM[novo] < _ORDEM[cobranca.status]:
             continue
         agora = timezone.now()
