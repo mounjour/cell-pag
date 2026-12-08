@@ -4,18 +4,24 @@
 * **Escrita** (``ESCRITA``): cada uma tem ``validar`` (confere os dados e monta o resumo) e ``executar``
   (grava). Quem autoriza é a pessoa, no pedido de permissão do Claude Desktop, antes da chamada chegar aqui.
 
-Tudo reaproveita as mesmas regras e modelos das telas do sistema; nada aqui apaga registros.
+Tudo reaproveita as mesmas regras e modelos das telas do sistema. As que apagam (``APAGAM``) avisam o Claude
+Desktop, e as exclusões de cadastro exigem também o nome, para um id trocado não destruir o registro errado.
+
+Ficam de fora, de propósito, o que dá ou tira acesso: usuários, convites, chaves do conector e a conexão do
+WhatsApp (QR code, reiniciar, desconectar).
 """
 
 import datetime
 import logging
 from decimal import Decimal, InvalidOperation
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import ProtectedError, Q
 from django.utils import timezone
 
 from apps.aparelhos.models import BloqueioAparelho
-from apps.clientes.models import Cliente
+from apps.clientes.models import Cliente, so_digitos, valida_grupo_whatsapp
 from apps.contratos.models import Contrato
 from apps.pagamentos.forms import pagamento_repetido
 from apps.pagamentos.models import ContatoDeCobranca, Pagamento, Vencimento
@@ -77,8 +83,10 @@ def _nome_do_contrato(contrato: Contrato) -> str:
 def buscar_cliente(texto: str = "", **_) -> dict:
     texto = (texto or "").strip()
     if len(texto) < 2:
-        raise ErroFerramenta("Informe pelo menos 2 letras do nome do cliente.")
-    clientes = Cliente.objects.filter(nome__icontains=texto).order_by("nome")[:8]
+        raise ErroFerramenta("Informe pelo menos 2 letras do nome (ou o CPF completo) do cliente.")
+    digitos = so_digitos(texto)
+    filtro = {"cpf": digitos} if len(digitos) == 11 else {"nome__icontains": texto}
+    clientes = Cliente.objects.filter(**filtro).order_by("nome")[:8]
     return {"clientes": [
         {
             "cliente_id": c.pk, "nome": c.nome, "ativo": c.ativo,
@@ -131,6 +139,12 @@ def consultar_contrato(contrato_id=None, **_) -> dict:
             {"acordo_id": a.pk, "parcela": a.vencimento.numero, "tipo": a.get_tipo_display(),
              "juros_perdoados": str(a.juros_perdoados), "nova_data": a.nova_data.isoformat() if a.nova_data else None}
             for a in contrato.acordos.select_related("vencimento").filter(desfeito_em__isnull=True).order_by("-criado_em")[:8]
+        ],
+        "contatos": [
+            {"contato_id": c.pk, "quando": timezone.localtime(c.criado_em).strftime("%Y-%m-%d %H:%M"),
+             "tipo": c.get_tipo_display(), "resultado": c.get_resultado_display(),
+             "promessa_para": c.promessa_para.isoformat() if c.promessa_para else None, "nota": c.nota}
+            for c in ContatoDeCobranca.objects.filter(contrato=contrato).order_by("-criado_em")[:8]
         ],
         "hoje": hoje.isoformat(),
     }
@@ -740,37 +754,104 @@ def _form_cliente(dados: dict, instancia=None):
     return form
 
 
+def _grupos_conhecidos() -> dict:
+    """Grupos do número conectado, somados aos que já mandaram mensagem (a lista da Evolution pode vir incompleta)."""
+    from apps.pagamentos.models import GrupoWhatsApp
+    from apps.pagamentos.whatsapp import grupos_do_whatsapp
+
+    grupos = {g["id"]: {"nome": g["nome"], "participantes": g["participantes"]} for g in grupos_do_whatsapp() or []}
+    for g in GrupoWhatsApp.objects.all():
+        grupos.setdefault(g.jid, {"nome": g.nome, "participantes": g.participantes})
+    return grupos
+
+
+def _achar_grupo(texto: str) -> tuple[str, str]:
+    """(identificador, nome) a partir do nome ou do identificador. Texto vazio = sem grupo."""
+    texto = texto.strip()
+    if not texto:
+        return "", ""
+    grupos = _grupos_conhecidos()
+    if texto.endswith("@g.us"):
+        try:
+            valida_grupo_whatsapp(texto)
+        except ValidationError as exc:
+            raise ErroFerramenta(" ".join(exc.messages))
+        return texto, (grupos.get(texto, {}).get("nome") or "")[:120]
+    alvo = texto.casefold()
+    achados = [j for j, g in grupos.items() if (g["nome"] or "").casefold() == alvo]
+    achados = achados or [j for j, g in grupos.items() if alvo in (g["nome"] or "").casefold()]
+    if not achados:
+        raise ErroFerramenta(f"Não achei grupo do WhatsApp com o nome '{texto}'. Use listar_grupos_whatsapp.")
+    if len(achados) > 1:
+        opcoes = "; ".join(f"{grupos[j]['nome']} ({j})" for j in achados[:8])
+        raise ErroFerramenta(f"Há mais de um grupo com esse nome. Pergunte qual é e informe o identificador: {opcoes}.")
+    return achados[0], grupos[achados[0]]["nome"][:120]
+
+
+def _avisos_do_grupo(jid: str, cliente_id=None) -> list[str]:
+    if not jid:
+        return []
+    avisos = ["As cobranças deste cliente passam a ir para o grupo, que mostra valores e juros: nele só o cliente e a equipe."]
+    outros = list(Cliente.objects.filter(grupo_whatsapp=jid).exclude(pk=cliente_id).values_list("nome", flat=True)[:5])
+    if outros:
+        avisos.append("Atenção: este grupo já está ligado a " + ", ".join(outros) + ".")
+    return avisos
+
+
+def _salvar_cliente(dados: dict, instancia=None) -> Cliente:
+    cliente = _form_cliente(dados, instancia).save(commit=False)
+    cliente.grupo_whatsapp, cliente.grupo_whatsapp_nome = dados["grupo"], dados["grupo_nome"]
+    cliente.save()
+    return cliente
+
+
 def validar_cliente_novo(p: dict) -> tuple[dict, str, list[str]]:
     dados = {"nome": str(p.get("nome") or "").strip(), "cpf": str(p.get("cpf") or ""), "telefone": str(p.get("telefone") or ""),
              "endereco": str(p.get("endereco") or "").strip()}
-    form = _form_cliente(dados)
-    c = form.cleaned_data
-    return dados, f"Cadastrar o cliente {c['nome']} (CPF {c['cpf'][:3]}.***.***-{c['cpf'][-2:]}, WhatsApp {c['telefone_whatsapp']}).", []
+    c = _form_cliente(dados).cleaned_data
+    dados["grupo"], dados["grupo_nome"] = _achar_grupo(str(p.get("grupo") or ""))
+    resumo = (
+        f"Cadastrar o cliente {c['nome']} (CPF {c['cpf'][:3]}.***.***-{c['cpf'][-2:]}, WhatsApp {c['telefone_whatsapp']}"
+        + (f", grupo {dados['grupo_nome'] or dados['grupo']}" if dados["grupo"] else "") + ")."
+    )
+    return dados, resumo, _avisos_do_grupo(dados["grupo"])
 
 
 def executar_cliente_novo(p: dict, usuario) -> tuple[str, dict]:
-    cliente = _form_cliente(p).save()
+    cliente = _salvar_cliente(p)
     return f"Cliente cadastrado (id {cliente.pk}).", {"cliente_id": cliente.pk}
 
 
 def validar_cliente_edicao(p: dict) -> tuple[dict, str, list[str]]:
     cliente = _cliente(p.get("cliente_id"))
+    # Copiado antes do formulário, que escreve na própria instância ao validar.
+    antes = {"nome": cliente.nome, "CPF": cliente.cpf, "telefone": str(cliente.telefone_whatsapp),
+             "endereço": cliente.endereco, "grupo": cliente.grupo_whatsapp}
     dados = {
         "cliente_id": cliente.pk,
         "nome": str(p["nome"]).strip() if p.get("nome") else cliente.nome,
         "cpf": str(p["cpf"]) if p.get("cpf") else cliente.cpf,
         "telefone": str(p["telefone"]) if p.get("telefone") else str(cliente.telefone_whatsapp),
         "endereco": str(p["endereco"]).strip() if p.get("endereco") is not None else cliente.endereco,
+        "grupo": cliente.grupo_whatsapp, "grupo_nome": cliente.grupo_whatsapp_nome,
     }
-    form = _form_cliente(dados, cliente)
-    if not form.has_changed():
+    if p.get("grupo") is not None:
+        dados["grupo"], dados["grupo_nome"] = _achar_grupo(str(p["grupo"]))
+    c = _form_cliente(dados, cliente).cleaned_data
+    depois = {"nome": c["nome"], "CPF": c["cpf"], "telefone": str(c["telefone_whatsapp"]), "endereço": c["endereco"], "grupo": dados["grupo"]}
+    mudou = [campo for campo in antes if antes[campo] != depois[campo]]
+    if not mudou:
         raise ErroFerramenta("Nada mudaria: os dados informados são os que o cliente já tem.")
-    mudou = ", ".join(form.changed_data).replace("telefone_whatsapp", "telefone")
-    return dados, f"Atualizar o cadastro de {cliente.nome} ({mudou}).", []
+    avisos = _avisos_do_grupo(dados["grupo"], cliente.pk) if "grupo" in mudou else []
+    detalhe = ", ".join(
+        (f"grupo: {dados['grupo_nome'] or dados['grupo']}" if dados["grupo"] else "tirar o grupo") if campo == "grupo" else campo
+        for campo in mudou
+    )
+    return dados, f"Atualizar o cadastro de {antes['nome']} ({detalhe}).", avisos
 
 
 def executar_cliente_edicao(p: dict, usuario) -> str:
-    _form_cliente(p, _cliente(p["cliente_id"])).save()
+    _salvar_cliente(p, _cliente(p["cliente_id"]))
     return "Cadastro atualizado."
 
 
@@ -1147,6 +1228,324 @@ def executar_enviar_cobranca(p: dict, usuario) -> str:
     return texto
 
 
+# ── leitura: fichas e listas das telas ────────────────────────────────────────
+
+POR_PAGINA = 50
+
+
+def _pagina(consulta, pagina) -> tuple[list, dict]:
+    try:
+        pagina = max(1, int(pagina or 1))
+    except (TypeError, ValueError):
+        pagina = 1
+    total = len(consulta) if isinstance(consulta, list) else consulta.count()
+    itens = list(consulta[(pagina - 1) * POR_PAGINA:pagina * POR_PAGINA])
+    return itens, {"total": total, "pagina": pagina, "paginas": max(1, -(-total // POR_PAGINA))}
+
+
+def consultar_cliente(cliente_id=None, **_) -> dict:
+    c = _cliente(cliente_id)
+    return {
+        "cliente_id": c.pk, "nome": c.nome, "ativo": c.ativo, "cpf": f"{c.cpf[:3]}.***.***-{c.cpf[-2:]}",
+        "telefone": str(c.telefone_whatsapp), "endereco": c.endereco,
+        "grupo_whatsapp": (c.grupo_whatsapp_nome or c.grupo_whatsapp) or None,
+        "contratos": [
+            {"contrato_id": ct.pk, "apelido": ct.apelido, "estrutura": ct.get_estrutura_display(), "status": ct.status}
+            for ct in c.contratos.all()
+        ],
+    }
+
+
+def listar_clientes(arquivados=False, pagina=1, **_) -> dict:
+    clientes, resumo = _pagina(Cliente.objects.filter(ativo=not arquivados).order_by("nome"), pagina)
+    return {**resumo, "clientes": [
+        {"cliente_id": c.pk, "nome": c.nome, "telefone": str(c.telefone_whatsapp),
+         "grupo_whatsapp": (c.grupo_whatsapp_nome or c.grupo_whatsapp) or None}
+        for c in clientes
+    ]}
+
+
+def listar_contratos(status=None, pagina=1, **_) -> dict:
+    contratos = Contrato.objects.select_related("cliente").order_by("cliente__nome", "pk")
+    if status:
+        if status not in {c for c, _ in Contrato.Status.choices}:
+            raise ErroFerramenta("O status precisa ser " + ", ".join(c for c, _ in Contrato.Status.choices) + ".")
+        contratos = contratos.filter(status=status)
+    itens, resumo = _pagina(contratos, pagina)
+    return {**resumo, "contratos": [
+        {"contrato_id": c.pk, "cliente": c.cliente.nome, "apelido": c.apelido, "estrutura": c.get_estrutura_display(),
+         "status": c.status, "valor_total": str(c.valor_total or ""), "valor_da_parcela": str(c.valor_parcela or "")}
+        for c in itens
+    ]}
+
+
+def listar_aparelhos(texto="", situacao=None, pagina=1, **_) -> dict:
+    from apps.aparelhos.models import Aparelho
+
+    aparelhos = Aparelho.objects.select_related("contrato__cliente").order_by("modelo", "pk")
+    if texto := str(texto or "").strip():
+        aparelhos = aparelhos.filter(Q(modelo__icontains=texto) | Q(imei__icontains=texto) | Q(observacoes__icontains=texto))
+    if situacao == "disponivel":
+        aparelhos = aparelhos.filter(contrato__isnull=True)
+    elif situacao == "alocado":
+        aparelhos = aparelhos.filter(contrato__isnull=False).exclude(contrato__status=Contrato.Status.QUITADO)
+    elif situacao == "vendido":
+        aparelhos = aparelhos.filter(contrato__status=Contrato.Status.QUITADO)
+    elif situacao:
+        raise ErroFerramenta("A situação precisa ser disponivel, alocado ou vendido.")
+    itens, resumo = _pagina(aparelhos, pagina)
+    linhas = []
+    for a in itens:
+        contrato = getattr(a, "contrato", None)
+        linhas.append({
+            "aparelho_id": a.pk, "modelo": a.modelo, "imei": a.imei or "", "custo": str(a.custo or ""),
+            "fornecedor": a.fornecedor, "observacoes": a.observacoes,
+            "contrato_id": contrato.pk if contrato else None, "cliente": contrato.cliente.nome if contrato else None,
+        })
+    return {**resumo, "aparelhos": linhas}
+
+
+def listar_grupos_whatsapp(texto="", **_) -> dict:
+    alvo = str(texto or "").strip().casefold()
+    usados = {}
+    for c in Cliente.objects.exclude(grupo_whatsapp="").only("nome", "grupo_whatsapp"):
+        usados.setdefault(c.grupo_whatsapp, []).append(c.nome)
+    grupos = sorted(
+        ({"identificador": jid, "nome": g["nome"] or "", "participantes": g["participantes"], "clientes": usados.get(jid, [])}
+         for jid, g in _grupos_conhecidos().items() if alvo in (g["nome"] or "").casefold()),
+        key=lambda g: g["nome"].casefold(),
+    )
+    return {"total": len(grupos), "grupos": grupos[:80],
+            "observacao": "Lista vazia pode ser o WhatsApp fora do ar. Com muitos grupos, filtre pelo texto."}
+
+
+def mensagens_do_dia(data=None, grupo="", **_) -> dict:
+    from apps.pagamentos.cobranca import mensagens_do_dia as do_dia
+
+    dia = _data(data, "mensagens", padrao=timezone.localdate())
+    r = do_dia(dia, grupo or "")
+    return {
+        "data": dia.isoformat(), "contagem": r["contagem"],
+        "mensagens": [
+            {"contrato_id": m.contrato_id, "cliente": m.contrato.cliente.nome, "status": m.get_status_display(),
+             "erro": (getattr(m, "erro", "") or "")[:160]}
+            for m in r["mensagens"][:80]
+        ],
+        "ainda_sem_mensagem": [{"contrato_id": l["contrato"].pk, "cliente": l["contrato"].cliente.nome} for l in r["sem_mensagem"][:80]],
+    }
+
+
+def juros_em_aberto(pagina=1, **_) -> dict:
+    from apps.relatorios.servicos import montar_juros_em_aberto
+
+    linhas = montar_juros_em_aberto()["linhas"]
+    itens, resumo = _pagina(linhas, pagina)
+    return {**resumo, "total_de_juros": str(sum((l["juros"] for l in linhas), Decimal("0.00"))), "contratos": [
+        {"contrato_id": l["contrato"].pk, "cliente": l["contrato"].cliente.nome, "dias_de_atraso": l["dias_atraso"],
+         "parcelas": l["quantidade_parcelas"], "juros": str(l["juros"])}
+        for l in itens
+    ]}
+
+
+def listar_importacoes_pendentes(pagina=1, **_) -> dict:
+    from apps.contratos.models import ImportacaoContratoPendente
+
+    itens, resumo = _pagina(ImportacaoContratoPendente.objects.filter(resolvida_em__isnull=True), pagina)
+    return {**resumo, "pendencias": [
+        {"importacao_id": i.pk, "linha": i.linha_origem, "dados": {k: v for k, v in i.dados.items() if k != "cpf"}, "problemas": i.problemas}
+        for i in itens
+    ], "observacao": "Para resolver, cadastre o cliente, o aparelho e o contrato; ou use descartar_importacao."}
+
+
+# ── escrita: aparelhos do estoque ─────────────────────────────────────────────
+
+CAMPOS_DO_APARELHO = ("modelo", "imei", "custo", "fornecedor", "data_compra", "observacoes")
+
+
+def _aparelho(aparelho_id):
+    from apps.aparelhos.models import Aparelho
+
+    try:
+        return Aparelho.objects.get(pk=int(aparelho_id))
+    except (Aparelho.DoesNotExist, TypeError, ValueError):
+        raise ErroFerramenta(f"Não existe aparelho com id {aparelho_id}. Use listar_aparelhos.")
+
+
+def _form_aparelho(dados: dict, instancia=None):
+    from apps.aparelhos.forms import AparelhoForm
+
+    form = AparelhoForm({c: dados[c] for c in CAMPOS_DO_APARELHO}, instance=instancia)
+    if not form.is_valid():
+        raise ErroFerramenta("Dados do aparelho inválidos: " + _erros_do_formulario(form))
+    return form
+
+
+def _imei_confere(imei: str) -> bool:
+    """15 dígitos com o dígito verificador (Luhn) certo."""
+    if len(imei) != 15 or not imei.isdigit():
+        return False
+    return sum(sum(divmod(int(d) * (1 + i % 2), 10)) for i, d in enumerate(reversed(imei))) % 10 == 0
+
+
+def _com_imei2(observacoes: str, imei2) -> str:
+    imei2 = so_digitos(str(imei2 or ""))
+    if not imei2 or imei2 in observacoes:
+        return observacoes
+    return f"{observacoes}\nIMEI 2: {imei2}".strip()
+
+
+def _dados_do_aparelho(p: dict, atual=None) -> dict:
+    dados = {}
+    for campo in CAMPOS_DO_APARELHO:
+        valor = p.get(campo)
+        if valor is None and atual is not None:
+            valor = getattr(atual, campo)
+        dados[campo] = _texto_form(valor).strip()
+    dados["observacoes"] = _com_imei2(dados["observacoes"], p.get("imei2"))
+    return dados
+
+
+def _avisos_do_imei(imei: str) -> list[str]:
+    return [] if _imei_confere(imei) else [f"Confira o IMEI {imei}: não tem 15 dígitos ou o dígito verificador não bate."]
+
+
+def validar_aparelho_novo(p: dict) -> tuple[dict, str, list[str]]:
+    dados = _dados_do_aparelho(p)
+    imei = _form_aparelho(dados).cleaned_data["imei"]
+    return dados, f"Cadastrar no estoque: {dados['modelo']}, IMEI {imei}.", _avisos_do_imei(imei)
+
+
+def executar_aparelho_novo(p: dict, usuario) -> tuple[str, dict]:
+    aparelho = _form_aparelho(p).save()
+    return f"Aparelho cadastrado (id {aparelho.pk}).", {"aparelho_id": aparelho.pk}
+
+
+def validar_aparelho_edicao(p: dict) -> tuple[dict, str, list[str]]:
+    aparelho = _aparelho(p.get("aparelho_id"))
+    nome = f"{aparelho.modelo}, IMEI {aparelho.imei or 'sem IMEI'}"
+    antes = _dados_do_aparelho({}, aparelho)
+    dados = _dados_do_aparelho(p, aparelho)
+    mudou = [c for c in CAMPOS_DO_APARELHO if dados[c] != antes[c]]
+    if not mudou:
+        raise ErroFerramenta("Nada mudaria: os dados informados são os que o aparelho já tem.")
+    imei = _form_aparelho(dados, aparelho).cleaned_data["imei"]
+    dados["aparelho_id"] = aparelho.pk
+    return dados, f"Editar o aparelho {nome}: {', '.join(mudou)}.", _avisos_do_imei(imei) if "imei" in mudou else []
+
+
+def executar_aparelho_edicao(p: dict, usuario) -> str:
+    _form_aparelho(p, _aparelho(p["aparelho_id"])).save()
+    return "Aparelho atualizado."
+
+
+# ── escrita: parcelas, importações pendentes e anotações ──────────────────────
+
+def validar_gerar_parcelas(p: dict) -> tuple[dict, str, list[str]]:
+    contrato = _contrato(p.get("contrato_id"))
+    if contrato.quitado:
+        raise ErroFerramenta("Este contrato está quitado.")
+    if contrato.valor_parcela is None:
+        raise ErroFerramenta("O contrato não tem valor de parcela; ajuste com editar_contrato.")
+    return {"contrato_id": contrato.pk}, f"Gerar as parcelas que faltam de {_nome_do_contrato(contrato)}.", []
+
+
+def executar_gerar_parcelas(p: dict, usuario) -> str:
+    contrato = _contrato(p["contrato_id"])
+    _gerar_parcelas_do_contrato(contrato)
+    return f"O contrato tem agora {contrato.vencimentos.count()} parcela(s) gerada(s)."
+
+
+def validar_descartar_importacao(p: dict) -> tuple[dict, str, list[str]]:
+    from apps.contratos.models import ImportacaoContratoPendente
+
+    item = ImportacaoContratoPendente.objects.filter(pk=p.get("importacao_id"), resolvida_em__isnull=True).first()
+    if item is None:
+        raise ErroFerramenta("Não há pendência de importação com esse id. Use listar_importacoes_pendentes.")
+    return {"importacao_id": item.pk}, f"Descartar a pendência de importação da linha {item.linha_origem} (sem criar contrato).", []
+
+
+def executar_descartar_importacao(p: dict, usuario) -> str:
+    from apps.contratos.models import ImportacaoContratoPendente
+
+    ImportacaoContratoPendente.objects.filter(pk=p["importacao_id"], resolvida_em__isnull=True).update(resolvida_em=timezone.now())
+    return "Pendência descartada."
+
+
+def validar_apagar_contato(p: dict) -> tuple[dict, str, list[str]]:
+    contato = ContatoDeCobranca.objects.select_related("contrato__cliente").filter(pk=p.get("contato_id")).first()
+    if contato is None:
+        raise ErroFerramenta("Não existe anotação com esse id. Use consultar_contrato.")
+    return ({"contato_id": contato.pk},
+            f"Apagar a anotação de contato de {_nome_do_contrato(contato.contrato)} feita em {timezone.localtime(contato.criado_em):%d/%m/%Y}.", [])
+
+
+def executar_apagar_contato(p: dict, usuario) -> str:
+    ContatoDeCobranca.objects.filter(pk=p["contato_id"]).delete()
+    return "Anotação apagada."
+
+
+# ── escrita: exclusões definitivas ────────────────────────────────────────────
+
+SEM_VOLTA = "A exclusão é definitiva e não dá para desfazer."
+
+
+def _conferir_nome(p: dict, esperado: str) -> str:
+    informado = str(p.get("confirmar_nome") or "").strip()
+    if informado.casefold() != esperado.strip().casefold():
+        raise ErroFerramenta(f"Para excluir, informe em confirmar_nome exatamente: {esperado}. Nada foi apagado.")
+    return informado
+
+
+def validar_excluir_aparelho(p: dict) -> tuple[dict, str, list[str]]:
+    aparelho = _aparelho(p.get("aparelho_id"))
+    nome = _conferir_nome(p, aparelho.modelo)
+    return ({"aparelho_id": aparelho.pk, "confirmar_nome": nome},
+            f"EXCLUIR do estoque o aparelho {aparelho.modelo}, IMEI {aparelho.imei or 'sem IMEI'}.", [SEM_VOLTA])
+
+
+def executar_excluir_aparelho(p: dict, usuario) -> str:
+    try:
+        _aparelho(p["aparelho_id"]).delete()
+    except ProtectedError:
+        raise ErroFerramenta("O aparelho está ligado a um contrato; nada foi apagado.")
+    return "Aparelho excluído."
+
+
+def validar_excluir_contrato(p: dict) -> tuple[dict, str, list[str]]:
+    from apps.contratos.exclusao import resumo_do_contrato
+
+    contrato = _contrato(p.get("contrato_id"))
+    nome = _conferir_nome(p, contrato.cliente.nome)
+    r = resumo_do_contrato(contrato)
+    return ({"contrato_id": contrato.pk, "confirmar_nome": nome},
+            f"EXCLUIR o contrato {_nome_do_contrato(contrato)}, com {r['parcelas']} parcela(s) e {r['pagamentos']} pagamento(s).",
+            [SEM_VOLTA, "O aparelho volta ao estoque."])
+
+
+def executar_excluir_contrato(p: dict, usuario) -> str:
+    from apps.contratos.exclusao import excluir_contrato
+
+    excluir_contrato(_contrato(p["contrato_id"]))
+    return "Contrato excluído."
+
+
+def validar_excluir_cliente(p: dict) -> tuple[dict, str, list[str]]:
+    cliente = _cliente(p.get("cliente_id"))
+    nome = _conferir_nome(p, cliente.nome)
+    contratos = cliente.contratos.count()
+    pagamentos = Pagamento.objects.filter(contrato__cliente=cliente).count()
+    return ({"cliente_id": cliente.pk, "confirmar_nome": nome},
+            f"EXCLUIR o cliente {cliente.nome}, com {contratos} contrato(s) e {pagamentos} pagamento(s).",
+            [SEM_VOLTA, "Para só tirar da lista e manter o histórico, use arquivar_cliente."])
+
+
+def executar_excluir_cliente(p: dict, usuario) -> str:
+    from apps.contratos.exclusao import excluir_cliente
+
+    excluir_cliente(_cliente(p["cliente_id"]))
+    return "Cliente excluído."
+
+
 # ── catálogo entregue ao Claude ───────────────────────────────────────────────
 
 LEITURA = {
@@ -1159,6 +1558,14 @@ LEITURA = {
     "listar_pagamentos": listar_pagamentos,
     "pendencias_pix": pendencias_pix,
     "saude_das_rotinas": saude_das_rotinas,
+    "consultar_cliente": consultar_cliente,
+    "listar_clientes": listar_clientes,
+    "listar_contratos": listar_contratos,
+    "listar_aparelhos": listar_aparelhos,
+    "listar_grupos_whatsapp": listar_grupos_whatsapp,
+    "mensagens_do_dia": mensagens_do_dia,
+    "juros_em_aberto": juros_em_aberto,
+    "listar_importacoes_pendentes": listar_importacoes_pendentes,
 }
 
 ESCRITA = {
@@ -1186,7 +1593,18 @@ ESCRITA = {
     "ignorar_entrada_extrato": (validar_ignorar_entrada, executar_ignorar_entrada),
     "vincular_entrada_extrato": (validar_vincular_entrada, executar_vincular_entrada),
     "enviar_cobranca_whatsapp": (validar_enviar_cobranca, executar_enviar_cobranca),
+    "cadastrar_aparelho": (validar_aparelho_novo, executar_aparelho_novo),
+    "editar_aparelho": (validar_aparelho_edicao, executar_aparelho_edicao),
+    "gerar_parcelas": (validar_gerar_parcelas, executar_gerar_parcelas),
+    "descartar_importacao": (validar_descartar_importacao, executar_descartar_importacao),
+    "apagar_contato": (validar_apagar_contato, executar_apagar_contato),
+    "excluir_aparelho": (validar_excluir_aparelho, executar_excluir_aparelho),
+    "excluir_contrato": (validar_excluir_contrato, executar_excluir_contrato),
+    "excluir_cliente": (validar_excluir_cliente, executar_excluir_cliente),
 }
+
+APAGAM = {"apagar_contato", "excluir_aparelho", "excluir_contrato", "excluir_cliente"}
+SO_DONO = {"juros_em_aberto"}  # mesma restrição da tela
 
 
 def _esquema(propriedades: dict, obrigatorias: list[str]) -> dict:
@@ -1194,7 +1612,7 @@ def _esquema(propriedades: dict, obrigatorias: list[str]) -> dict:
 
 
 FERRAMENTAS = [
-    {"name": "buscar_cliente", "description": "Procura clientes pelo nome (parte do nome) e devolve os contratos de cada um, com os ids. Use sempre antes de consultar ou propor algo para um cliente.",
+    {"name": "buscar_cliente", "description": "Procura clientes pelo nome (parte do nome) ou pelo CPF completo e devolve os contratos de cada um, com os ids. Use sempre antes de consultar ou propor algo para um cliente.",
      "input_schema": _esquema({"texto": {"type": "string", "description": "Parte do nome do cliente."}}, ["texto"])},
     {"name": "consultar_contrato", "description": "Mostra um contrato: parcelas (data de cobrança, previsto, pago, saldo, juros de hoje, total de hoje), últimos pagamentos, atraso e bloqueio. Só leitura.",
      "input_schema": _esquema({"contrato_id": {"type": "integer"}}, ["contrato_id"])},
@@ -1269,12 +1687,14 @@ FERRAMENTAS = [
      "input_schema": _esquema({}, [])},
     {"name": "saude_das_rotinas", "description": "Mostra se as rotinas agendadas (cobrança, extrato, parcelas…) rodaram e se alguma falhou, atrasou ou travou. Só leitura.",
      "input_schema": _esquema({}, [])},
-    {"name": "cadastrar_cliente", "description": "CADASTRA um cliente novo (nome, CPF, WhatsApp). Antes use buscar_cliente para não duplicar. Para importar uma lista, chame uma vez por cliente.",
+    {"name": "cadastrar_cliente", "description": "CADASTRA um cliente novo (nome, CPF, WhatsApp e, se houver, o grupo do WhatsApp). Antes use buscar_cliente para não duplicar. Para importar uma lista, chame uma vez por cliente.",
      "input_schema": _esquema({"nome": {"type": "string"}, "cpf": {"type": "string", "description": "11 dígitos, com ou sem pontuação."},
-                               "telefone": {"type": "string", "description": "WhatsApp com DDD, ex.: 88999990000."}, "endereco": {"type": "string"}}, ["nome", "cpf", "telefone"])},
-    {"name": "editar_cliente", "description": "CORRIGE dados de um cliente (nome, CPF, telefone, endereço). O que for omitido continua como está.",
+                               "telefone": {"type": "string", "description": "WhatsApp com DDD, ex.: 88999990000."}, "endereco": {"type": "string"},
+                               "grupo": {"type": "string", "description": "Nome ou identificador (@g.us) do grupo do WhatsApp."}}, ["nome", "cpf", "telefone"])},
+    {"name": "editar_cliente", "description": "CORRIGE dados de um cliente (nome, CPF, telefone, endereço, grupo do WhatsApp). O que for omitido continua como está.",
      "input_schema": _esquema({"cliente_id": {"type": "integer"}, "nome": {"type": "string"}, "cpf": {"type": "string"},
-                               "telefone": {"type": "string"}, "endereco": {"type": "string"}}, ["cliente_id"])},
+                               "telefone": {"type": "string"}, "endereco": {"type": "string"},
+                               "grupo": {"type": "string", "description": "Nome ou identificador do grupo; texto vazio tira o grupo."}}, ["cliente_id"])},
     {"name": "arquivar_cliente", "description": "ARQUIVA um cliente (some da lista principal, o histórico fica) ou o reativa (ativo=true). Não apaga nada.",
      "input_schema": _esquema({"cliente_id": {"type": "integer"}, "ativo": {"type": "boolean", "description": "false (padrão) arquiva; true reativa."}}, ["cliente_id"])},
     {"name": "cadastrar_contrato", "description": "CRIA um contrato novo a partir de um aparelho do ESTOQUE (use listar_estoque) e gera as parcelas. A parcela sai de valor_total ÷ num_parcelas (múltiplos de R$ 0,10). Confira os números com a pessoa antes. Não existe frequência 'dezenal'. Diária cobra todo dia (inclusive domingo): não precisa de dia, e a primeira cobrança é o dia seguinte à compra. Para cobrança semanal informe dia_semana (0=segunda … 6=domingo); mensal, dia_mes; quinzenal, dia_semana ou dia_mes + dia_mes_2 (quinzena=dias_mes); ou primeira_cobranca direto.",
@@ -1315,6 +1735,48 @@ FERRAMENTAS = [
      "input_schema": _esquema({"recebimento_id": {"type": "integer"}, "pagamento_id": {"type": "integer"}}, ["recebimento_id", "pagamento_id"])},
     {"name": "enviar_cobranca_whatsapp", "description": "ENVIA AGORA, no WhatsApp do cliente, a cobrança de hoje do contrato (mesma mensagem e Pix da rotina automática). Só envia se o contrato estiver atrasado ou vencendo hoje. Envia mensagem de verdade ao cliente.",
      "input_schema": _esquema({"contrato_id": {"type": "integer"}}, ["contrato_id"])},
+    {"name": "consultar_cliente", "description": "Ficha de um cliente: telefone, endereço, grupo do WhatsApp e contratos. Só leitura.",
+     "input_schema": _esquema({"cliente_id": {"type": "integer"}}, ["cliente_id"])},
+    {"name": "listar_clientes", "description": "Lista os clientes (50 por página), com telefone e grupo. Só leitura.",
+     "input_schema": _esquema({"arquivados": {"type": "boolean", "description": "true = só os arquivados."}, "pagina": {"type": "integer"}}, [])},
+    {"name": "listar_contratos", "description": "Lista os contratos (50 por página). Só leitura.",
+     "input_schema": _esquema({"status": {"type": "string", "description": "Filtra por status; omitido = todos."}, "pagina": {"type": "integer"}}, [])},
+    {"name": "listar_aparelhos", "description": "Lista todos os aparelhos (estoque, alocados e vendidos), 50 por página; busca por modelo ou IMEI. Só leitura.",
+     "input_schema": _esquema({"texto": {"type": "string"}, "situacao": {"type": "string", "enum": ["disponivel", "alocado", "vendido"]},
+                               "pagina": {"type": "integer"}}, [])},
+    {"name": "listar_grupos_whatsapp", "description": "Lista os grupos do WhatsApp do número da empresa e os clientes ligados a cada um. Só leitura.",
+     "input_schema": _esquema({"texto": {"type": "string", "description": "Parte do nome do grupo."}}, [])},
+    {"name": "mensagens_do_dia", "description": "Mensagens de cobrança de um dia: enviadas, com erro, pendentes e quem ainda não recebeu. Só leitura.",
+     "input_schema": _esquema({"data": {"type": "string", "description": "AAAA-MM-DD; padrão hoje."},
+                               "grupo": {"type": "string", "enum": ["enviadas", "erro", "pendentes"]}}, [])},
+    {"name": "juros_em_aberto", "description": "Juros acumulados hoje por contrato atrasado. Só o dono. Só leitura.",
+     "input_schema": _esquema({"pagina": {"type": "integer"}}, [])},
+    {"name": "listar_importacoes_pendentes", "description": "Linhas de planilha importada que ainda esperam revisão para virar contrato. Só leitura.",
+     "input_schema": _esquema({"pagina": {"type": "integer"}}, [])},
+    {"name": "cadastrar_aparelho", "description": "CADASTRA um aparelho no estoque. O modelo é o nome da Apple sem capacidade, ex.: iPhone 14 Pro Max. Para uma lista, uma chamada por aparelho.",
+     "input_schema": _esquema({"modelo": {"type": "string"}, "imei": {"type": "string", "description": "15 dígitos."},
+                               "imei2": {"type": "string", "description": "Segundo IMEI; vai para as observações."},
+                               "custo": {"type": "string"}, "fornecedor": {"type": "string"},
+                               "data_compra": {"type": "string", "description": "AAAA-MM-DD"}, "observacoes": {"type": "string"}}, ["modelo", "imei"])},
+    {"name": "editar_aparelho", "description": "EDITA um aparelho. O que for omitido continua como está.",
+     "input_schema": _esquema({"aparelho_id": {"type": "integer"}, "modelo": {"type": "string"}, "imei": {"type": "string"},
+                               "imei2": {"type": "string"}, "custo": {"type": "string"}, "fornecedor": {"type": "string"},
+                               "data_compra": {"type": "string"}, "observacoes": {"type": "string"}}, ["aparelho_id"])},
+    {"name": "gerar_parcelas", "description": "GERA as parcelas que faltam de um contrato (o mesmo botão da tela). Pode repetir sem duplicar.",
+     "input_schema": _esquema({"contrato_id": {"type": "integer"}}, ["contrato_id"])},
+    {"name": "descartar_importacao", "description": "DESCARTA uma pendência de importação sem criar contrato.",
+     "input_schema": _esquema({"importacao_id": {"type": "integer"}}, ["importacao_id"])},
+    {"name": "apagar_contato", "description": "APAGA uma anotação de contato feita por engano. O id vem de consultar_contrato.",
+     "input_schema": _esquema({"contato_id": {"type": "integer"}}, ["contato_id"])},
+    {"name": "excluir_aparelho", "description": "EXCLUI de vez um aparelho sem contrato. Só a pedido explícito.",
+     "input_schema": _esquema({"aparelho_id": {"type": "integer"}, "confirmar_nome": {"type": "string", "description": "Modelo do aparelho, como está no sistema."}},
+                              ["aparelho_id", "confirmar_nome"])},
+    {"name": "excluir_contrato", "description": "EXCLUI de vez um contrato com parcelas e pagamentos. Sem volta. Só a pedido explícito; prefira quitar_contrato.",
+     "input_schema": _esquema({"contrato_id": {"type": "integer"}, "confirmar_nome": {"type": "string", "description": "Nome completo do cliente."}},
+                              ["contrato_id", "confirmar_nome"])},
+    {"name": "excluir_cliente", "description": "EXCLUI de vez um cliente com TODOS os contratos e pagamentos. Sem volta. Só a pedido explícito; prefira arquivar_cliente.",
+     "input_schema": _esquema({"cliente_id": {"type": "integer"}, "confirmar_nome": {"type": "string", "description": "Nome completo do cliente."}},
+                              ["cliente_id", "confirmar_nome"])},
 ]
 
 
@@ -1337,7 +1799,8 @@ def catalogo() -> list[dict]:
         if grava:
             esquema["properties"]["resumo"] = {"type": "string", "description": RESUMO_DESCRICAO}
             esquema["required"] = list(esquema["required"]) + ["resumo"]
-        itens.append({"name": f["name"], "description": f["description"], "input_schema": esquema, "grava": grava})
+        itens.append({"name": f["name"], "description": f["description"], "input_schema": esquema, "grava": grava,
+                      "apaga": f["name"] in APAGAM})
     return itens
 
 
@@ -1350,6 +1813,8 @@ def executar_ferramenta(nome: str, parametros: dict, usuario) -> tuple[str, str,
 
     parametros = dict(parametros or {})
     resumo_informado = str(parametros.pop("resumo", "") or "")[:300]
+    if nome in SO_DONO and not usuario.is_dono:
+        raise ErroFerramenta("Só o dono tem acesso a esta informação.")
     if nome in LEITURA:
         try:
             return json.dumps(LEITURA[nome](**parametros), ensure_ascii=False), "", False, {}

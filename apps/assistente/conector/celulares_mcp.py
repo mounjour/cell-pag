@@ -80,7 +80,7 @@ async def listar() -> list[types.Tool]:
         tools.append(types.Tool(
             name=f["name"], description=f["description"], inputSchema=f["input_schema"],
             annotations=types.ToolAnnotations(
-                title=f["name"].replace("_", " "), readOnlyHint=not f["grava"], destructiveHint=False,
+                title=f["name"].replace("_", " "), readOnlyHint=not f["grava"], destructiveHint=bool(f.get("apaga")),
                 idempotentHint=False, openWorldHint=False,
             ),
         ))
