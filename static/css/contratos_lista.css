@@ -4,10 +4,11 @@
 .cl-sub { margin: 6px 0 0; color: var(--ink-soft); }
 .cl-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-/* Filtros: grupos compactos, alinhados à esquerda e com quebra previsível */
-.cl-filtros { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 0 0 14px; }
+/* Busca em uma linha; filtros agrupados logo abaixo. */
+.cl-filtros { display: grid; grid-template-columns: max-content max-content; justify-content: start; align-items: center; gap: 10px 12px; width: fit-content; max-width: 100%; margin: 0 0 14px; }
 .cl-busca { display: flex; align-items: center; gap: 8px; }
-.cl-busca input { width: min(280px, 42vw); min-height: 38px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; }
+.cl-busca { grid-column: 1 / -1; }
+.cl-busca input { width: min(360px, 58vw); min-height: 38px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; }
 .cl-busca input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 1px; border-color: var(--accent); }
 .cl-abas { position: relative; display: inline-flex; width: max-content; max-width: 100%; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .cl-aba { position: relative; z-index: 1; display: inline-flex; align-items: center; padding: 7px 13px; border-radius: 9px; color: var(--ink-soft); font-size: 14px; font-weight: 600; text-decoration: none; }
@@ -64,7 +65,7 @@
   .cl-data::before { content: "Compra em "; }
 }
 @media (max-width: 560px) {
-  .cl-filtros { width: 100%; }
+  .cl-filtros { grid-template-columns: minmax(0, 1fr); width: 100%; }
   .cl-busca { width: 100%; }
   .cl-busca input { width: 100%; min-width: 0; }
   .cl-abas { display: flex; width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
