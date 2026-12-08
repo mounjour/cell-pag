@@ -89,14 +89,22 @@ def proximas_cobrancas(dias: int = 14, hoje: datetime.date | None = None, com_at
 
 
 def contratos_sem_parcelas(ate: datetime.date) -> list:
-    """Contratos ativos cujas parcelas geradas acabam antes de ``ate`` embora ainda faltem parcelas.
+    """Contratos ativos cuja próxima parcela prevista cai até ``ate``.
 
-    Normalmente a rotina gera as parcelas com ~60 dias de antecedência; se aparece alguém aqui, as
-    cobranças dele não estão na lista acima e a geração precisa rodar (botão "Gerar parcelas").
+    A data gravada em um vencimento pode ter sido antecipada/remarcada. Portanto, não usamos a
+    maior ``data_vencimento`` gerada para decidir se falta geração: isso produziria um falso alerta
+    quando a última parcela foi antecipada, embora a próxima parcela do cronograma ainda esteja
+    fora da janela. A próxima data deve ser calculada pelo número da próxima parcela.
     """
-    return list(
+    candidatos = list(
         Contrato.objects.exclude(status=Contrato.Status.QUITADO).exclude(valor_parcela__isnull=True)
-        .annotate(geradas=Count("vencimentos"), ultima=Max("vencimentos__data_vencimento"))
-        .filter(num_parcelas__gt=F("geradas"), ultima__lte=ate)
+        .annotate(geradas=Count("vencimentos"), ultima_numero=Max("vencimentos__numero"))
+        .filter(num_parcelas__gt=F("geradas"))
         .select_related("cliente").order_by("cliente__nome")
     )
+    resultado = []
+    for contrato in candidatos:
+        proximo_numero = (contrato.ultima_numero or 0) + 1
+        if contrato.data_da_parcela(proximo_numero) <= ate:
+            resultado.append(contrato)
+    return resultado
