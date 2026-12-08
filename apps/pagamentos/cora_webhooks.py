@@ -60,6 +60,13 @@ class CoraWebhookView(View):
             defaults={"tipo": tipo, "recurso_id": recurso_id},
         )
 
+        # A Cora pode reenviar o mesmo evento. Depois que o primeiro foi
+        # processado, não há motivo para consultar a API nem reexecutar o
+        # caminho da baixa; o registro único do evento é a barreira contra
+        # replay.
+        if not criado and EventoCora.objects.filter(evento_id=evento_id, processado=True).exists():
+            return JsonResponse({"success": True, "registrado": False, "repetido": True})
+
         try:
             sincronizar_cobranca(cobranca, tentativas=1)
             EventoCora.objects.filter(evento_id=evento_id).update(

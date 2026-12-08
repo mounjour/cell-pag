@@ -530,7 +530,7 @@ def test_webhook_cora_confirma_na_hora(client, parcela_cora, settings, monkeypat
     cobranca = CobrancaCora.objects.get(cora_id="inv_conhecida")
     assert cobranca.status == CobrancaCora.Status.PAGO
     assert Pagamento.objects.filter(vencimento=parcela_cora).count() == 1
-    assert tentativas_usadas and set(tentativas_usadas) == {1}
+    assert tentativas_usadas == [1]  # o replay é absorvido pelo EventoCora processado
 
 
 @pytest.mark.django_db

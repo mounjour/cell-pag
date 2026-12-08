@@ -59,6 +59,8 @@ Coolify → projeto → **+ New** → **Database** → **PostgreSQL 16**.
 | `CORA_CERT_B64` | certificado em base64 (abaixo) |
 | `CORA_KEY_B64` | chave privada em base64 (abaixo) |
 | `CORA_WEBHOOK_TOKEN` | texto aleatório longo |
+| `SENTRY_DSN` | DSN do projeto Django no Sentry |
+| `SENTRY_ENVIRONMENT` | `production` |
 
 Gerar um valor aleatório sem mostrá-lo na tela (PowerShell; cai na área de
 transferência, e é só colar no Coolify):
@@ -74,6 +76,12 @@ transferência (rode um, cole no `CORA_CERT_B64`; depois o outro, no `CORA_KEY_B
 Set-Clipboard ([Convert]::ToBase64String([IO.File]::ReadAllBytes("secrets\cora\producao\certificate.pem")))
 Set-Clipboard ([Convert]::ToBase64String([IO.File]::ReadAllBytes("secrets\cora\producao\private-key.key")))
 ```
+
+O Sentry é opcional no código, mas recomendado em produção. Crie um projeto
+com plataforma Django em [sentry.io](https://sentry.io/), copie a DSN para uma
+variável secreta `SENTRY_DSN` no Coolify e faça um deploy. Para validar, gere
+um erro controlado fora do fluxo dos clientes e confirme o evento no projeto.
+O SDK não envia PII por padrão e performance fica desligada (`SENTRY_TRACES_SAMPLE_RATE=0`).
 
 O container recria os arquivos a partir dessas variáveis ao iniciar
 (`deploy/entrypoint.sh`), com permissão `600`. Nada de segredo vai para a imagem

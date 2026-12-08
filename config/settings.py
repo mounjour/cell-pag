@@ -10,6 +10,9 @@ from pathlib import Path
 import environ
 from django.core.exceptions import ImproperlyConfigured
 
+import sentry_sdk
+from sentry_sdk.integrations.django import DjangoIntegration
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY_INSEGURA = "dev-inseguro-troque-no-.env"
@@ -362,3 +365,23 @@ LOGGING = {
         },
     },
 }
+
+# ── Monitoramento de erros (Sentry) ─────────────────────────────────────────
+# Sem DSN, o SDK fica desativado — comportamento esperado no desenvolvimento e
+# em ambientes que ainda não tenham um projeto Sentry configurado. O padrão não
+# envia PII nem coleta performance; SENTRY_TRACES_SAMPLE_RATE só deve ser
+# aumentado conscientemente, pois pode gerar volume/custo desnecessário.
+SENTRY_DSN = env("SENTRY_DSN", default="").strip()
+if SENTRY_DSN:
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        integrations=[DjangoIntegration()],
+        environment=env(
+            "SENTRY_ENVIRONMENT",
+            default="development" if DEBUG else "production",
+        ),
+        release=env("SENTRY_RELEASE", default="") or None,
+        send_default_pii=False,
+        sample_rate=env.float("SENTRY_ERROR_SAMPLE_RATE", default=1.0),
+        traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
+    )

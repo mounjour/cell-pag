@@ -211,8 +211,10 @@ ora). Ações que continuam suas:
   `manage.py check` em cada PR. Ainda falta `manage.py check --deploy` (pega
   regressão de configuração de segurança) e `pip-audit` (dependência com CVE
   conhecida) — ⬜ pendente.
-- **Sentry** (plano free): captura de erro em produção — hoje um 500 só
-  aparece se alguém abrir o log do Coolify na hora. ⬜ pendente.
+- **Sentry** (plano free): a integração já está no código e captura erros
+  quando `SENTRY_DSN` está configurada, sem enviar PII por padrão. Falta criar
+  o projeto Django no Sentry, cadastrar a DSN como secret no Coolify e testar
+  um erro controlado em produção. ⬜ configuração externa pendente.
 - **Heartbeat da `rotina_diaria`:** ✅ feito em 29/09/2026 — a rotina avisa um
   check do healthchecks.io em sucesso e falha, via `ROTINA_HEALTHCHECK_URL`
   (ver [`DEPLOY-VPS.md`](../deploy/DEPLOY-VPS.md)). Falta só cadastrar a URL do check no
@@ -241,5 +243,5 @@ Contas
 Saúde do projeto
   [x] D1  Heartbeat da rotina diária (healthchecks.io) — 29/09/2026
   [ ] D2  CI com manage.py check --deploy + pip-audit
-  [ ] D3  Sentry (ou equivalente) para erro 500 em produção
+  [ ] D3  Cadastrar SENTRY_DSN no Coolify e validar o primeiro evento
 ```

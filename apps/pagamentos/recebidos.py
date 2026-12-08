@@ -41,18 +41,28 @@ def sincronizar(dias: int = 30, forcar: bool = False) -> str:
     except cora_api.CoraErro as exc:
         return f"Não consegui consultar o extrato da Cora agora: {exc}"
 
+    # O cache evita consultas repetidas, mas não é uma trava: duas execuções
+    # podem passar por aqui ao mesmo tempo. O get_or_create abaixo é a barreira
+    # definitiva, apoiada pelo unique=True de entrada_id.
     existentes = set(RecebimentoCora.objects.values_list("entrada_id", flat=True))
     novas = [e for e in entradas if e["id"] not in existentes and e["tipo"] == "PIX"]
     # Pagamento de um QR do próprio sistema já tem baixa pelo webhook: não entra na lista.
     de_qr = _entradas_de_qr(novas)
     for entrada in sorted(novas, key=lambda e: e["recebido_em"]):  # a mais antiga quita primeiro
-        de_fatura = entrada["id"] in de_qr
-        recebimento = RecebimentoCora.objects.create(
-            entrada_id=entrada["id"], valor=entrada["valor"], recebido_em=entrada["recebido_em"],
-            tipo=entrada["tipo"], nome=entrada["nome"], documento=entrada["documento"],
-            situacao=RecebimentoCora.Situacao.VINCULADO if de_fatura else RecebimentoCora.Situacao.NOVO,
-            tratado_em=timezone.now() if de_fatura else None,
+        recebimento, criado = RecebimentoCora.objects.get_or_create(
+            entrada_id=entrada["id"],
+            defaults={
+                "valor": entrada["valor"], "recebido_em": entrada["recebido_em"],
+                "tipo": entrada["tipo"], "nome": entrada["nome"], "documento": entrada["documento"],
+            },
         )
+        if not criado:
+            continue
+        de_fatura = entrada["id"] in de_qr
+        if de_fatura:
+            recebimento.situacao = RecebimentoCora.Situacao.VINCULADO
+            recebimento.tratado_em = timezone.now()
+            recebimento.save(update_fields=["situacao", "tratado_em"])
         if not de_fatura:
             _tratar_entrada_nova(recebimento)
     cache.set(_CHAVE_SINCRONIA, True, _TTL_SINCRONIA)
