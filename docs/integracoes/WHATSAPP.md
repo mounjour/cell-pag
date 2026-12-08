@@ -7,8 +7,8 @@ Meta — não há mais templates aprovados: a mensagem montada em
 
 Provedor de VPS escolhido para hospedar a Evolution: **KingHost** (VPS Ubuntu
 24.04 LTS com Docker, 4 GB de RAM, 2 vCPU), com o **Coolify** por cima (HTTPS
-automático e deploy por painel). Banco Postgres da Evolution: **Neon** (conexão
-direta, sem pooling). Redis local, no mesmo compose.
+automático e deploy por painel). Banco Postgres e Redis ficam na própria VPS, no
+compose da Evolution (o Neon foi usado no começo e abandonado).
 
 ## Como está no ar (produção)
 
@@ -20,9 +20,8 @@ direta, sem pooling). Redis local, no mesmo compose.
   `https`, domínio sem `https://` e sem porta, campo **Port** = `8080`); depois
   de salvar, **Restart** para o Traefik receber as etiquetas.
 - Variáveis (Coolify → Environment Variables): `EVOLUTION_API_KEY`,
-  `DATABASE_CONNECTION_URI` (Neon, `?sslmode=require&connection_limit=15&pool_timeout=30`)
-  e `DATABASE_SAVE_IS_ON_WHATSAPP=false`. Sem o pool maior e sem esta última, a
-  sincronização inicial dos contatos estoura o limite de conexões com o Neon.
+  `DATABASE_CONNECTION_URI` (PostgreSQL do compose) e
+  `DATABASE_SAVE_IS_ON_WHATSAPP=false`.
 - Instância `celulares` (`WHATSAPP-BAILEYS`), criada por
   `POST /instance/create` e conectada pelo QR no manager. Após um Restart ela
   reconecta sozinha. O "Bad Gateway" logo após o Restart é só a demora de subir.
@@ -91,7 +90,8 @@ não guarda a imagem e uma mídia grande no aviso só atrapalha.
 O que acontece quando um cliente cadastrado manda uma **imagem ou PDF**:
 
 1. O sistema reconhece o cliente pelo número e a parcela em aberto mais antiga.
-   Texto, áudio, figurinhas, grupos e números que não são de cliente são ignorados.
+   Texto, áudio, figurinhas e números que não são de cliente são ignorados. Em grupos,
+   só conta o que o próprio cliente manda no grupo cadastrado (ver abaixo).
 2. Consulta a Cora. Se o Pix já foi pago, dá a baixa e confirma ao cliente.
 3. Se ainda não caiu, responde ao cliente ("recebemos o comprovante, ainda não
    identificamos o Pix; avisamos quando cair", no máximo uma vez a cada 6 horas) e
