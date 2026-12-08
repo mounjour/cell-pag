@@ -2,14 +2,11 @@
 
 > **Anteprojeto** · 28/08/2026 (atualizado com as respostas do formulário de 28/08)
 > **Base:** "Roteiro de Entrevista com Yslane v2" + "Respostas" + formulário de respostas da Yslane
-> **Status (atualizado 14/09; banco revisado 16/09):** Fases 1–7 têm código implementado
-> (Fases 6 e 7 rodando em modo seguro — `WHATSAPP_PROVIDER=log` / `CORA_PROVIDER=log` — até
-> a ativação externa descrita em [`docs/integracoes/CHECKLIST-ATIVACAO.md`](docs/integracoes/CHECKLIST-ATIVACAO.md)).
-> Pendências reais: o texto final da mensagem com a Yslane (seção 10), a ativação externa das
-> Fases 6/7, e a migração do banco de produção de Render para **Supabase** (hospedagem do site
-> continua no Render — seção 13). Fronteira atrasado→inadimplente **confirmada com o Alisson
-> em 18/09** — ver seção 10.
-> Ver backlog completo na [seção 14](#14-backlog--o-que-falta).
+> **Documento histórico.** O texto abaixo é o planejamento de agosto e setembro de 2026 e não é
+> atualizado a cada mudança. Várias decisões mudaram depois (por exemplo: a frequência por dezena
+> saiu, a produção está numa VPS com Coolify, o Pix usa o modo estático e há o conector do Claude
+> Desktop). O estado atual está no [`README.md`](README.md), no
+> [manual](docs/uso/MANUAL.md) e em [`docs/`](docs/README.md).
 
 Site para controlar os pagamentos dos aparelhos vendidos a prazo — nas estruturas
 **diária, semanal, por dezena, quinzenal e mensal**. Uso principal de **Yslane** (financeiro),

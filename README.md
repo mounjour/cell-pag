@@ -5,41 +5,36 @@ quinzenais e mensais). Uso diário do financeiro (Yslane) e do dono (Alisson): c
 automática por WhatsApp, Pix com conferência pelo extrato da Cora, baixa de pagamentos,
 bloqueio de aparelhos, relatórios e um conector para registrar tudo pelo Claude Desktop.
 
-Contexto completo do projeto: `PLANO-DO-PROJETO.md` (não versionado). Documentação de uso,
-deploy, integrações e segurança: [`docs/`](docs/README.md).
+Na interface o sistema se chama **CellPage**. Documentação de uso, deploy, integrações e
+segurança: [`docs/`](docs/README.md). Histórico de escopo e decisões:
+[`PLANO-DO-PROJETO.md`](PLANO-DO-PROJETO.md).
 
 ## O que o sistema faz
 
-- **Clientes, contratos e aparelhos:** cadastro, importação por planilha, geração automática
-  das parcelas (`Vencimento`) ao salvar o contrato, estoque e catálogo de aparelhos.
-- **Cobrança:** painel "Cobrar hoje", próximas cobranças, promessas de pagamento, contatos
-  registrados e acordos (renegociação). No regime diário, acréscimo único de R$ 5 por
-  diária vencida (ou o valor configurado), sem multiplicar pelos dias de atraso de cada
-  parcela. Nos demais regimes, juros por dia de atraso, **sem multa**;
-  alerta de bloqueio no 8º dia de atraso.
-- **Pagamentos:** baixa manual (inclusive parcial, com troco e juros separados), edição e
-  estorno, histórico por cliente/contrato.
-- **WhatsApp (Evolution API):** envio das cobranças e confirmações, com webhook de estados
-  (enviado, entregue, lido, erro) e retentativas ao longo do dia.
-- **Pix e Cora:** modo `estatico` (código copia e cola montado no sistema) ou `fatura`
-  (fatura Pix criada na Cora). Os pagamentos entram pela leitura do extrato ("Pix recebidos"),
-  com baixa automática quando o CPF e o valor batem, e a "Conferência com a Cora" aponta
-  divergências.
-- **Bloqueios:** lista de aparelhos a bloquear/desbloquear, com o registro de quem fez.
-- **Relatórios:** início, painel e juros, por período, com exportação em Excel e PDF.
-- **Saúde das rotinas:** mostra se as rotinas agendadas rodaram e qual versão está publicada.
-- **Claude Desktop:** conector (MCP) para consultar atrasos e contratos, registrar
-  pagamentos (inteiros ou parciais), somar ou tirar valor de parcelas, perdoar juros, adiar,
-  estornar e corrigir pagamentos, cadastrar, editar e excluir clientes (com o grupo do WhatsApp),
-  aparelhos e contratos, controlar Pix e cobrança
-  automática, tratar o extrato da Cora e comprovantes, enviar cobrança por WhatsApp, ver relatórios
-  e anotar contatos e bloqueios por conversa. O conector avisa o Claude Desktop quando ganha ferramentas
-  novas, então a mesma conversa passa a usá-las. Cada pessoa tem a sua chave, o Claude Desktop
-  pede permissão antes de gravar e a tela lista tudo o que foi gravado (com "Desfazer").
+- **Clientes, contratos e aparelhos:** cadastro, importação por planilha (com fila de pendências),
+  conferência antes de iniciar a cobrança, geração automática das parcelas (`Vencimento`),
+  estoque de aparelhos e exclusão com confirmação.
+- **Cobrança:** "Cobrar hoje", próximas cobranças, pausa geral, promessas de pagamento, contatos
+  registrados e acordos (perdoar juros, inclusive de várias parcelas, ou mudar a data). Sem multa:
+  no regime diário, acréscimo único por diária vencida; nos demais, juros por dia de atraso
+  (padrão R$ 5,00, configurável por contrato). Alerta de bloqueio no 8º dia de atraso.
+- **Pagamentos:** baixa manual (parcial, com juros à parte, ou de várias parcelas) com prévia,
+  edição, estorno e histórico.
+- **WhatsApp (Evolution API):** cobranças e confirmações para o número ou o grupo do cliente,
+  estados de entrega, retentativas, reenvio manual e recuperação da conexão.
+- **Pix e Cora:** modo `estatico` (copia e cola montado no sistema) ou `fatura` (fatura criada na
+  Cora). A baixa automática vem do extrato ou do webhook; há a lista de Pix recebidos sem baixa e a
+  conferência com a Cora.
+- **Bloqueios:** aparelhos a bloquear e desbloquear, com registro de quem fez.
+- **Análise (dono):** Financeiro (com Excel e PDF) e Juros.
+- **Interface:** busca no topo com sugestões, notificações, filtros que trocam a lista sem
+  recarregar, tema claro e escuro, página de Ajuda e uso no celular.
+- **Usuários:** perfis financeiro e dono, convite por código e aceite dos termos.
+- **Claude Desktop:** conector (MCP) que dá ao Claude acesso às funções do dia a dia (ver abaixo).
 
 ## Requisitos
 
-- Python 3.12+ (produção usa 3.12; o CI roda em 3.12 e 3.13)
+- Python 3.12+ (produção usa 3.12; o CI testa 3.12 nos PRs e também 3.13 na `main`)
 - SQLite no desenvolvimento; PostgreSQL em produção
 
 ## Setup
@@ -49,13 +44,14 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows (PowerShell: .venv\Scripts\Activate.ps1)
 # source .venv/bin/activate       # Linux/Mac
 pip install -r requirements-dev.txt   # runtime + ferramentas de teste
-copy .env.example .env            # cp .env.example .env  (Linux/Mac) — depois ajuste
+copy .env.example .env            # cp .env.example .env  (Linux/Mac); depois ajuste
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Acesse `http://127.0.0.1:8000/`: a raiz abre a tela inicial dos relatórios (exige login em `/entrar/`).
+Acesse `http://127.0.0.1:8000/`: a raiz abre a tela **Início** (exige login em `/entrar/`).
+Para dados de demonstração: `python manage.py seed_demo`.
 
 ## Testes
 
@@ -63,19 +59,20 @@ Acesse `http://127.0.0.1:8000/`: a raiz abre a tela inicial dos relatórios (exi
 pytest
 ```
 
-O CI (GitHub Actions) roda o `pytest` e uma varredura de segredos (gitleaks) em todo PR.
+O CI (GitHub Actions) roda em todo PR: `manage.py check` (inclusive `--deploy`), conferência de
+migrações pendentes, `pytest` e varredura de segredos (gitleaks).
 
 ## Estrutura
 
 ```
 config/            configuração do projeto (settings, urls, wsgi/asgi)
 apps/
-  usuarios/        usuário customizado (perfil: financeiro | dono), login e termos
-  clientes/        cadastro de clientes, situação (em dia/atrasado) e importação
+  usuarios/        usuário customizado (perfil: financeiro | dono), login, convites, termos e ajuda
+  clientes/        cadastro de clientes, grupo do WhatsApp, busca global e importação
   aparelhos/       estoque, catálogo e bloqueios de aparelhos
   contratos/       contratos, documentos anexos, importação e pendências
   pagamentos/      parcelas, baixas, atraso/juros, cobrança, WhatsApp, Pix/Cora, rotinas
-  relatorios/      início, painel e juros, com Excel/PDF
+  relatorios/      Início, Financeiro e Juros, com Excel/PDF
   assistente/      conector do Claude Desktop (API por chave, ferramentas, instalador)
 templates/         templates de projeto
 static/            CSS, JS e imagens
@@ -92,6 +89,11 @@ Tudo vem de variáveis de ambiente (veja `.env.example`). As integrações têm 
 | `WHATSAPP_PROVIDER` | `log` | `log` só cria a fila; `evolution` envia de verdade |
 | `CORA_PROVIDER` | `log` | `log` não fala com a Cora; use a configuração de Stage antes da produção |
 | `PIX_MODO` | `fatura` | `estatico` monta o Pix no sistema (usado em produção) |
+| `PIX_CHAVE` | usa `WHATSAPP_PIX_CHAVE` | chave do Pix estático |
+| `PIX_RECEBEDOR_NOME`, `PIX_RECEBEDOR_CIDADE` | valores do `settings.py` | aparecem para quem paga |
+| `YSLANE_WHATSAPP_NUMERO` | vazio | destino do resumo diário |
+| `SUPORTE_WHATSAPP` | vazio | botão de suporte da página Ajuda |
+| `ROTINA_HEALTHCHECK_URL` | vazio | monitor externo da rotina diária |
 | `EVOLUTION_*` | vazio | URL, chave, instância e token do webhook da Evolution |
 | `CORA_*` | vazio | credenciais, certificado e token do webhook da Cora |
 
@@ -102,13 +104,16 @@ Os passos de ativação estão em `docs/integracoes/` (`WHATSAPP.md`, `CORA.md`)
 
 ```bash
 python manage.py rotina_diaria            # gera vencimentos, lembrete diário e cobranças
+python manage.py gerar_vencimentos        # só gera as parcelas e sincroniza os status
+python manage.py enviar_lembrete_diario   # só o resumo do dia
 python manage.py enviar_cobrancas_clientes # envia as cobranças do dia (roda de novo mais tarde como retentativa)
 python manage.py conferir_recebidos       # lê o extrato da Cora e baixa os Pix reconhecidos
 python manage.py reconciliar_cora         # confere as cobranças Pix abertas na Cora e registra baixas confirmadas
 ```
 
 Em produção rodam como Scheduled Tasks do Coolify (servidor em UTC); horários e comandos em
-`docs/deploy/DEPLOY-VPS.md`. A tela **Saúde das rotinas** mostra se cada uma rodou.
+`docs/deploy/DEPLOY-VPS.md`. A tela **Tarefas automáticas** (em Conexões) mostra se cada uma rodou
+e qual versão está publicada.
 
 ## Deploy
 
@@ -118,11 +123,23 @@ GitHub. Detalhes em `docs/deploy/DEPLOY-VPS.md`; o Render (`render.yaml`) ficou 
 
 ## Claude Desktop
 
-Cada pessoa abre **Claude Desktop** no menu do sistema, cria a chave, baixa o instalador
-(`.cmd`, Windows, precisa de Python) e segue o passo a passo da tela. O instalador baixa o
-conector, ajusta a configuração do Claude Desktop e testa a ligação. As instruções para o
-Projeto/conversa do Claude saem de `apps/assistente/conector/instrucoes.md`. A API fica em
-`/assistente/api/` e só aceita a chave (guardada apenas como hash).
+Cada pessoa entra em **Conexões → Claude Desktop**, cria a chave, baixa o instalador (`.cmd`,
+Windows, precisa de Python) e segue o passo a passo da tela. O instalador baixa o conector, ajusta a
+configuração do Claude Desktop e testa a ligação. As instruções do Projeto saem de
+`apps/assistente/conector/instrucoes.md`. A API fica em `/assistente/api/` e só aceita a chave
+(guardada apenas como hash). As ferramentas estão em `apps/assistente/ferramentas.py`:
+
+- **Consultas:** clientes, contratos, atrasos, próximas cobranças, mensagens do dia, estoque, grupos
+  do WhatsApp, pagamentos, relatório do período, juros em aberto (dono), pendências do Pix,
+  importações pendentes e saúde das rotinas.
+- **Gravações:** pagamentos (registrar, corrigir, estornar), parcelas e acordos, clientes, aparelhos,
+  contratos (inclusive arquivar, quitar e gerar parcelas), contatos, bloqueios, Pix, extrato,
+  comprovantes, pausa das cobranças e envio de cobrança por WhatsApp.
+- **Exclusões:** definitivas; as de cliente, contrato e aparelho exigem também o nome.
+- **Fora do conector, de propósito:** usuários, convites, chaves e a conexão do WhatsApp.
+
+O Claude Desktop pede permissão antes de cada gravação, a tela lista o que foi gravado e o conector
+avisa quando ganha ferramentas novas.
 
 ## Comandos úteis
 
@@ -133,4 +150,7 @@ python manage.py createsuperuser
 python manage.py runserver
 python manage.py check
 python manage.py rotina_diaria --hoje 2026-10-01 --sem-cobrancas
+python manage.py pix_teste              # código Pix de R$ 0,01 para conferir chave, nome e cidade
+python manage.py criar_cobranca_teste   # fatura de teste na Cora
+python manage.py cancelar_pix --help    # cancela faturas Pix da Cora
 ```
