@@ -353,7 +353,7 @@ Fases em sequência. As datas dependem do tamanho da equipe e serão definidas a
 | :---- | :---- | :---- |
 | **Fase 0 — Descoberta** | Fechar as regras de negócio | **Concluída (03/09).** Blocos 4–8 pela Yslane (28/08); Alisson fechou semanal (02/09) e cálculo da parcela + diária + dezena + mensal + troca de estrutura (03/09). Todas as regras de vencimento estão na seção 5. |
 | **Fase 1 — Cadastros** | Clientes, contratos, usuários | Cadastro de clientes e de contratos/aparelhos (1 cliente → N contratos), anexos de documento, login e perfis de acesso. |
-| **Fase 2 — Estruturas e agenda** | Vencimentos e "cobrar hoje" | **Implementada (04/09).** Model `Vencimento` (+ `UniqueConstraint(contrato, numero)`), recorrência das 5 estruturas (`apps/pagamentos/recorrencia.py`, com `python-dateutil`), geração via `Contrato.gerar_vencimentos()`, `data_prevista_quitacao` automática, job `manage.py gerar_vencimentos` (~60 dias à frente + `sincronizar_status` em massa), painel **"Cobrar hoje"** (`/pagamentos/cobrar-hoje/`), aviso `parcela × nº ≠ total` no cadastro e lembrete diário (`manage.py enviar_lembrete_diario`) — canal **WhatsApp** (Alisson, 04/09), envio de verdade **stub** até existir conta Business. **Falta:** virar tarefa do Django-Q2 no deploy. |
+| **Fase 2 — Estruturas e agenda** | Vencimentos e "cobrar hoje" | **Implementada (04/09).** Model `Vencimento` (+ `UniqueConstraint(contrato, numero)`), recorrência das 5 estruturas (`apps/pagamentos/recorrencia.py`, com `python-dateutil`), geração via `Contrato.gerar_vencimentos()`, `data_prevista_quitacao` automática, job `manage.py gerar_vencimentos` (~60 dias à frente + `sincronizar_status` em massa), painel **"Cobrar hoje"** (`/pagamentos/cobrar-hoje/`), aviso `parcela × nº ≠ total` no cadastro e lembrete diário (`manage.py enviar_lembrete_diario`) — canal **WhatsApp** (Alisson, 04/09), envio de verdade **stub** até existir conta Business. **Agendamento em produção:** cron do Render (`render.yaml`), sem Django-Q2. |
 | **Fase 3 — Pagamentos** | Registro e baixa | **Implementada (03/09).** Model `Pagamento` (uma linha por parcela, `UniqueConstraint(contrato, vencimento)` + `CheckConstraint`), baixa manual (`/pagamentos/contrato/<pk>/novo/`), **pagamento parcial com transporte de saldo** para a próxima parcela (ou `Contrato.saldo_transportado`), estorno, histórico por cliente + `/pagamentos/historico/`, trilha via `django-auditlog`. **Quitação é manual** (`/contratos/<pk>/quitar/` — a baixa nunca quita). `Cobranca` movido para a Fase 6. |
 | **Fase 4 — Atraso** | Juros e status | **Implementada (04/09).** Lógica pura pronta e testada (`apps/pagamentos/atraso.py`): dias de atraso com a janela da semanal, **juros de R$ 5,00/dia**, os 4 status, cor da UI e **alerta de bloqueio aos 7 dias**. Ligada ao `Contrato` (`situacao_atraso` / `status_efetivo` / `sincronizar_status`), com bloco "Situação hoje" no detalhe e coluna no admin. O cálculo usa a **parcela (`Vencimento`) em aberto mais antiga** (`parcela_em_aberto()` / `data_referencia_atraso()`) quando o contrato já tem vencimentos gerados; `proximo_vencimento` manual só entra como *fallback* antes disso. Atualização em massa do `status` salvo roda no job diário `gerar_vencimentos` (Fase 2). Lista/filtro de contratos e o painel "Cobrar hoje" usam o status calculado. Ver seção 4.6. |
 | **Fase 5 — Relatórios** | Visão gerencial | Visão diária consolidada, relatórios semanais e mensais, exportação em Excel e PDF. |
@@ -395,7 +395,13 @@ Fases em sequência. As datas dependem do tamanho da equipe e serão definidas a
 
 **Com o Alisson (bloqueiam a cobrança PIX automática — ver [`COBRANCA-PIX-CORA.md`](COBRANCA-PIX-CORA.md)):**
 
-- Acesso à API da Cora: conta PJ, plano **CoraPro** (não é API aberta) e certificado `.PEM` + `.KEY`.
+- **Resolvido (15/09):** acesso à API da Cora (conta PJ, certificado mTLS `.PEM` + `.KEY`)
+  validado em produção — credencial emitida em 15/09/2026, válida até 15/09/2027. Em
+  produção usa-se o modo **`PIX_MODO=estatico`** (ver [`docs/integracoes/CORA.md`](docs/integracoes/CORA.md)):
+  o código Pix é montado localmente e a API da Cora é usada só para **ler o extrato**
+  (`conferir_recebidos`) e dar baixa automática. O modo `fatura` (cobrança criada
+  dentro da Cora) segue implementado no código, mas não é usado em produção —
+  decisão do projeto para evitar a taxa de R$ 0,30 por fatura cancelada.
 - **Resolvido (18/09):** falha transitória na geração do PIX (timeout/5xx/429) agora
   tem retry automático (`cora_api.py`, ver seção 14 técnico).
 - **Resolvido (21/09):** falha no **envio automático ao cliente** (WhatsApp) — em
