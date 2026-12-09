@@ -12,7 +12,7 @@ whitenoise==6.12.0
 python-dateutil==4.0.0   # recorrência de vencimentos (Fase 2)
 openpyxl==3.1.5               # exportação dos relatórios em Excel (Fase 5)
 reportlab==5.1.3              # exportação dos relatórios em PDF (Fase 5)
-sentry-sdk~=2.0               # captura de erros em produção (opcional via SENTRY_DSN)
+sentry-sdk~=3.0               # captura de erros em produção (opcional via SENTRY_DSN)
 
 # ── Produção (deploy no Render — ver docs/deploy/DEPLOY.md) ─────────────────────────
 gunicorn==27.0.1             # servidor WSGI
