@@ -59,8 +59,8 @@ Para dados de demonstração: `python manage.py seed_demo`.
 pytest
 ```
 
-O CI (GitHub Actions) roda em todo PR: `manage.py check` (inclusive `--deploy`), conferência de
-migrações pendentes, `pytest` e varredura de segredos (gitleaks).
+O `pytest` roda em paralelo (`pytest-xdist`). O CI (GitHub Actions) roda em todo PR: `manage.py check`
+(inclusive `--deploy`), conferência de migrações pendentes, `pytest` e varredura de segredos (gitleaks).
 
 ## Estrutura
 
@@ -70,14 +70,18 @@ apps/
   usuarios/        usuário customizado (perfil: financeiro | dono), login, convites, termos e ajuda
   clientes/        cadastro de clientes, grupo do WhatsApp, busca global e importação
   aparelhos/       estoque, catálogo e bloqueios de aparelhos
-  contratos/       contratos, documentos anexos, importação e pendências
+  contratos/       contratos, documentos anexos, importação e pendências, seed de demonstração
   pagamentos/      parcelas, baixas, atraso/juros, cobrança, WhatsApp, Pix/Cora, rotinas
   relatorios/      Início, Financeiro e Juros, com Excel/PDF
   assistente/      conector do Claude Desktop (API por chave, ferramentas, instalador)
-templates/         templates de projeto
+  arquivos.py, paginacao.py, validadores.py   utilitários compartilhados entre os apps
+templates/         templates HTML (base, componentes reutilizáveis e telas de cada app)
 static/            CSS, JS e imagens
 docs/              uso, deploy, integrações e segurança
 deploy/            entrypoint do contêiner
+Dockerfile         imagem de produção (Python 3.12)
+Procfile           processo web (gunicorn) e migrações no release
+render.yaml        configuração antiga do Render (não está em uso)
 ```
 
 ## Configuração
@@ -117,9 +121,10 @@ e qual versão está publicada.
 
 ## Deploy
 
-Produção roda numa VPS com **Coolify**, a partir do `Dockerfile` (o `deploy/entrypoint.sh`
+Produção roda numa VPS da **KingHost** com **Coolify**, a partir do `Dockerfile` (o `deploy/entrypoint.sh`
 aplica as migrações na subida). Todo merge na `main` publica automaticamente pelo webhook do
-GitHub. Detalhes em `docs/deploy/DEPLOY-VPS.md`; o Render (`render.yaml`) ficou como alternativa antiga.
+GitHub. O guia em uso é [`docs/deploy/DEPLOY-VPS.md`](docs/deploy/DEPLOY-VPS.md). O guia do Render
+([`DEPLOY.md`](docs/deploy/DEPLOY.md)) está obsoleto e fica só como referência histórica.
 
 ## Claude Desktop
 
@@ -140,6 +145,15 @@ configuração do Claude Desktop e testa a ligação. As instruções do Projeto
 
 O Claude Desktop pede permissão antes de cada gravação, a tela lista o que foi gravado e o conector
 avisa quando ganha ferramentas novas.
+
+## Segurança e privacidade
+
+Os dados são de clientes e pagamentos, então há regras próprias: login com bloqueio por tentativas
+(django-axes), Content-Security-Policy, trilha de auditoria das baixas (django-auditlog), segredos só
+no ambiente de produção e termos aceitos por cada usuário. Detalhes em
+[`SEGURANCA.md`](docs/seguranca/SEGURANCA.md) (revisão do código),
+[`SEGURANCA-OPERACIONAL.md`](docs/seguranca/SEGURANCA-OPERACIONAL.md) (runbook) e
+[`LGPD.md`](docs/seguranca/LGPD.md).
 
 ## Comandos úteis
 
