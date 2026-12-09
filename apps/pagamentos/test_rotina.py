@@ -1,4 +1,4 @@
-"""Testes do comando `rotina_diaria` — o que o cron do Render chama 1x/dia.
+"""Testes do comando `rotina_diaria` — o que o cron diário (Scheduled Task do Coolify) chama.
 
 Com os provedores no padrão ``log`` (WhatsApp e Cora), a rotina só monta as
 filas e registra no log; aqui garantimos que ela roda as três etapas na ordem
