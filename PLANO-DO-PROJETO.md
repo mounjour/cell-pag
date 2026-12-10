@@ -356,8 +356,8 @@ Fases em sequência. As datas dependem do tamanho da equipe e serão definidas a
 | **Fase 2 — Estruturas e agenda** | Vencimentos e "cobrar hoje" | **Implementada (04/09).** Model `Vencimento` (+ `UniqueConstraint(contrato, numero)`), recorrência das 5 estruturas (`apps/pagamentos/recorrencia.py`, com `python-dateutil`), geração via `Contrato.gerar_vencimentos()`, `data_prevista_quitacao` automática, job `manage.py gerar_vencimentos` (~60 dias à frente + `sincronizar_status` em massa), painel **"Cobrar hoje"** (`/pagamentos/cobrar-hoje/`), aviso `parcela × nº ≠ total` no cadastro e lembrete diário (`manage.py enviar_lembrete_diario`) — canal **WhatsApp** (Alisson, 04/09), envio de verdade **stub** até existir conta Business. **Agendamento em produção:** cron do Render (`render.yaml`), sem Django-Q2. |
 | **Fase 3 — Pagamentos** | Registro e baixa | **Implementada (03/09).** Model `Pagamento` (uma linha por parcela, `UniqueConstraint(contrato, vencimento)` + `CheckConstraint`), baixa manual (`/pagamentos/contrato/<pk>/novo/`), **pagamento parcial com transporte de saldo** para a próxima parcela (ou `Contrato.saldo_transportado`), estorno, histórico por cliente + `/pagamentos/historico/`, trilha via `django-auditlog`. **Quitação é manual** (`/contratos/<pk>/quitar/` — a baixa nunca quita). `Cobranca` movido para a Fase 6. |
 | **Fase 4 — Atraso** | Juros e status | **Implementada (04/09).** Lógica pura pronta e testada (`apps/pagamentos/atraso.py`): dias de atraso com a janela da semanal, **juros de R$ 5,00/dia**, os 4 status, cor da UI e **alerta de bloqueio aos 7 dias**. Ligada ao `Contrato` (`situacao_atraso` / `status_efetivo` / `sincronizar_status`), com bloco "Situação hoje" no detalhe e coluna no admin. O cálculo usa a **parcela (`Vencimento`) em aberto mais antiga** (`parcela_em_aberto()` / `data_referencia_atraso()`) quando o contrato já tem vencimentos gerados; `proximo_vencimento` manual só entra como *fallback* antes disso. Atualização em massa do `status` salvo roda no job diário `gerar_vencimentos` (Fase 2). Lista/filtro de contratos e o painel "Cobrar hoje" usam o status calculado. Ver seção 4.6. |
-| **Fase 5 — Relatórios** | Visão gerencial | Visão diária consolidada, relatórios semanais e mensais, exportação em Excel e PDF. |
-| **Fase 6 — Cobrança ao cliente** | WhatsApp automático (Modalidade B) | **Código implementado (ver [`docs/integracoes/WHATSAPP.md`](docs/integracoes/WHATSAPP.md)).** Integração com a Evolution API (auto-hospedada, `apps/pagamentos/whatsapp.py`, `cobranca.py`, `webhooks.py`), mensagens de vencimento/atraso, `manage.py enviar_cobrancas_clientes`. Roda em modo seguro (`WHATSAPP_PROVIDER=log`) até a ativação — passos externos (VPS, chip dedicado, credenciais) em [`docs/integracoes/CHECKLIST-ATIVACAO.md`](docs/integracoes/CHECKLIST-ATIVACAO.md). |
+| **Fase 5 — Relatórios** | Visão gerencial | **Descartada** (Alisson). Não será implementada na v1. |
+| **Fase 6 — Cobrança ao cliente** | WhatsApp automático (Modalidade B) | **Código implementado (ver [`docs/integracoes/WHATSAPP.md`](docs/integracoes/WHATSAPP.md)).** Integração com a Evolution API (auto-hospedada, `apps/pagamentos/whatsapp.py`, `cobranca.py`, `webhooks.py`), mensagens de vencimento/atraso, `manage.py enviar_cobrancas_clientes`. Envio real ao cliente **ativo em produção**; as credenciais ficam apenas nas variáveis de ambiente do servidor, nunca no repositório. Passos de ativação em [`docs/integracoes/CHECKLIST-ATIVACAO.md`](docs/integracoes/CHECKLIST-ATIVACAO.md). |
 | **Fase 7 — Futuro** | Expansões | **Cobrança Pix via Cora: código implementado** (ver [`COBRANCA-PIX-CORA.md`](COBRANCA-PIX-CORA.md) e [`docs/integracoes/CORA.md`](docs/integracoes/CORA.md)) — `apps/pagamentos/cora_api.py`, `pix_cora.py`, `cora_webhooks.py`, `reconciliar_cora`. Roda em modo seguro (`CORA_PROVIDER=log`) até a ativação (conta PJ CoraPro + certificado mTLS — checklist em [`docs/integracoes/CHECKLIST-ATIVACAO.md`](docs/integracoes/CHECKLIST-ATIVACAO.md)). Módulo de motos **descartado**; portal do cliente segue sem iniciar. |
 
 ---
@@ -643,11 +643,9 @@ Atualizado em 03/09. Fecha o gap entre o roadmap (seção 9) e o estado do códi
 - [x] Status calculado na **lista/filtro** de contratos e nos cards do cliente
 - [x] Fronteira "atrasado → inadimplente" confirmada com o Alisson (18/09)
 
-### Fase 5 — Relatórios (não iniciada)
+### Fase 5 — Relatórios (**descartada**)
 
-- [x] Visão diária consolidada (previsto, recebido, atrasados)
-- [x] Relatórios semanal e mensal
-- [x] Exportação em Excel (`openpyxl`) e PDF (`WeasyPrint`)
+Escopo removido do projeto por decisão do Alisson; nada disto entra na v1.
 
 ### Fase 6 — Cobrança direto ao cliente (**código implementado — 14/09**)
 
@@ -667,7 +665,7 @@ Atualizado em 03/09. Fecha o gap entre o roadmap (seção 9) e o estado do códi
 ### Fase 7 — Futuro
 
 - ~~Módulo de motos~~ — **descartado** (Alisson, 02/09): v1 é só celulares.
-- [ ] Portal do cliente — não iniciado, sem previsão.
+- ~~Portal do cliente~~ — **descartado**: não existe no sistema e não está previsto.
 - [x] **Cobrança PIX automática via API da Cora** — ciclo diário
   gerar → enviar → conciliar → sinalizar **pago / não pago** implementado:
   `apps/pagamentos/cora_api.py` (cliente mTLS), `pix_cora.py` (geração de
