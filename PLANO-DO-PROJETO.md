@@ -495,7 +495,7 @@ manutenção por um único desenvolvedor**. Os itens marcados `[fase seguinte]` 
 
 | Camada | Escolha | Observação / alternativa |
 | :---- | :---- | :---- |
-| Back-end | **Django 5.x** | Django REST Framework só se surgir necessidade de API (não no início). |
+| Back-end | **Django 6.x** | Django REST Framework só se surgir necessidade de API (não no início). |
 | Banco | **PostgreSQL** (gerenciado via **Supabase**) | SQLite no ambiente de desenvolvimento; Postgres do Supabase em produção — troca decidida em 15/09 (antes seria o Postgres do próprio Render). |
 | Front-end | Django Templates + **HTMX** + **Alpine.js** + **Tailwind CSS** | Renderizado no servidor, responsivo. React + DRF seria trabalho desnecessário para este porte. |
 | Formulários | django-crispy-forms + crispy-tailwind, django-widget-tweaks | Telas de cadastro e de baixa rápidas e consistentes. |
