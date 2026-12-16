@@ -3,5 +3,5 @@
 
 pytest==9.2.0
 pytest-django==4.14.0
-model-bakery==1.25.0
-pytest-xdist==3.8.0
+model-bakery==1.25.1
+pytest-xdist==3.9.0

@@ -4,7 +4,7 @@ django-environ==0.14.0
 django-phonenumber-field==9.0.0
 phonenumbers==9.0.45
 validate-docbr==2.0.1
-django-import-export==4.4.6
+django-import-export==4.4.7
 django-auditlog==3.4.2         # trilha de baixa / quem fez o quê (Fase 3)
 django-axes==9.1.0            # lockout de login por força-bruta
 django-csp==4.0              # Content-Security-Policy
@@ -16,7 +16,7 @@ sentry-sdk~=3.0               # captura de erros em produção (opcional via SEN
 
 # ── Produção (deploy na VPS com Coolify — ver docs/deploy/DEPLOY-VPS.md) ───────────
 gunicorn==27.0.1             # servidor WSGI
-psycopg[binary]==3.3.9       # driver PostgreSQL (ativado quando há DATABASE_URL)
+psycopg[binary]==3.3.10       # driver PostgreSQL (ativado quando há DATABASE_URL)
 
 # Dependências transitivas
 asgiref==3.13.0
