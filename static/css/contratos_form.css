@@ -6,10 +6,14 @@
 
 /* O formulário deixa de ser um cartão: as seções ficam direto na página */
 .cf .form-grid.form-page { gap: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; max-width: none; }
-.cf .form-section { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 20px; align-items: start; padding: 22px 0; }
-.cf .form-section:first-of-type { padding-top: 6px; }
-.cf .form-section + .form-section { margin-top: 0; padding-top: 22px; border-top: 1px solid var(--line); }
-.cf .form-section-title { grid-column: 1 / -1; margin: 0; font-size: 17px; font-weight: 650; text-transform: none; letter-spacing: -.01em; color: var(--ink); }
+.cf .form-page { counter-reset: cf-passo; }
+/* Blocos numerados, ligados por uma linha fina */
+.cf .form-section, .cf .form-section + .form-section { --passo: 32px; position: relative; counter-increment: cf-passo; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 20px; align-items: start; margin: 0; padding: 0 0 32px calc(var(--passo) + 16px); border: 0; }
+.cf .form-section::before { content: counter(cf-passo); position: absolute; top: 0; left: 0; display: grid; place-items: center; width: var(--passo); height: var(--passo); border-radius: 50%; background: var(--accent-wash); color: var(--accent-ink); font-size: 14px; font-weight: 700; }
+.cf .form-section::after { content: ""; position: absolute; top: calc(var(--passo) + 8px); bottom: 8px; left: calc(var(--passo) / 2 - 1px); width: 2px; border-radius: 2px; background: var(--line); }
+.cf .form-section:has(.cf-mais)::after { content: none; }
+.cf .form-section:focus-within::before { background: var(--accent); color: var(--on-accent); }
+.cf .form-section-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; grid-column: 1 / -1; min-height: 32px; margin: 0; padding-top: 4px; font-size: 17px; font-weight: 650; text-transform: none; letter-spacing: -.01em; color: var(--ink); }
 /* Avisos, textos de ajuda e campos longos ocupam a linha inteira */
 .cf .form-section > :not(.form-row):not([data-cobranca-grupo]) { grid-column: 1 / -1; margin: 0; }
 .cf .form-section > [data-cobranca-grupo]:not([hidden]) { display: block; }
@@ -20,7 +24,7 @@
 .cf .note { border-radius: 14px; }
 
 /* Botões de baixo: ficam soltos, sem a barra com divisória */
-.cf .form-page .form-actions { margin: 4px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.cf .form-page .form-actions { margin: 0; padding: 0 0 0 48px; border-top: 0; }
 
 /* Resumo da cobrança ao vivo: painel leve ao lado */
 .cf .contrato-resumo .card { margin: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--raise); }
@@ -37,7 +41,40 @@
 }
 
 @media (max-width: 640px) {
-  .cf .form-section { grid-template-columns: 1fr; padding: 18px 0; }
+  /* Sem recuo: o número fica ao lado do título e os campos usam a largura toda */
+  .cf .form-section, .cf .form-section + .form-section { --passo: 28px; grid-template-columns: minmax(0, 1fr); padding: 0 0 28px; }
+  .cf .form-section::after { content: none; }
+  .cf .form-section-title { min-height: 28px; padding: 2px 0 0 38px; }
+  .cf-mais > summary .form-section-title { padding-right: 28px; }
   /* No celular os botões ficam fixos embaixo para não precisar rolar até o fim */
-  .cf .form-page .form-actions { position: sticky; bottom: 0; margin: 8px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
+  .cf .form-page .form-actions { position: sticky; z-index: 5; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); flex-direction: row-reverse; margin: 8px -16px 0; padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--line); }
 }
+
+/* Sem o campo do valor da parcela, os juros usam a linha toda e a entrada fica ao lado da sua forma */
+.cf .form-row:not(:has(*)) + .form-row:has(#id_juros_diario) { grid-column: 1 / -1; }
+
+.cf .form-section-title small { color: var(--ink-faint); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+.cf .cf-aviso { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.cf .cf-aviso > span { flex: 1 1 240px; }
+.cf .cf-aviso .btn { flex: none; }
+
+/* Mais opções: fechado no cadastro */
+.cf-mais > summary { position: relative; list-style: none; cursor: pointer; }
+.cf-mais > summary::-webkit-details-marker { display: none; }
+.cf-mais > summary::after { content: ""; position: absolute; top: 10px; right: 6px; width: 8px; height: 8px; border: solid var(--ink-faint); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .18s ease; }
+.cf-mais[open] > summary::after { top: 14px; transform: rotate(225deg); }
+.cf-mais > summary:hover .form-section-title { color: var(--accent-ink); }
+.cf-mais-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 20px; align-items: start; margin-top: 16px; }
+
+/* Resumo em espera: cada dado preenchido ganha o "feito" */
+.cf .resumo-espera .lista-dados { margin: 14px 0 0; border-top: 1px solid var(--line); }
+.cf .resumo-espera .lista-dados > div { align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cf .resumo-espera .lista-dados > div:last-child { border-bottom: 0; }
+.cf .resumo-espera dt { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-soft); }
+.cf .resumo-espera dt::before { content: ""; flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 2px solid var(--line-strong); border-radius: 50%; }
+.cf .resumo-espera .preenchido dt::before { border: 5px solid var(--ok-ink); }
+.cf .resumo-espera dd { color: var(--ink-faint); font-weight: 500; }
+.cf .resumo-espera .preenchido dd { color: var(--ink); font-weight: 650; }
+/* Os dois botões lado a lado, acima da barra de baixo do celular (o Cancelar ficava escondido atrás dela) */
+@media (max-width: 640px) { .cf .form-page .form-actions .btn { flex: 1.6; width: auto; } .cf .form-page .form-actions .btn.cancelar { flex: 1; } }
+.cf .contrato-resumo > .note { margin: 12px 0 0; }

@@ -1,5 +1,5 @@
 {# Renderiza um campo de formulário. Espera `field` (BoundField). #}
-{% with cls=field.field.widget.attrs.class %}
+{% if field.is_hidden %}{{ field }}{% else %}{% with cls=field.field.widget.attrs.class %}
 <div class="form-row">
   {{ field.label_tag }}
   {% if cls and 'money' in cls %}
@@ -10,4 +10,4 @@
   {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
   {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
 </div>
-{% endwith %}
+{% endwith %}{% endif %}

@@ -376,6 +376,11 @@ class ContratoDetailView(LoginRequiredMixin, DetailView):
             and bool(contrato.num_parcelas)
             and pagas >= contrato.num_parcelas
         )
+        # Andamento: sobre o total combinado; sem total definido, sobre as parcelas já geradas.
+        total_parcelas = max(contrato.num_parcelas or 0, len(vencimentos))
+        ctx["parcelas_pagas"] = pagas
+        ctx["parcelas_total"] = total_parcelas
+        ctx["parcelas_pct"] = round(pagas * 100 / total_parcelas) if total_parcelas else 0
         ver_todas = self.request.GET.get("todas") == "1"
         ctx["ver_todas"] = ver_todas
         ctx["total_venc"] = len(vencimentos)

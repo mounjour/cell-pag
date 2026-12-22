@@ -29,8 +29,33 @@
     const remover = () => {
       if (mensagem.classList.contains("toast-saindo")) return;
       mensagem.classList.add("toast-saindo");
+      // Fecha o espaço junto, para os outros avisos deslizarem em vez de pular.
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const estilo = getComputedStyle(mensagem);
+        mensagem.style.overflow = "hidden";
+        mensagem.style.boxSizing = "border-box";
+        mensagem.style.minHeight = "0";
+        mensagem.animate([
+          { height: `${mensagem.offsetHeight}px`, paddingTop: estilo.paddingTop, paddingBottom: estilo.paddingBottom, marginTop: estilo.marginTop, marginBottom: estilo.marginBottom },
+          { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px" },
+        ], { duration: 240, easing: "ease-in", fill: "forwards" });
+      }
       window.setTimeout(() => mensagem.remove(), 240);
     };
+    if (mensagem.classList.contains("success")) {
+      const ns = "http://www.w3.org/2000/svg";
+      const feito = document.createElementNS(ns, "svg");
+      feito.setAttribute("viewBox", "0 0 24 24");
+      feito.setAttribute("class", "toast-feito");
+      feito.setAttribute("aria-hidden", "true");
+      const traco = document.createElementNS(ns, "path");
+      for (const [nome, valor] of Object.entries({
+        d: "M4 12.5l5.5 5.5L20 7", fill: "none", stroke: "currentColor",
+        "stroke-width": "2.5", "stroke-linecap": "round", "stroke-linejoin": "round",
+      })) traco.setAttribute(nome, valor);
+      feito.append(traco);
+      mensagem.prepend(feito);
+    }
     const fechar = document.createElement("button");
     fechar.type = "button";
     fechar.className = "toast-fechar";

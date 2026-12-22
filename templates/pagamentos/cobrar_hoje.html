@@ -2,10 +2,10 @@
 {% load static %}
 {% block title %}Cobrar hoje{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/cobrar_hoje.css' %}?v=12">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/cobrar_hoje.css' %}?v=13">{% endblock %}
 
 {% block content %}
-<div class="cob">
+<div class="cob" data-ao-vivo>
 <header class="cob-topo">
   <div>
     <span class="cob-eyebrow">{{ hoje|date:"l, j \d\e F \d\e Y" }}</span>
@@ -45,7 +45,7 @@
 
 {% if promessas %}
 <section class="cob-promessas promessas-card">
-  <h2>{% include "_icone.html" with nome="historico" %}Promessas de pagamento <span class="count">{{ promessas|length }}</span></h2>
+  <h2>{% include "_icone.html" with nome="relogio" %}Promessas de pagamento <span class="count">{{ promessas|length }}</span></h2>
   <p class="helptext">Clientes que prometeram pagar até hoje (ou antes) e ainda não pagaram. Fale com eles de novo e anote o resultado.</p>
   <ul class="cob-promessas-lista promessas-lista">
     {% for p in promessas %}
@@ -60,9 +60,9 @@
 {% endif %}
 
 <div class="cob-filtros filtro-pills">
-  <a class="filtro-pill{% if not estrutura_atual %} ativo{% endif %}" href="?">Todas as frequências</a>
+  <a data-ao-vivo-nav class="filtro-pill{% if not estrutura_atual %} ativo{% endif %}" href="?">Todas as frequências</a>
   {% for valor, rotulo in estrutura_opcoes %}
-    <a class="filtro-pill{% if valor == estrutura_atual %} ativo{% endif %}" href="?estrutura={{ valor }}">{{ rotulo }}</a>
+    <a data-ao-vivo-nav class="filtro-pill{% if valor == estrutura_atual %} ativo{% endif %}" href="?estrutura={{ valor }}">{{ rotulo }}</a>
   {% endfor %}
 </div>
 

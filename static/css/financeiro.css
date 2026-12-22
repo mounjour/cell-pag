@@ -3,12 +3,10 @@
 .fin-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
 .fin-cabecalho h1 { margin: 0; }
 .fin-cabecalho .report-filter { display: block; width: auto; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
-.fin h2 { margin: 0 0 1rem; padding: 0; border: 0; color: var(--ink); font-size: 1.05rem; letter-spacing: -0.01em; text-transform: none; }
-.fin h2::after { content: ""; display: block; width: 2rem; height: 0.18rem; margin-top: 0.65rem; border-radius: 999px; background: var(--accent); }
-.fin-resumo-titulo { margin-top: 1.75rem; color: var(--ink-soft) !important; font-size: 0.78rem !important; font-weight: 700; letter-spacing: 0.08em !important; text-transform: uppercase !important; }
-.fin-resumo-titulo::after { display: none; }
-.fin-periodo + .fin-resumo-titulo { margin-top: 0; }
-.fin h3 { margin: 0 0 0.7rem; color: var(--ink-soft); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.fin h2 { margin: 0 0 14px; padding: 0; border: 0; color: var(--ink); font-size: 1.1rem; font-weight: 650; letter-spacing: -0.01em; text-transform: none; }
+.fin .fin-resumo-titulo { margin: 24px 0 12px; }
+.fin .fin-periodo + .fin-resumo-titulo { margin-top: 0; }
+.fin h3 { margin: 0 0 0.7rem; color: var(--ink-soft); font-size: 0.82rem; font-weight: 700; }
 .fin-sub { color: var(--ink-faint); font-size: 0.82rem; font-weight: 400; }
 .fin-periodo { margin: 0 0 1.4rem; color: var(--ink-soft); font-size: 0.88rem; }
 .fin-linha { margin: 0 0 1rem; color: var(--ink-soft); }
@@ -18,10 +16,6 @@
 .fin-resumo { margin: 0 0 1.15rem; }
 .fin-resumo dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin: 0; }
 .fin-resumo dl > div { display: grid; align-content: start; gap: 0.25rem; min-width: 0; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--raise); }
-.fin-resumo--periodo > dl:not(.fin-metricas-secundarias) > div:first-child { border-color: color-mix(in srgb, var(--money) 28%, var(--line)); background: var(--money-wash); }
-.fin-resumo--periodo > dl:not(.fin-metricas-secundarias) > div:nth-child(2) { border-color: color-mix(in srgb, var(--accent) 24%, var(--line)); background: var(--accent-wash); }
-.fin-resumo--periodo > dl:not(.fin-metricas-secundarias) > div:last-child { border-color: color-mix(in srgb, var(--critical) 28%, var(--line)); background: var(--critical-wash); }
-.fin-resumo--carteira > dl:not(.fin-metricas-secundarias) > div:last-child { border-color: color-mix(in srgb, var(--money) 28%, var(--line)); background: var(--money-wash); }
 .fin-metricas-secundarias { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 !important; margin-top: 0.6rem !important; padding: 0.2rem 0; border-bottom: 1px solid var(--line); background: transparent !important; }
 .fin-metricas-secundarias > div { padding: 0.65rem 0.9rem !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 .fin-metricas-secundarias > div + div { border-left: 1px solid var(--line) !important; }
@@ -29,7 +23,6 @@
 .fin-metricas-secundarias dd.fin-sub { font-size: 0.76rem !important; }
 @media (min-width: 900px) {
   .fin-resumo dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .fin-resumo--carteira > dl:not(.fin-metricas-secundarias) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .fin-resumo dt { color: var(--ink-soft); font-size: 0.82rem; font-weight: 500; }
 .fin-resumo dd { margin: 0; font-size: 1.28rem; font-weight: 650; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
@@ -109,3 +102,22 @@
   .fin-metricas-secundarias > div + div { border-top: 1px solid var(--line) !important; border-left: 0 !important; }
   .fin-resumo--periodo > dl:not(.fin-metricas-secundarias) > div:last-child { grid-column: span 2; }
 }
+
+/* Mesmo desenho das outras telas: cartões brancos com ícone, cantos iguais, títulos sem risco */
+.fin h3 { font-size: .9rem; }
+.fin-resumo dl { gap: 14px; }
+.fin-resumo dl > div { padding: 14px 16px; border-radius: 16px; }
+.fin-resumo dl:not(.fin-metricas-secundarias) dt { display: flex; align-items: center; gap: 10px; min-height: 32px; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+.fin-resumo dl:not(.fin-metricas-secundarias) dd.num { font-size: 1.5rem; font-weight: 700; }
+.fin-resumo .fin-destaque dd.num { font-size: 1.8rem !important; }
+.fin-grade > section, .fin-painel { border-radius: 16px; }
+.fin-previsao > div { border-radius: 14px; }
+@media (max-width: 639px) { .fin-resumo dl:not(.fin-metricas-secundarias) dd.num { font-size: 1.2rem; } .fin-resumo--periodo .fin-destaque { grid-column: 1 / -1; } .fin-resumo--periodo > dl:not(.fin-metricas-secundarias) > div:last-child { grid-column: auto; } .fin-resumo dl { gap: 10px; } }
+/* Carteira: quatro cartões lado a lado só quando os valores cabem inteiros */
+.fin-resumo--carteira > dl:not(.fin-metricas-secundarias) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1181px) {
+  .fin-resumo--carteira > dl:not(.fin-metricas-secundarias) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.fin-baixar { display: inline-flex; align-items: center; gap: 5px; margin-left: 12px; white-space: nowrap; vertical-align: bottom; }
+.fin-baixar .icone { width: 16px; height: 16px; }
+@media (max-width: 639px) { .fin-periodo .fin-baixar { margin: 6px 14px 0 0; } }

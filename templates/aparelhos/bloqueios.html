@@ -36,7 +36,7 @@
   <ul class="blq-lista">
     {% for l in a_bloquear %}
       <li class="blq-item">
-        <span class="blq-avatar" aria-hidden="true">{{ l.contrato.cliente.nome|slice:":2"|upper }}</span>
+        <span class="blq-avatar" aria-hidden="true">{{ l.contrato.cliente.iniciais }}</span>
         <div class="blq-quem">
           <a class="blq-cliente" href="{% url 'clientes:detalhe' l.contrato.cliente.pk %}">{{ l.contrato.cliente.nome }}</a>
           <span class="blq-detalhe"><a href="{% url 'contratos:detalhe' l.contrato.pk %}">{{ l.contrato.apelido }}</a><span class="blq-tag">IMEI {{ l.contrato.imei|default:"não informado" }}</span></span>
@@ -62,7 +62,7 @@
     {% for item in para_desbloquear %}
       {% with b=item.bloqueio %}
       <li class="blq-item">
-        <span class="blq-avatar" aria-hidden="true">{{ b.contrato.cliente.nome|slice:":2"|upper }}</span>
+        <span class="blq-avatar" aria-hidden="true">{{ b.contrato.cliente.iniciais }}</span>
         <div class="blq-quem">
           <a class="blq-cliente" href="{% url 'clientes:detalhe' b.contrato.cliente.pk %}">{{ b.contrato.cliente.nome }}</a>
           <span class="blq-detalhe"><a href="{% url 'contratos:detalhe' b.contrato.pk %}">{{ b.contrato.apelido }}</a></span>
@@ -86,7 +86,7 @@
     {% for item in bloqueados %}
       {% with b=item.bloqueio %}
       <li class="blq-item">
-        <span class="blq-avatar" aria-hidden="true">{{ b.contrato.cliente.nome|slice:":2"|upper }}</span>
+        <span class="blq-avatar" aria-hidden="true">{{ b.contrato.cliente.iniciais }}</span>
         <div class="blq-quem">
           <a class="blq-cliente" href="{% url 'clientes:detalhe' b.contrato.cliente.pk %}">{{ b.contrato.cliente.nome }}</a>
           <span class="blq-detalhe"><a href="{% url 'contratos:detalhe' b.contrato.pk %}">{{ b.contrato.apelido }}</a>{% if b.observacao %}<span class="blq-tag">{{ b.observacao }}</span>{% endif %}</span>
@@ -112,7 +112,7 @@
   <ul class="blq-lista">
     {% for b in historico %}
       <li class="blq-item blq-item--leve">
-        <span class="blq-avatar" aria-hidden="true">{{ b.contrato.cliente.nome|slice:":2"|upper }}</span>
+        <span class="blq-avatar" aria-hidden="true">{{ b.contrato.cliente.iniciais }}</span>
         <div class="blq-quem">
           <span class="blq-cliente">{{ b.contrato.cliente.nome }}</span>
           <span class="blq-detalhe"><a href="{% url 'contratos:detalhe' b.contrato.pk %}">{{ b.contrato.apelido }}</a></span>

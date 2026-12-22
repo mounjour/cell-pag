@@ -14,17 +14,20 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView,
 
 from apps.pagamentos.models import Cobranca, CobrancaCora, Pagamento
 
+from apps.ao_vivo import AoVivoMixin
 from apps.contratos.models import Contrato
 
 from . import importacao
+from .busca import ids_por_nome, ids_por_numero
 from .forms import ClienteForm, ImportarClientesForm
 from .models import Cliente
 from .situacao import EM_ATRASO, EM_DIA, QUITADO, SEM_CONTRATO, situacoes_dos_clientes
 
 
-class ClienteListView(LoginRequiredMixin, ListView):
+class ClienteListView(AoVivoMixin, LoginRequiredMixin, ListView):
     model = Cliente
     template_name = "clientes/lista.html"
+    template_ao_vivo = "clientes/_lista.html"
     context_object_name = "clientes"
     paginate_by = 20
 
@@ -34,7 +37,7 @@ class ClienteListView(LoginRequiredMixin, ListView):
         qs = qs.filter(ativo=not self.arquivados)
         self.busca = self.request.GET.get("q", "").strip()
         if self.busca:
-            qs = qs.filter(Q(nome__icontains=self.busca) | Q(cpf__icontains=self.busca))
+            qs = qs.filter(pk__in={*ids_por_nome(self.busca), *ids_por_numero(self.busca)})
         clientes = list(qs.order_by("nome"))
         # Situação de cobrança de cada um (poucas consultas, todos de uma vez): dá para
         # filtrar por ela e ver quem está devendo sem abrir cliente por cliente.
@@ -245,18 +248,15 @@ BUSCA_MINIMO = 2
 
 
 def pesquisar(q: str, limite: int):
-    """Busca única do menu: clientes (nome, CPF) e contratos (apelido,
+    """Busca única do menu: clientes (nome, CPF, telefone) e contratos (apelido,
     aparelho, IMEI, nº do contrato, nome do cliente). Devolve
     ``(clientes, contratos)``; vazio se ``q`` for curta demais."""
     q = q.strip()
     if len(q) < BUSCA_MINIMO:
         return [], []
-    digitos = "".join(c for c in q if c.isdigit())
-    filtro_cliente = Q(nome__icontains=q)
-    if len(digitos) >= 3:  # CPF é guardado só com dígitos
-        filtro_cliente |= Q(cpf__icontains=digitos)
+    por_nome = ids_por_nome(q)
     clientes = list(
-        Cliente.objects.filter(filtro_cliente)
+        Cliente.objects.filter(pk__in={*por_nome, *ids_por_numero(q)})
         .annotate(num_contratos=Count("contratos", distinct=True))
         .order_by("-ativo", "nome")[:limite]
     )
@@ -264,7 +264,7 @@ def pesquisar(q: str, limite: int):
         Q(apelido__icontains=q)
         | Q(aparelho_modelo__icontains=q)
         | Q(imei__icontains=q)
-        | Q(cliente__nome__icontains=q)
+        | Q(cliente__in=por_nome)
     )
     numero = re.fullmatch(r"(?i)ct-?0*(\d+)", q)  # "CT-0004" -> contrato 4
     if numero:
@@ -277,10 +277,11 @@ def pesquisar(q: str, limite: int):
     return clientes, contratos
 
 
-class BuscaGlobalView(LoginRequiredMixin, TemplateView):
+class BuscaGlobalView(AoVivoMixin, LoginRequiredMixin, TemplateView):
     """Página de resultados da busca do menu."""
 
     template_name = "busca.html"
+    template_ao_vivo = "busca_conteudo.html"
     LIMITE = 20
 
     def get_context_data(self, **kwargs):

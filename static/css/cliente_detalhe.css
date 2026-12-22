@@ -88,6 +88,23 @@
 .cd .painel-contrato { border-left-width: 1px; }
 .cd .cobranca-auto--ativa, .cd .cobranca-auto--suspensa { border-left: 0; }
 
+/* Contato do cliente em um cartão só, com ícones */
+.cd-dados { gap: 14px 28px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); padding: 16px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--raise); }
+.cd-dados > div { position: relative; min-height: 36px; padding: 0 0 0 46px; border: 0; }
+.cd-dados .kpi-chip { position: absolute; left: 0; top: 2px; width: 34px; height: 34px; }
+.cd-dados dt { margin: 0 0 1px; }
+.cd-sub { gap: 4px 16px; }
+/* Contrato: uma divisória só entre o título e os números */
+.cd .painel-contrato { gap: 12px; }
+.cd .painel-contrato__topo { margin: 0; padding: 0; border: 0; }
+.cd .painel-contrato__dados { padding-top: 2px; }
+.cd .painel-contrato__acoes { margin: 0; }
+.cd-secao { margin-top: 26px; }
+@media (min-width: 801px) {
+  .cd .painel-contrato__dados { grid-template-columns: 1fr 1fr 1.5fr; }
+  .cd .painel-contrato__dados .helptext { display: inline-block; margin-right: 12px; }
+}
+
 /* Exclusão no fim da página, discreta, separada do resto. */
 .cd-perigo { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 32px; padding: 16px 0 4px; border-top: 1px solid var(--line); }
 .cd-perigo strong { display: block; font-size: 14px; color: var(--ink); }

@@ -251,6 +251,19 @@
     campoFim.value = iso(fim);
   });
 
+  // Resultado trocado ao vivo (também no voltar do navegador): o seletor acompanha o que está na tela.
+  document.addEventListener("ao-vivo:trocado", function () {
+    var mostrado = document.querySelector("[data-periodo-inicio]");
+    if (!mostrado) return;
+    var a = doIso(mostrado.dataset.periodoInicio), b = doIso(mostrado.dataset.periodoFim);
+    if (!a || !b) return;
+    aplicado.ini = a; aplicado.fim = b;
+    campoInicio.value = iso(a);
+    campoFim.value = iso(b);
+    atualizarRotulo();
+    if (!pop.hidden) { fechar(); botao.focus({ preventScroll: true }); }
+  });
+
   // Estado inicial: o período que o servidor está mostrando (ou hoje).
   var h0 = hoje();
   aplicado.ini = doIso(form.dataset.inicio) || h0;

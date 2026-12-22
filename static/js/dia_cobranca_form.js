@@ -125,6 +125,12 @@
     if (evento.isTrusted) aoEditarData();
   });
 
+  // Campo com erro dentro de "Mais opções" fechado: abre para o aviso do navegador aparecer.
+  form.addEventListener('invalid', function (evento) {
+    var fechado = evento.target.closest('details:not([open])');
+    if (fechado) fechado.open = true;
+  }, true);
+
   mostrarGrupos();
   if (!manual) aoMudarEscolha();
 })();

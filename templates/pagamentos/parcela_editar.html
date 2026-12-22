@@ -11,9 +11,9 @@
 
 <dl class="meta meta--4col">
   <div><dt>Data de cobrança</dt><dd class="num">{{ vencimento.data_vencimento|date:"d/m/Y" }}{% if vencimento.data_original %} <small>(era {{ vencimento.data_original|date:"d/m/Y" }})</small>{% endif %}</dd></div>
-  <div><dt>Previsto</dt><dd class="num">R$ {{ vencimento.valor_previsto }}</dd></div>
-  <div><dt>Já pago</dt><dd class="num">R$ {{ vencimento.valor_pago }}</dd></div>
-  <div><dt>Saldo</dt><dd class="num">R$ {{ vencimento.saldo }}</dd></div>
+  <div><dt>Previsto</dt><dd class="num">R$ {{ vencimento.valor_previsto|floatformat:"2g" }}</dd></div>
+  <div><dt>Já pago</dt><dd class="num">R$ {{ vencimento.valor_pago|floatformat:"2g" }}</dd></div>
+  <div><dt>Saldo</dt><dd class="num">R$ {{ vencimento.saldo|floatformat:"2g" }}</dd></div>
 </dl>
 
 {% if motivo %}

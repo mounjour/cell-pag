@@ -71,6 +71,8 @@ class InicioView(LoginRequiredMixin, TemplateView):
         from apps.pagamentos.badge import status_whatsapp
 
         painel = montar_painel_inicial()
+        hora = timezone.localtime().hour
+        ctx["saudacao"] = "Bom dia" if 5 <= hora < 12 else "Boa tarde" if 12 <= hora < 18 else "Boa noite"
         ctx["painel"] = painel
         ctx["hoje"] = montar_hoje(painel["hoje"])
         ctx["whatsapp_estado"] = status_whatsapp()

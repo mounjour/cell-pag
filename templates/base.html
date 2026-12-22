@@ -12,16 +12,18 @@
   <link rel="preload" href="{% static 'fonts/dm-sans-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <script src="{% static 'js/lateral.js' %}?v=1"></script>
   <script src="{% static 'js/tema.js' %}"></script>{# no <head>, antes da pintura: evita o flash do tema errado #}
-  <script src="{% static 'js/notificacoes.js' %}?v=20261006-1" defer></script>
-  <script src="{% static 'js/formularios.js' %}?v=4" defer></script>
+  <script src="{% static 'js/notificacoes.js' %}?v=20261222-1" defer></script>
+  <script src="{% static 'js/formularios.js' %}?v=5" defer></script>
   <script src="{% static 'js/mascaras.js' %}?v=1" defer></script>
   {% if user.is_authenticated %}<script src="{% static 'js/conexoes_vivo.js' %}?v=7" defer></script>{% endif %}
-  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261104-sem-graficos">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261222-junto">
   <link rel="stylesheet" href="{% static 'css/carregando.css' %}?v=2">
   <link rel="stylesheet" href="{% static 'css/workspace.css' %}?v=20261202-quadro-baixa">
-  <link rel="stylesheet" href="{% static 'css/shell.css' %}?v=20261117-juros">
+  <link rel="stylesheet" href="{% static 'css/shell.css' %}?v=20261222-junto">
   {% block extra_styles %}{% endblock %}
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/animacoes.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/componentes.css' %}?v=5">
 </head>
 <body class="{% block body_class %}{% if user.is_authenticated %}app-shell{% else %}auth-shell{% endif %}{% endblock %}"{% if user.is_authenticated %} data-conexoes-status-url="{% url 'pagamentos:conexoes_status' %}" data-conexoes-url="{% url 'pagamentos:conexoes' %}"{% endif %}>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -88,7 +90,7 @@
     </a>
     <form class="busca" role="search" action="{% url 'buscar' %}" method="get" data-sugestoes-url="{% url 'buscar_sugestoes' %}">
       {% include "_icone.html" with nome="busca" %}
-      <input type="search" name="q" value="{{ q|default:'' }}" placeholder="Buscar cliente, CPF ou contrato" aria-label="Buscar cliente, CPF ou contrato" autocomplete="off" data-busca-global
+      <input type="search" name="q" value="{{ q|default:'' }}" placeholder="Buscar cliente, CPF, telefone ou contrato" aria-label="Buscar cliente, CPF, telefone ou contrato" autocomplete="off" data-busca-global
              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="busca-lista">
       <kbd class="busca-atalho" aria-hidden="true">/</kbd>
       <div class="busca-sugestoes" id="busca-lista" role="listbox" aria-label="Sugestões de busca" hidden></div>
@@ -165,11 +167,13 @@
     {% block content %}{% endblock %}
   </main>
   <script src="{% static 'js/voltar.js' %}?v=20261202" defer></script>
-  <script src="{% static 'js/confirmar_envio.js' %}?v=2" defer></script>
-  <script src="{% static 'js/carregando.js' %}?v=2" defer></script>
+  <script src="{% static 'js/confirmar_envio.js' %}?v=3" defer></script>
   <script src="{% static 'js/linha_clicavel.js' %}?v=2" defer></script>
-  {% if user.is_authenticated %}  <script src="{% static 'js/menu.js' %}?v=6" defer></script>
-  <script src="{% static 'js/busca.js' %}?v=4" defer></script>{% endif %}
+  {% if user.is_authenticated %}  <script src="{% static 'js/menu.js' %}?v=7" defer></script>
+  <script src="{% static 'js/busca.js' %}?v=4" defer></script>
+  <script src="{% static 'js/ao_vivo.js' %}?v=3" defer></script>{% endif %}
+  {# Depois do ao_vivo.js: quando a troca é sem recarregar, o esqueleto de carregamento não aparece. #}
+  <script src="{% static 'js/carregando.js' %}?v=2" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

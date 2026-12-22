@@ -81,3 +81,86 @@
 .ct-situacao { border-left: 1px solid var(--line); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
 .ct-situacao--atraso { border-color: color-mix(in srgb, var(--critical) 35%, var(--line)); }
 .ct .bloqueio-card { border-left-width: 1px; }
+
+/* Números com ícone; blocos de dados em cartões iguais */
+.ct-kpi { gap: 8px; }
+.ct-kpi dd { font-size: 24px; line-height: 1.15; }
+.ct-kpi--alerta .kpi-chip { background: var(--surface); }
+.ct-dados { gap: 14px; border: 0; padding: 0; align-items: stretch; }
+.ct-bloco { padding: 14px 18px 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--raise); }
+.ct .ct-bloco h2 { margin: 0 0 4px; }
+.ct-situacao-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; }
+.ct-situacao-total strong { font-size: 16px; }
+/* Título das parcelas com o botão ao lado */
+.ct .ct-secao { align-items: center; }
+.ct .ct-secao .count { margin-top: 2px; }
+.ct-secao-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.ct .ct-gerar { margin: 0; }
+/* Ações da parcela: um botão (em destaque só na próxima a pagar) e o resto no menu "mais" */
+.ct .parcelas-tabela td.parcela-acoes-celula .parcela-acoes { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; width: auto; max-width: none; margin: 0; }
+.ct .parcela-acoes .btn-mini { min-height: 34px; padding: 6px 12px; border-radius: 9px; font-size: 13px; }
+.ct .parcela-acoes .btn-mini:not(.btn-mini--primario) { border-color: var(--line); color: var(--ink-soft); }
+.ct .parcela-acoes .btn-mini:not(.btn-mini--primario):hover { border-color: var(--ok-ink); color: var(--ok-ink); background: var(--ok-wash); }
+.parcela-menu > summary { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid transparent; border-radius: 9px; color: var(--ink-soft); }
+.parcela-menu > summary:hover, .parcela-menu[open] > summary { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+.parcela-menu .menu-painel { min-width: 180px; text-align: left; }
+.ct .parcelas-tabela .parcela-menu a.menu-item { font-size: 14px; color: var(--ink); text-decoration: none; }
+@media (max-width: 640px) { .ct-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .ct-kpi { padding: 12px; } .ct-kpi dd { font-size: 19px; } }
+
+/* Tablet e janela estreita: a tabela aperta um pouco e as ações ficam presas à direita, sempre à vista */
+@media (min-width: 640px) and (max-width: 1180px) {
+  .ct .parcelas-tabela :is(th, td) { padding-left: 5px; padding-right: 5px; }
+  .ct .parcelas-tabela td:first-child, .ct .parcelas-tabela th:first-child { padding-left: 10px; }
+  .ct .parcelas-tabela th { white-space: normal; vertical-align: bottom; }
+  .ct .parcela-acoes .btn-mini { padding: 6px 10px; }
+  .ct .parcela-acoes .btn-mini svg { display: none; }
+  .ct .parcelas-tabela td.parcela-acoes-celula { position: sticky; right: 0; background: var(--surface); }
+  .ct .parcelas-tabela tr.parcela-proxima td.parcela-acoes-celula { background: var(--accent-wash); }
+  .ct .parcelas-tabela td.parcela-acoes-celula:has(.parcela-menu[open]) { z-index: 3; }
+}
+
+/* Andamento das parcelas */
+.andamento { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.andamento strong { color: var(--ink); }
+.andamento-barra { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.andamento-barra i { display: block; height: 100%; border-radius: 99px; background: var(--ok); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ct-enche { from { transform: scaleX(0); } }
+  .andamento-barra i { transform-origin: left; animation: ct-enche .7s cubic-bezier(.2, .8, .2, 1) .2s backwards; }
+}
+/* Mesma distância entre todos os blocos da tela */
+.ct-kpis, .ct-situacao, .ct-dados, .ct-obs { margin-bottom: 18px; }
+.ct .ct-secao { margin: 28px 0 12px; }
+.ct .contatos-cobranca { margin-top: 28px; }
+.ct .contatos-cobranca > h2 { margin: 0 0 12px; font-size: 18px; font-weight: 650; }
+/* Formulários do fim da página */
+.ct .contato-form { margin: 0 0 12px; padding: 16px 18px; gap: 14px; border-radius: 16px; }
+.ct .contato-form > .btn { justify-self: start; }
+@media (min-width: 800px) {
+  .ct .ct-doc-form { display: grid; grid-template-columns: 1fr 1.4fr 1.4fr auto; align-items: end; gap: 14px; }
+  .ct .ct-doc-form .form-actions { margin: 0; padding: 0; }
+}
+
+/* Celular: número e situação em cima, os três valores lado a lado e as ações na largura toda */
+@media (max-width: 639px) {
+  .ct .parcelas-tabela tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px 14px 14px; }
+  .ct .parcelas-tabela td { grid-column: 1 / -1; padding: 8px 0; }
+  .ct .parcelas-tabela td.parcela-numero { grid-column: 1; grid-row: 1; width: auto; margin: 0; padding: 4px 0 10px; font-size: 1rem; }
+  .ct .parcelas-tabela td.parcela-numero::before { display: inline; content: "Parcela"; margin: 0 -.4rem 0 0; color: inherit; font-size: inherit; font-weight: inherit; }
+  .ct .parcelas-tabela td[data-label="Status"] { grid-column: 2 / -1; grid-row: 1; justify-content: flex-end; text-align: right; padding: 4px 0 10px; border-bottom: 1px solid var(--line); }
+  .ct .parcelas-tabela td[data-label="Status"]::before { content: none; }
+  .ct .parcelas-tabela td:is([data-label="Previsto"], [data-label="Pago"], [data-label="Saldo"]) { grid-column: span 1; display: block; border-bottom: 0; text-align: left; font-size: .95rem; }
+  .ct .parcelas-tabela td:is([data-label="Previsto"], [data-label="Pago"], [data-label="Saldo"])::before { display: block; margin: 0 0 2px; }
+  .ct .parcelas-tabela td:is([data-label="Previsto"], [data-label="Pago"], [data-label="Saldo"]) small { margin-left: 0; white-space: normal; }
+  .ct .parcelas-tabela td.parcela-acoes-celula { padding: 6px 0 0; border: 0; }
+  .ct .parcelas-tabela td.parcela-acoes-celula::before { content: none; }
+  .ct .parcelas-tabela td.parcela-acoes-celula .parcela-acoes { width: 100%; }
+  .ct .parcelas-tabela td.parcela-acoes-celula:not(:has(.parcela-acoes)) { display: none; }
+  .ct .parcelas-tabela .btn-mini { flex: 1; min-height: 42px; font-size: 14px; }
+  .ct .parcela-menu > summary { width: 42px; height: 42px; border-color: var(--line); }
+  .ct .parcelas-tabela .parcela-menu a.menu-item { margin: 0; padding: .5rem .7rem; }
+  .ct .parcelas-tabela tr.parcela-proxima td, .ct .parcelas-tabela tr.parcela-proxima:hover td { background: transparent; border-radius: 0; }
+  .ct .parcelas-tabela tr.parcela-proxima { background: var(--accent-wash); }
+  /* A marca de atraso fica no selo ao lado; o risco lateral cortava o número. */
+  .ct .parcelas-tabela tr td:first-child { box-shadow: none !important; border-left: 0 !important; }
+}

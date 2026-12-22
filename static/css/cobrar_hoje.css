@@ -31,7 +31,7 @@
 .cob-filtros { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
 
 /* Lista */
-.cob-cabecalho, .cob-item { display: grid; grid-template-columns: minmax(190px, 1.15fr) minmax(0, .85fr) minmax(175px, .8fr) minmax(140px, .75fr) 300px; gap: 20px; align-items: start; }
+.cob-cabecalho, .cob-item { display: grid; grid-template-columns: minmax(160px, 1.1fr) 150px minmax(138px, .9fr) 188px 292px; gap: 14px; align-items: center; }
 .cob-cabecalho { padding: 0 20px 10px; border: 1px solid transparent; border-width: 0 1px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
 .cob-col-num { text-align: right; }
 .cob-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -84,7 +84,7 @@
 }
 
 /* Telas menores: cada cobrança vira um cartão em pilha */
-@media (max-width: 1180px) {
+@media (max-width: 1340px) {
   .cob-cabecalho { display: none; }
   .cob-item { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 16px; }
   .cob-quem { grid-column: 1; }
@@ -134,3 +134,29 @@
 /* Botões da linha de baixo: o ícone nunca sai do botão e o texto não quebra. */
 .cob-acoes-linha--sec .btn { min-width: 0; gap: 8px; padding-inline: 12px; white-space: nowrap; }
 .cob-acoes-linha--sec .btn .icone, .cob-acoes-linha--sec .btn svg { flex: none; width: 18px; height: 18px; }
+
+/* Selos em uma linha só; ações: receber em cima, cobrar e contatos embaixo. */
+.cob .cob-item .envio-vias .pill, .cob-item .pill { white-space: nowrap; }
+.cob-item .cob-valor .helptext { font-size: 11.5px; }
+.cob-item .cob-situacao a.pill { white-space: normal; }
+.cob-acoes-linha--sec { display: flex; }
+.cob-acoes-linha--sec form { display: block; flex: 1 1 auto; }
+.cob-abrir { color: var(--ink-soft); }
+.cob-acoes-linha .contato-vias { flex: none; }
+/* Aviso das automáticas mais baixo: selo e texto juntos, em letra menor. */
+.cob-auto-texto { font-size: 14px; }
+.cob-auto--atencao form, .cob-auto--pausada form { padding: 12px 16px; }
+@media (min-width: 701px) and (max-width: 1340px) {
+  .cob-acoes { flex-wrap: nowrap; }
+  .cob-acoes-linha { flex: 1 1 0; }
+}
+@media (max-width: 700px) {
+  .cob-item { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .cob-valor { grid-column: 2; grid-row: 1; align-items: flex-end; text-align: right; max-width: 150px; }
+  .cob-valor .valor-cobrar { font-size: 19px; }
+  .cob-kpis { gap: 10px; }
+  .cob-filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cob-filtros > * { flex: none; }
+}
+.cob-contrato { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.cob-contrato .cob-tag { margin-left: 0; }

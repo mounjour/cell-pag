@@ -15,7 +15,7 @@
 <dl class="meta">
   <div><dt>Status</dt><dd><span class="pill {{ aparelho.status }}">{{ aparelho.status_label }}</span></dd></div>
   <div><dt>IMEI</dt><dd class="num">{{ aparelho.imei|default:"—" }}</dd></div>
-  <div><dt>Custo de compra</dt><dd class="num">{% if aparelho.custo %}R$ {{ aparelho.custo }}{% else %}—{% endif %}</dd></div>
+  <div><dt>Custo de compra</dt><dd class="num">{% if aparelho.custo %}R$ {{ aparelho.custo|floatformat:"2g" }}{% else %}—{% endif %}</dd></div>
   <div><dt>Fornecedor</dt><dd>{{ aparelho.fornecedor|default:"—" }}</dd></div>
   <div><dt>Data da compra</dt><dd class="num">{{ aparelho.data_compra|date:"d/m/Y"|default:"—" }}</dd></div>
 </dl>

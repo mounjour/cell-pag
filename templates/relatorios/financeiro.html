@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Financeiro{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/financeiro.css' %}?v=7">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/financeiro.css' %}?v=11">{% endblock %}
 
 {% block content %}
 <div class="fin">
@@ -11,31 +11,33 @@
   {% include "relatorios/_seletor_periodo.html" %}
 </header>
 
+<div data-ao-vivo>
+<span hidden data-periodo-inicio="{{ inicio_iso }}" data-periodo-fim="{{ fim_iso }}"></span>
 {% if form.non_field_errors %}
   <div class="msg error report-filter-erro" role="alert">{% for erro in form.non_field_errors %}{{ erro }}{% if not forloop.last %} {% endif %}{% endfor %}</div>
 {% endif %}
 
 {% if d %}
 <p class="fin-periodo">{{ d.inicio|date:"d/m/Y" }} a {{ d.fim|date:"d/m/Y" }}, comparado com {{ d.inicio_anterior|date:"d/m" }} a {{ d.fim_anterior|date:"d/m/Y" }}.
-  <a href="{% url 'relatorios:excel' %}?{{ querystring }}">Baixar Excel</a>
-  <a href="{% url 'relatorios:pdf' %}?{{ querystring }}">Baixar PDF</a></p>
+  <a class="fin-baixar" href="{% url 'relatorios:excel' %}?{{ querystring }}">{% include "_icone.html" with nome="baixar" %}Baixar Excel</a>
+  <a class="fin-baixar" href="{% url 'relatorios:pdf' %}?{{ querystring }}">{% include "_icone.html" with nome="baixar" %}Baixar PDF</a></p>
 
 {# ── 1. O período: quanto entrou, quanto era para entrar e quanto está atrasado ── #}
 <h2 class="fin-resumo-titulo">Indicadores do período</h2>
 <section class="fin-resumo fin-resumo--periodo" aria-label="Resumo do período">
   <dl>
     <div class="fin-destaque">
-      <dt>Entrou no período</dt>
+      <dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span>Entrou no período</dt>
       <dd class="num kpi-dinheiro">R$ {{ d.entrou|floatformat:"2g" }}</dd>
       <dd class="fin-sub">parcelas e juros{% if d.var_entrou is not None %}. <span class="fin-var {% if d.var_entrou >= 0 %}fin-var--bom{% else %}fin-var--ruim{% endif %}">{% if d.var_entrou > 0 %}+{% endif %}{{ d.var_entrou|floatformat:1 }}%</span> sobre o período anterior{% endif %}</dd>
     </div>
     <div>
-      <dt>Realizado</dt>
+      <dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="relatorios" %}</span>Realizado</dt>
       <dd class="num{% if d.situacao_do_previsto == 'abaixo' %} critical-text{% endif %}">{% if d.taxa_realizada is not None %}{{ d.taxa_realizada|floatformat:1 }}%{% else %}—{% endif %}</dd>
       <dd class="fin-sub">{% if d.situacao_do_previsto == 'abaixo' %}Abaixo do previsto{% elif d.situacao_do_previsto == 'acima' %}Acima do previsto{% elif d.situacao_do_previsto == 'dentro' %}Dentro do previsto{% else %}Nada previsto até hoje{% endif %}</dd>
     </div>
     <div>
-      <dt>Em atraso hoje</dt><dd class="num{% if d.atraso.total %} critical-text{% endif %}">R$ {{ d.atraso.total|floatformat:"2g" }}</dd>
+      <dt><span class="kpi-chip kpi-chip--{% if d.atraso.total %}ruim{% else %}ok{% endif %}" aria-hidden="true">{% include "_icone.html" with nome="alerta" %}</span>Em atraso hoje</dt><dd class="num{% if d.atraso.total %} critical-text{% endif %}">R$ {{ d.atraso.total|floatformat:"2g" }}</dd>
       <dd class="fin-sub">{{ d.atraso.contratos_em_atraso }} contrato{{ d.atraso.contratos_em_atraso|pluralize }} com valor em aberto</dd>
     </div>
   </dl>
@@ -50,10 +52,10 @@
 <h2 class="fin-resumo-titulo">Carteira</h2>
 <section class="fin-resumo fin-resumo--carteira" aria-label="Carteira de contratos">
   <dl>
-    <div><dt>Contratos ativos</dt><dd class="num">{{ d.carteira.ativos }}</dd><dd class="fin-sub">Valor médio: R$ {{ d.carteira.ticket_medio|floatformat:"2g" }}</dd></div>
-    <div><dt>Em dia</dt><dd class="num">{{ d.carteira.em_dia }}</dd><dd class="fin-sub">Adimplência: {% if d.carteira.adimplencia is not None %}{{ d.carteira.adimplencia|floatformat:0 }}%{% else %}—{% endif %}</dd></div>
-    <div><dt>Em atraso</dt><dd class="num{% if d.carteira.atrasados or d.carteira.inadimplentes %} critical-text{% endif %}">{{ d.carteira.atrasados|add:d.carteira.inadimplentes }}</dd><dd class="fin-sub">{{ d.carteira.atrasados }} atrasado{{ d.carteira.atrasados|pluralize }}, {{ d.carteira.inadimplentes }} inadimplente{{ d.carteira.inadimplentes|pluralize }}. Inadimplência: {% if d.carteira.inadimplencia is not None %}{{ d.carteira.inadimplencia|floatformat:0 }}%{% else %}—{% endif %}</dd></div>
-    <div><dt>Carteira a receber</dt><dd class="num kpi-dinheiro">R$ {{ d.carteira.a_receber_total|floatformat:"2g" }}</dd><dd class="fin-sub">R$ {{ d.carteira.a_receber_gerado|floatformat:"2g" }} já geradas e R$ {{ d.carteira.a_receber_futuro|floatformat:"2g" }} por gerar</dd></div>
+    <div><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="contratos" %}</span>Contratos ativos</dt><dd class="num">{{ d.carteira.ativos }}</dd><dd class="fin-sub">Valor médio: R$ {{ d.carteira.ticket_medio|floatformat:"2g" }}</dd></div>
+    <div><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="quitar" %}</span>Em dia</dt><dd class="num">{{ d.carteira.em_dia }}</dd><dd class="fin-sub">Adimplência: {% if d.carteira.adimplencia is not None %}{{ d.carteira.adimplencia|floatformat:0 }}%{% else %}—{% endif %}</dd></div>
+    <div><dt><span class="kpi-chip kpi-chip--{% if d.carteira.atrasados or d.carteira.inadimplentes %}ruim{% else %}ok{% endif %}" aria-hidden="true">{% include "_icone.html" with nome="relogio" %}</span>Em atraso</dt><dd class="num{% if d.carteira.atrasados or d.carteira.inadimplentes %} critical-text{% endif %}">{{ d.carteira.atrasados|add:d.carteira.inadimplentes }}</dd><dd class="fin-sub">{{ d.carteira.atrasados }} atrasado{{ d.carteira.atrasados|pluralize }}, {{ d.carteira.inadimplentes }} inadimplente{{ d.carteira.inadimplentes|pluralize }}. Inadimplência: {% if d.carteira.inadimplencia is not None %}{{ d.carteira.inadimplencia|floatformat:0 }}%{% else %}—{% endif %}</dd></div>
+    <div><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="carteira" %}</span>Carteira a receber</dt><dd class="num kpi-dinheiro">R$ {{ d.carteira.a_receber_total|floatformat:"2g" }}</dd><dd class="fin-sub">R$ {{ d.carteira.a_receber_gerado|floatformat:"2g" }} já geradas e R$ {{ d.carteira.a_receber_futuro|floatformat:"2g" }} por gerar</dd></div>
   </dl>
   <dl class="fin-metricas-secundarias">
     <div><dt>Receita por dia</dt><dd class="num">R$ {{ d.carteira.receita_por_dia|floatformat:"2g" }}</dd><dd class="fin-sub">{{ d.carteira.n_diarios }} contrato{{ d.carteira.n_diarios|pluralize }} diário{{ d.carteira.n_diarios|pluralize }}</dd></div>
@@ -251,17 +253,16 @@
     <p class="fin-sub"><a href="{% url 'pagamentos:recebidos' %}">Registrar o que entrou no extrato</a> e <a href="{% url 'pagamentos:pix_painel' %}">Painel Pix</a></p>
   </section>
 </div>
+  {{ entradas_json|json_script:"fin-entradas-data" }}
+  {{ meses_json|json_script:"fin-meses-data" }}
+  {{ proximos_json|json_script:"fin-proximos-data" }}
 {% endif %}
+</div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/relatorio_calendario.js' %}" defer></script>
-  {% if d %}
-  {{ entradas_json|json_script:"fin-entradas-data" }}
-  {{ meses_json|json_script:"fin-meses-data" }}
-  {{ proximos_json|json_script:"fin-proximos-data" }}
+  <script src="{% static 'js/relatorio_calendario.js' %}?v=2" defer></script>
   <script src="{% static 'js/chart.umd.min.js' %}"></script>
-  <script src="{% static 'js/financeiro.js' %}?v=2"></script>
-  {% endif %}
+  <script src="{% static 'js/financeiro.js' %}?v=3"></script>
 {% endblock %}

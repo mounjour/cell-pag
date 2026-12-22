@@ -1,0 +1,16 @@
+/* Registrar pagamento: um só cartão com quem paga e quanto, para o formulário aparecer logo. */
+.baixa-resumo {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 24px; flex-wrap: wrap;
+  margin: 0 0 14px; padding: 16px 18px;
+  background: var(--accent-wash); border-radius: var(--radius);
+}
+.baixa-quem, .baixa-valor { display: flex; flex-direction: column; min-width: 0; }
+.baixa-quem strong { font-size: 1.1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.baixa-quem span, .baixa-valor small, .baixa-resumo .helptext { margin: 0; color: var(--ink-soft); font-size: .86rem; }
+.baixa-valor { text-align: right; }
+.baixa-valor strong { font-size: 1.6rem; line-height: 1.2; letter-spacing: -.02em; }
+.baixa-dica { margin: 0 0 14px; color: var(--ink-soft); font-size: .88rem; }
+@media (max-width: 480px) {
+  .baixa-resumo { padding: 14px 16px; }
+  .baixa-valor { width: 100%; text-align: left; }
+}

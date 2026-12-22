@@ -1,4 +1,4 @@
-(function () {
+function iniciarSemana() {
   var raiz = document.getElementById("semana");
   if (!raiz) return;
   var faixa = raiz.querySelector(".faixa");
@@ -62,4 +62,7 @@
     b.addEventListener("click", function () { selecionar(b); });
   });
   posicionarSetas(todos);
-})();
+}
+iniciarSemana();
+// Trocar "Próximos 7/15/30 dias" troca a lista ao vivo: a faixa de dias nova precisa dos mesmos botões.
+document.addEventListener("ao-vivo:trocado", iniciarSemana);

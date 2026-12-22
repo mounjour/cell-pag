@@ -5,7 +5,8 @@
 {% block extra_styles %}<link rel="stylesheet" href="{% static 'css/mensagens.css' %}?v=3">{% endblock %}
 
 {% block content %}
-<div class="msg-tela">
+{# Área ao vivo: filtros e dias trocam só este trecho, sem recarregar a página (static/js/ao_vivo.js). #}
+<div class="msg-tela" data-ao-vivo>
 <header class="msg-topo">
   <div>
     <h1>{% include "_icone.html" with nome="whatsapp" %}Mensagens de cobrança</h1>
@@ -22,12 +23,12 @@
     {% if eh_hoje and config_cobranca.pausada %}
       <a class="msg-estado" href="{% url 'pagamentos:cobrar_hoje' %}" title="Nenhuma mensagem sai sozinha até você retomar em Cobrar hoje."><i aria-hidden="true"></i>Cobranças automáticas pausadas</a>
     {% endif %}
-    <nav class="msg-navegar" aria-label="Escolher o dia" id="msg-navegar" data-segmentos-atualiza>
-      <a class="msg-seta" href="?data={{ dia_anterior|date:'Y-m-d' }}{% if grupo %}&grupo={{ grupo }}{% endif %}" aria-label="Dia anterior" title="Dia anterior"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+    <nav class="msg-navegar" aria-label="Escolher o dia">
+      <a data-ao-vivo-nav class="msg-seta" href="?data={{ dia_anterior|date:'Y-m-d' }}{% if grupo %}&grupo={{ grupo }}{% endif %}" aria-label="Dia anterior" title="Dia anterior"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
       <span class="msg-data"><b>{% if eh_hoje %}Hoje{% else %}{{ dia|date:"l"|capfirst }}{% endif %}</b><small>{{ dia|date:"d/m/Y" }}</small></span>
       {% if not eh_hoje %}
-        <a class="msg-seta" href="?data={{ dia_seguinte|date:'Y-m-d' }}{% if grupo %}&grupo={{ grupo }}{% endif %}" aria-label="Dia seguinte" title="Dia seguinte"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
-        <a class="msg-hoje" href="?{% if grupo %}grupo={{ grupo }}{% endif %}">Hoje</a>
+        <a data-ao-vivo-nav class="msg-seta" href="?data={{ dia_seguinte|date:'Y-m-d' }}{% if grupo %}&grupo={{ grupo }}{% endif %}" aria-label="Dia seguinte" title="Dia seguinte"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+        <a data-ao-vivo-nav class="msg-hoje" href="?{% if grupo %}grupo={{ grupo }}{% endif %}">Hoje</a>
       {% else %}
         <span class="msg-seta msg-seta--off" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
       {% endif %}
@@ -36,11 +37,11 @@
 </header>
 
 <div class="msg-controles">
-<nav class="msg-abas" aria-label="Filtrar mensagens" data-segmentos="mensagens" data-segmentos-alvo="msg-resultados" data-segmentos-param="grupo">
-  <a class="msg-aba{% if not grupo %} ativo{% endif %}" href="?data={{ dia|date:'Y-m-d' }}"{% if not grupo %} aria-current="page"{% endif %}>Todas <span class="msg-n">{{ contagem.todas }}</span></a>
-  <a class="msg-aba{% if grupo == 'enviadas' %} ativo{% endif %}" href="?data={{ dia|date:'Y-m-d' }}&grupo=enviadas"{% if grupo == 'enviadas' %} aria-current="page"{% endif %}>Enviadas <span class="msg-n">{{ contagem.enviadas }}</span></a>
-  <a class="msg-aba{% if grupo == 'erro' %} ativo{% endif %}{% if contagem.erro %} msg-aba--alerta{% endif %}" href="?data={{ dia|date:'Y-m-d' }}&grupo=erro"{% if grupo == 'erro' %} aria-current="page"{% endif %}>Com erro <span class="msg-n">{{ contagem.erro }}</span></a>
-  <a class="msg-aba{% if grupo == 'pendentes' %} ativo{% endif %}" href="?data={{ dia|date:'Y-m-d' }}&grupo=pendentes"{% if grupo == 'pendentes' %} aria-current="page"{% endif %}>Pendentes <span class="msg-n">{{ contagem.pendentes }}</span></a>
+<nav class="msg-abas" aria-label="Filtrar mensagens" data-segmentos="mensagens">
+  <a data-ao-vivo-nav class="msg-aba{% if not grupo %} ativo{% endif %}" href="?data={{ dia|date:'Y-m-d' }}"{% if not grupo %} aria-current="page"{% endif %}>Todas <span class="msg-n">{{ contagem.todas }}</span></a>
+  <a data-ao-vivo-nav class="msg-aba{% if grupo == 'enviadas' %} ativo{% endif %}" href="?data={{ dia|date:'Y-m-d' }}&grupo=enviadas"{% if grupo == 'enviadas' %} aria-current="page"{% endif %}>Enviadas <span class="msg-n">{{ contagem.enviadas }}</span></a>
+  <a data-ao-vivo-nav class="msg-aba{% if grupo == 'erro' %} ativo{% endif %}{% if contagem.erro %} msg-aba--alerta{% endif %}" href="?data={{ dia|date:'Y-m-d' }}&grupo=erro"{% if grupo == 'erro' %} aria-current="page"{% endif %}>Com erro <span class="msg-n">{{ contagem.erro }}</span></a>
+  <a data-ao-vivo-nav class="msg-aba{% if grupo == 'pendentes' %} ativo{% endif %}" href="?data={{ dia|date:'Y-m-d' }}&grupo=pendentes"{% if grupo == 'pendentes' %} aria-current="page"{% endif %}>Pendentes <span class="msg-n">{{ contagem.pendentes }}</span></a>
 </nav>
   <div class="msg-progresso" aria-label="{{ contagem.enviadas }} de {{ previstas }} mensagens enviadas">
     <span><strong class="num">{{ contagem.enviadas }}</strong> de <span class="num">{{ previstas }}</span> enviada{{ previstas|pluralize }}{% if eh_hoje %} hoje{% endif %}</span>
@@ -55,7 +56,7 @@
     {% for c in mensagens %}
       <li class="msg-item" data-href="{% url 'contratos:detalhe' c.contrato.pk %}">
         <div class="msg-quem">
-          <span class="msg-avatar" aria-hidden="true">{{ c.contrato.cliente.nome|slice:":2"|upper }}</span>
+          <span class="msg-avatar" aria-hidden="true">{{ c.contrato.cliente.iniciais }}</span>
           <div>
             <a class="msg-cliente" href="{% url 'clientes:detalhe' c.contrato.cliente.pk %}">{{ c.contrato.cliente.nome }}</a>
             <span class="msg-detalhe"><a href="{% url 'contratos:detalhe' c.contrato.pk %}">{{ c.contrato.apelido }}</a>{% if c.destinatario %}<span class="msg-tag{% if c.destinatario|slice:'-5:' == '@g.us' %} msg-tag--grupo{% endif %}" title="Para onde a mensagem foi">{% if c.destinatario|slice:'-5:' == '@g.us' %}Enviada no grupo{% else %}Enviada no privado{% endif %}</span>{% endif %}</span>
@@ -96,7 +97,7 @@
     {% for l in sem_mensagem %}
       <li class="msg-item" data-href="{% url 'contratos:detalhe' l.contrato.pk %}">
         <div class="msg-quem">
-          <span class="msg-avatar" aria-hidden="true">{{ l.contrato.cliente.nome|slice:":2"|upper }}</span>
+          <span class="msg-avatar" aria-hidden="true">{{ l.contrato.cliente.iniciais }}</span>
           <div>
             <a class="msg-cliente" href="{% url 'clientes:detalhe' l.contrato.cliente.pk %}">{{ l.contrato.cliente.nome }}</a>
             <span class="msg-detalhe"><a href="{% url 'contratos:detalhe' l.contrato.pk %}">{{ l.contrato.apelido }}</a></span>
@@ -122,5 +123,5 @@
 {% endif %}
 </div>
 </div>
-<script src="{% static 'js/segmentos.js' %}?v=3" defer></script>
+<script src="{% static 'js/segmentos.js' %}?v=4" defer></script>
 {% endblock %}

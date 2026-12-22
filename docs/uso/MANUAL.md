@@ -131,7 +131,7 @@ código usa **Criar meu usuário** na tela de entrada.
 No celular há uma barra inferior (Início, Cobrar, Clientes, Contratos e **Mais**).
 
 **Barra do topo:**
-- **Busca** por cliente (nome ou CPF) e contrato (nome, modelo, IMEI ou cliente), com sugestões
+- **Busca** por cliente (nome, CPF ou telefone) e contrato (nome, modelo, IMEI ou cliente), com sugestões
   enquanto digita. A tecla `/` leva direto ao campo.
 - **Ajuda**, com explicações e o contato do suporte.
 - **Tema** claro ou escuro, salvo na sua conta.
@@ -140,8 +140,8 @@ No celular há uma barra inferior (Início, Cobrar, Clientes, Contratos e **Mais
   contratos com parcelas não geradas, tarefas automáticas com problema e cobranças desligadas.
 - **Conta:** convites, Admin, Ajuda, Termos e **Sair**.
 
-Nas listas de **Clientes, Contratos, Aparelhos e Mensagens**, trocar o filtro atualiza só a lista,
-sem recarregar a página.
+Nas listas (Clientes, Contratos, Aparelhos, Mensagens, Cobrar hoje, Próximas cobranças, Histórico) e
+no período do Financeiro e dos Juros, trocar o filtro atualiza só os resultados, sem recarregar a página.
 
 ---
 
@@ -270,7 +270,7 @@ juros incluído e quem deu a baixa. Pela ficha do cliente (**ver histórico**) a
 
 ### Lista
 
-Busca por nome ou CPF e abas **Todos, Em atraso, Em dia e Sem contrato**. Cada linha mostra a
+Busca por nome, CPF ou telefone e abas **Todos, Em atraso, Em dia e Sem contrato**. Cada linha mostra a
 situação, o valor a receber e os atalhos de contato. Há **Ver arquivados**, **Importar CSV** (com
 prévia antes de gravar) e **Novo cliente**.
 

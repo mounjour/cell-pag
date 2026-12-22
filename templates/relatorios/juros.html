@@ -13,6 +13,8 @@
   </div>
 </header>
 
+{# Áreas ao vivo: trocar o período ou a página não recarrega a tela (static/js/ao_vivo.js). O calendário fica fora delas. #}
+<div data-ao-vivo>
 <dl class="jur-kpis">
   <div class="jur-kpi jur-kpi--ruim">
     <dt>Juros em aberto hoje</dt>
@@ -37,7 +39,7 @@
       {% for item in juros_em_aberto.linhas %}
         <li class="jur-item" data-href="{% url 'contratos:detalhe' item.contrato.pk %}">
           <div class="jur-quem">
-            <span class="jur-avatar" aria-hidden="true">{{ item.contrato.cliente.nome|slice:":2"|upper }}</span>
+            <span class="jur-avatar" aria-hidden="true">{{ item.contrato.cliente.iniciais }}</span>
             <div>
               <a class="jur-nome" href="{% url 'clientes:detalhe' item.contrato.cliente.pk %}">{{ item.contrato.cliente.nome }}</a>
               <span class="jur-detalhe"><a href="{% url 'contratos:detalhe' item.contrato.pk %}">{{ item.contrato.apelido }}</a>{% if item.quantidade_parcelas %}<span class="jur-tag">{{ item.quantidade_parcelas }} parcela{{ item.quantidade_parcelas|pluralize }}</span>{% endif %}</span>
@@ -53,14 +55,17 @@
     <p class="jur-vazio">Nenhum contrato com juros em aberto hoje.</p>
   {% endif %}
 </section>
+</div>
 
 <section class="jur-secao" aria-labelledby="jur-recebidos">
   <header class="jur-secao-topo">
     <h2 id="jur-recebidos">Recebidos no período</h2>
-    {% if juros_recebimentos %}<span class="jur-contagem">{{ juros_recebimentos|length }}</span>{% endif %}
+    <span data-ao-vivo>{% if juros_recebimentos %}<span class="jur-contagem">{{ juros_recebimentos|length }}</span>{% endif %}</span>
     <div class="jur-periodo">{% include "relatorios/_seletor_periodo.html" %}</div>
   </header>
 
+  <div data-ao-vivo>
+  <span hidden data-periodo-inicio="{{ inicio_iso }}" data-periodo-fim="{{ fim_iso }}"></span>
   {% if form.non_field_errors %}
     <div class="msg error report-filter-erro" role="alert">{% for erro in form.non_field_errors %}{{ erro }}{% if not forloop.last %} {% endif %}{% endfor %}</div>
   {% endif %}
@@ -72,7 +77,7 @@
         {% for p in juros_recebimentos %}
           <li class="jur-item jur-item--rec">
             <div class="jur-quem">
-              <span class="jur-avatar" aria-hidden="true">{{ p.contrato.cliente.nome|slice:":2"|upper }}</span>
+              <span class="jur-avatar" aria-hidden="true">{{ p.contrato.cliente.iniciais }}</span>
               <div>
                 <span class="jur-nome">{{ p.contrato.cliente.nome }}</span>
                 <span class="jur-detalhe">{{ p.contrato.apelido }}{% if p.vencimento %}<span class="jur-tag">Parcela {{ p.vencimento.numero }}</span>{% endif %}</span>
@@ -87,10 +92,11 @@
       <p class="jur-vazio">Nenhum juros recebido nesse período.</p>
     {% endif %}
   {% endif %}
+  </div>
 </section>
 </div>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/relatorio_calendario.js' %}" defer></script>
+  <script src="{% static 'js/relatorio_calendario.js' %}?v=2" defer></script>
 {% endblock %}

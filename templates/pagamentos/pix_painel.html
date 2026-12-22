@@ -43,7 +43,7 @@
     <ul class="pix-lista">
       {% for c in comprovantes %}
         <li class="pix-item pix-item--atencao">
-          <span class="pix-avatar" aria-hidden="true">{{ c.cliente.nome|slice:":2"|upper }}</span>
+          <span class="pix-avatar" aria-hidden="true">{{ c.cliente.iniciais }}</span>
           <div class="pix-quem">
             <a class="pix-cliente" href="{% url 'clientes:detalhe' c.cliente.pk %}">{{ c.cliente.nome }}</a>
             <span class="pix-detalhe">
@@ -84,7 +84,7 @@
     <ul class="pix-lista">
       {% for c in duplicadas %}
         <li class="pix-item pix-item--atencao">
-          <span class="pix-avatar" aria-hidden="true">{{ c.vencimento.contrato.cliente.nome|slice:":2"|upper }}</span>
+          <span class="pix-avatar" aria-hidden="true">{{ c.vencimento.contrato.cliente.iniciais }}</span>
           <div class="pix-quem">
             <a class="pix-cliente" href="{% url 'clientes:detalhe' c.vencimento.contrato.cliente.pk %}">{{ c.vencimento.contrato.cliente.nome }}</a>
             <span class="pix-detalhe"><a href="{% url 'contratos:detalhe' c.vencimento.contrato.pk %}">{{ c.vencimento.contrato.apelido }}</a><span class="pix-tag">Parcela {{ c.vencimento.numero }}</span></span>
@@ -106,10 +106,10 @@
 {% endif %}
 
 <dl class="pix-kpis">
-  <div class="pix-kpi pix-kpi--ok"><dt>Pagos hoje</dt><dd class="num">{{ pagas }}</dd></div>
-  <div class="pix-kpi"><dt>Aguardando pagamento</dt><dd class="num">{{ aguardando }}</dd></div>
-  <div class="pix-kpi{% if nao_pagas %} pix-kpi--ruim{% endif %}"><dt>Não pagos</dt><dd class="num">{{ nao_pagas }}</dd></div>
-  <div class="pix-kpi{% if erros %} pix-kpi--ruim{% endif %}"><dt>Com erro</dt><dd class="num">{{ erros }}</dd></div>
+  <div class="pix-kpi pix-kpi--ok"><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="quitar" %}</span>Pagos hoje</dt><dd class="num">{{ pagas }}</dd></div>
+  <div class="pix-kpi"><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="relogio" %}</span>Aguardando pagamento</dt><dd class="num">{{ aguardando }}</dd></div>
+  <div class="pix-kpi{% if nao_pagas %} pix-kpi--ruim{% endif %}"><dt><span class="kpi-chip kpi-chip--aviso" aria-hidden="true">{% include "_icone.html" with nome="cancelar" %}</span>Não pagos</dt><dd class="num">{{ nao_pagas }}</dd></div>
+  <div class="pix-kpi{% if erros %} pix-kpi--ruim{% endif %}"><dt><span class="kpi-chip kpi-chip--{% if erros %}ruim{% else %}ok{% endif %}" aria-hidden="true">{% include "_icone.html" with nome="alerta" %}</span>Com erro</dt><dd class="num">{{ erros }}</dd></div>
 </dl>
 
 {% if cobrancas_cora %}
@@ -118,7 +118,7 @@
   {% for c in cobrancas_cora %}
     <li class="pix-item pix-item--{{ c.status }}">
       <div class="pix-quem pix-quem--com-avatar">
-        <span class="pix-avatar" aria-hidden="true">{{ c.contrato.cliente.nome|slice:":2"|upper }}</span>
+        <span class="pix-avatar" aria-hidden="true">{{ c.contrato.cliente.iniciais }}</span>
         <div>
           <a class="pix-cliente" href="{% url 'clientes:detalhe' c.contrato.cliente.pk %}">{{ c.contrato.cliente.nome }}</a>
           <span class="pix-detalhe"><a href="{% url 'contratos:detalhe' c.contrato.pk %}">{{ c.contrato.apelido }}</a><span class="pix-tag">{% if "," in c.rotulo_parcelas %}Parcelas{% else %}Parcela{% endif %} {{ c.rotulo_parcelas }}</span></span>

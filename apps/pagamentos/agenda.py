@@ -80,7 +80,13 @@ def resumo_cobranca(contrato, hoje=None):
     juros = sum((p.juros for p in parcelas), Decimal("0.00")) if parcelas else (
         situacao.juros if situacao else Decimal("0.00")
     )
+    # Sem parcela vencida nem vencendo hoje, "total" é só o valor da parcela em aberto:
+    # as telas usam este sinal para não chamar isso de "a cobrar hoje".
+    cobra_hoje = bool(parcelas) or bool(
+        situacao and (situacao.dias_atraso or contrato.data_referencia_atraso() == hoje)
+    )
     return {
+        "cobra_hoje": cobra_hoje,
         "principal": principal, "juros": juros, "total": principal + juros,
         "quantidade": len(parcelas) or (1 if principal else 0), "parcelas": parcelas,
     }

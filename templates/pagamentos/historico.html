@@ -5,7 +5,7 @@
 {% block extra_styles %}<link rel="stylesheet" href="{% static 'css/historico.css' %}?v=3">{% endblock %}
 
 {% block content %}
-<div class="hst">
+<div class="hst" data-ao-vivo>
 <header class="hst-topo">
   <div>
     <h1>{% include "_icone.html" with nome="historico" %}Histórico de pagamentos</h1>
@@ -14,14 +14,14 @@
   {% if filtrado %}
     <div class="hst-filtro">
       <span>Mostrando {% if filtro_nome %}<strong>{{ filtro_nome }}</strong>{% else %}um filtro{% endif %}</span>
-      <a href="{% url 'pagamentos:historico' %}" aria-label="Tirar o filtro e ver todos">Ver todos<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
+      <a data-ao-vivo-nav href="{% url 'pagamentos:historico' %}" aria-label="Tirar o filtro e ver todos">Ver todos<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
     </div>
   {% endif %}
 </header>
 
 <dl class="hst-kpis">
   {% for k in resumo %}
-    <div class="hst-kpi"><dt>{{ k.rotulo }}</dt><dd class="num{% if k.dinheiro %} hst-dinheiro{% endif %}">{% if k.dinheiro %}R$ {{ k.valor|floatformat:"2g" }}{% else %}{{ k.valor }}{% endif %}</dd>{% if k.sub %}<span class="hst-kpi-sub">{{ k.sub }}</span>{% endif %}</div>
+    <div class="hst-kpi"><dt>{% if k.dinheiro %}<span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span>{% else %}<span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="historico" %}</span>{% endif %}{{ k.rotulo }}</dt><dd class="num{% if k.dinheiro %} hst-dinheiro{% endif %}">{% if k.dinheiro %}R$ {{ k.valor|floatformat:"2g" }}{% else %}{{ k.valor }}{% endif %}</dd>{% if k.sub %}<span class="hst-kpi-sub">{{ k.sub }}</span>{% endif %}</div>
   {% endfor %}
 </dl>
 
@@ -36,7 +36,7 @@
       <ul class="hst-lista">
         {% for p in d.itens %}
           <li class="hst-item">
-            <span class="hst-avatar" aria-hidden="true">{{ p.contrato.cliente.nome|slice:":2"|upper }}</span>
+            <span class="hst-avatar" aria-hidden="true">{{ p.contrato.cliente.iniciais }}</span>
             <div class="hst-quem">
               <a class="hst-cliente" href="{% url 'clientes:detalhe' p.contrato.cliente.pk %}">{{ p.contrato.cliente.nome }}</a>
               <span class="hst-detalhe"><a href="{% url 'contratos:detalhe' p.contrato.pk %}">{{ p.contrato.apelido }}</a>{% if p.vencimento %}<span class="hst-tag">Parcela {{ p.vencimento.numero }}</span>{% endif %}</span>
@@ -55,9 +55,9 @@
 
   {% if is_paginated %}
     <nav class="hst-paginas" aria-label="Páginas">
-      {% if page_obj.has_previous %}<a class="btn secondary" href="?{% if consulta %}{{ consulta }}&{% endif %}page={{ page_obj.previous_page_number }}">{% include "_icone.html" with nome="voltar" %}Anterior</a>{% else %}<span></span>{% endif %}
+      {% if page_obj.has_previous %}<a class="btn secondary" data-ao-vivo-nav data-ao-vivo-topo href="?{% if consulta %}{{ consulta }}&{% endif %}page={{ page_obj.previous_page_number }}">{% include "_icone.html" with nome="voltar" %}Anterior</a>{% else %}<span></span>{% endif %}
       <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
-      {% if page_obj.has_next %}<a class="btn secondary" href="?{% if consulta %}{{ consulta }}&{% endif %}page={{ page_obj.next_page_number }}">Próxima{% include "_icone.html" with nome="proximo" %}</a>{% else %}<span></span>{% endif %}
+      {% if page_obj.has_next %}<a class="btn secondary" data-ao-vivo-nav data-ao-vivo-topo href="?{% if consulta %}{{ consulta }}&{% endif %}page={{ page_obj.next_page_number }}">Próxima{% include "_icone.html" with nome="proximo" %}</a>{% else %}<span></span>{% endif %}
     </nav>
   {% endif %}
 {% else %}
