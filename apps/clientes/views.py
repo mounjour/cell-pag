@@ -12,6 +12,7 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView,
 
 from apps.pagamentos.models import Cobranca, CobrancaCora, Pagamento
 
+from apps.ao_vivo import AoVivoMixin
 from apps.contratos.models import Contrato
 
 from . import importacao
@@ -20,9 +21,10 @@ from .models import Cliente
 from .situacao import EM_ATRASO, EM_DIA, QUITADO, SEM_CONTRATO, situacoes_dos_clientes
 
 
-class ClienteListView(LoginRequiredMixin, ListView):
+class ClienteListView(AoVivoMixin, LoginRequiredMixin, ListView):
     model = Cliente
     template_name = "clientes/lista.html"
+    template_ao_vivo = "clientes/_lista.html"
     context_object_name = "clientes"
     paginate_by = 20
 
@@ -253,10 +255,11 @@ def pesquisar(q: str, limite: int):
     return clientes, contratos
 
 
-class BuscaGlobalView(LoginRequiredMixin, TemplateView):
+class BuscaGlobalView(AoVivoMixin, LoginRequiredMixin, TemplateView):
     """Página de resultados da busca do menu."""
 
     template_name = "busca.html"
+    template_ao_vivo = "busca_conteudo.html"
     LIMITE = 20
 
     def get_context_data(self, **kwargs):
