@@ -26,14 +26,14 @@
           <div><strong>{{ s.cliente.nome }}</strong> <small>({{ s.motivo }})</small></div>
           <div class="proximas-item__acoes proximas-item__acoes--solto">
           {% for contrato, parcela in s.contratos %}
-            <a class="btn-mini btn-mini--pagar" href="{% url 'pagamentos:novo' contrato.pk %}?recebido={{ r.pk }}">{% include "_icone.html" with nome="quitar" %}{{ contrato.apelido }}, parcela {{ parcela.numero }}</a>
+            <a class="btn-mini btn-mini--pagar" href="{% url 'pagamentos:novo' contrato.pk %}?recebido={{ r.pk }}&next={{ request.get_full_path|urlencode:"" }}">{% include "_icone.html" with nome="quitar" %}{{ contrato.apelido }}, parcela {{ parcela.numero }}</a>
           {% empty %}<small>Sem parcela em aberto.</small>{% endfor %}
           </div>
         {% empty %}
           <small>Cliente não identificado. Procure em <a href="{% url 'clientes:lista' %}">Clientes</a> e registre pelo contrato.</small>
         {% endfor %}
       </div>
-      <strong class="proximas-item__valor num">R$ {{ r.valor }}</strong>
+      <strong class="proximas-item__valor num">R$ {{ r.valor|floatformat:"2g" }}</strong>
       <form method="post" action="{% url 'pagamentos:recebido_ignorar' r.pk %}" class="proximas-item__acoes" data-confirmar="Ignorar esta entrada? Ela some da lista.">
         {% csrf_token %}<button type="submit" class="btn-mini">{% include "_icone.html" with nome="cancelar" %}Ignorar</button>
       </form>
@@ -51,7 +51,7 @@
         <span class="proximas-item__detalhe">recebido em {{ r.recebido_em|date:"d/m H:i" }}</span>
       </div>
       <div class="proximas-item__selos"><span class="proximas-item__nota">{{ r.get_situacao_display }}{% if r.tratado_por %}, {{ r.tratado_por.nome_curto }}{% endif %}</span></div>
-      <strong class="proximas-item__valor num">R$ {{ r.valor }}</strong>
+      <strong class="proximas-item__valor num">R$ {{ r.valor|floatformat:"2g" }}</strong>
       <span></span>
     </div>
   {% endfor %}

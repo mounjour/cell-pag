@@ -2,10 +2,12 @@
 {% load static %}
 {% block title %}Registrar pagamento — {{ contrato }}{% endblock %}
 
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/baixa.css' %}?v=1">{% endblock %}
+
 {% block content %}
 <div class="form-centered">
-  {% url 'contratos:detalhe' contrato.pk as contrato_url %}{% include "_voltar.html" with url=contrato_url %}
+  {% url 'contratos:detalhe' contrato.pk as contrato_url %}{% include "_voltar.html" with url=origem|default:contrato_url %}
   {% include "pagamentos/_pagamento_form_conteudo.html" %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/previsao_form.js' %}" defer></script><script src="{% static 'js/baixa_parcelas.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/previsao_form.js' %}?v=3" defer></script><script src="{% static 'js/baixa_parcelas.js' %}?v=2" defer></script>{% endblock %}

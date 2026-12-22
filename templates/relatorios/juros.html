@@ -4,6 +4,7 @@
 {% block content %}
 <h1>{% include "_icone.html" with nome="juros" %}Juros</h1>
 
+<div data-ao-vivo>
 <h2>Em aberto hoje</h2>
 <p class="count">
   Total em juros de parcelas atrasadas hoje ({{ juros_em_aberto.hoje|date:"d/m/Y" }}):
@@ -32,9 +33,13 @@
   <p class="empty">Nenhum contrato com juros em aberto hoje.</p>
 {% endif %}
 
+</div>
+
 <h2>Recebidos no período</h2>
 {% include "relatorios/_seletor_periodo.html" %}
 
+<div data-ao-vivo>
+<span hidden data-periodo-inicio="{{ inicio_iso }}" data-periodo-fim="{{ fim_iso }}"></span>
 {% if form.non_field_errors %}
   <div class="msg error report-filter-erro" role="alert">{% for erro in form.non_field_errors %}{{ erro }}{% if not forloop.last %} {% endif %}{% endfor %}</div>
 {% endif %}
@@ -65,9 +70,10 @@
     <p class="empty">Nenhum juros recebido nesse período.</p>
   {% endif %}
 {% endif %}
+</div>
 {% endblock %}
 
 {% block scripts %}
   {% load static %}
-  <script src="{% static 'js/relatorio_calendario.js' %}" defer></script>
+  <script src="{% static 'js/relatorio_calendario.js' %}?v=2" defer></script>
 {% endblock %}

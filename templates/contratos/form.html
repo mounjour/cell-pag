@@ -2,7 +2,7 @@
 {% load static %}
 {% block wrap_class %}wrap--wide{% endblock %}
 {% block title %}{% if form.instance.pk %}Editar contrato{% else %}Novo contrato{% endif %}{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_form.css' %}?v=1">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_form.css' %}?v=4">{% endblock %}
 
 {% block content %}
 <div class="form-centered cf">
@@ -15,7 +15,8 @@
 <details class="balao">
   <summary>Como funcionam as parcelas e o dia de cobrança</summary>
   <div class="balao-conteudo" role="note">
-    <p>O valor de cada parcela é o total dividido pela quantidade. As datas de cobrança saem da primeira cobrança e da frequência.</p>
+    <p>O valor de cada parcela é o total dividido pela quantidade, arredondado para o múltiplo de R$ 0,10 mais próximo. As datas de cobrança saem da primeira cobrança e da frequência.</p>
+    <p>A entrada fica fora das parcelas: um aparelho com R$ 1.000 financiados e R$ 200 de entrada é um negócio de R$ 1.200.</p>
     <a class="balao-mais" href="{% url 'usuarios:ajuda' %}#parcelas">Ainda com dúvidas? Saiba mais</a>
   </div>
 </details>
@@ -28,14 +29,15 @@
   {% endif %}
 
   <div class="form-section">
-    <p class="form-section-title">Cliente e aparelho</p>
+    <p class="form-section-title">Cliente e aparelho<small>Quem comprou e o que levou</small></p>
     {% include "_field.html" with field=form.cliente %}
     {% include "_field.html" with field=form.apelido %}
     {% if form.usa_estoque and not form.fields.aparelho.queryset.exists %}
-      <p class="note"><strong>Nenhum aparelho disponível no estoque.</strong> Cadastre o aparelho primeiro, depois volte aqui e atualize a página.</p>
+      <p class="note cf-aviso"><span><strong>Nenhum aparelho disponível no estoque.</strong> Cadastre o aparelho e depois atualize esta página.</span>
+        <a class="btn secondary" href="{% url 'aparelhos:novo' %}" target="_blank" rel="noopener">{% include "_icone.html" with nome="adicionar" %}Cadastrar aparelho</a></p>
     {% endif %}
     {% include "_field.html" with field=form.aparelho %}
-    <p class="helptext"><a href="{% url 'aparelhos:novo' %}" target="_blank" rel="noopener">+ Cadastrar aparelho novo no estoque</a> (abre em outra aba)</p>
+    {% if not form.usa_estoque or form.fields.aparelho.queryset.exists %}<p class="helptext"><a href="{% url 'aparelhos:novo' %}" target="_blank" rel="noopener">+ Cadastrar aparelho novo no estoque</a> (abre em outra aba)</p>{% endif %}
     {% if not form.usa_estoque %}
       {% include "_field.html" with field=form.aparelho_modelo %}
       {% include "_field.html" with field=form.imei %}
@@ -43,7 +45,7 @@
   </div>
 
   <div class="form-section">
-    <p class="form-section-title">Valores e parcelas</p>
+    <p class="form-section-title">Valores e parcelas<small>Quanto custa e em quantas vezes</small></p>
     {% include "_field.html" with field=form.valor_total %}
     {% include "_field.html" with field=form.num_parcelas %}
     {% include "_field.html" with field=form.valor_parcela %}
@@ -57,7 +59,7 @@
   </div>
 
   <div class="form-section">
-    <p class="form-section-title">Frequência e dia de cobrança</p>
+    <p class="form-section-title">Frequência e dia de cobrança<small>Quando o cliente paga</small></p>
     {% include "_field.html" with field=form.data_inicio %}
     {% include "_field.html" with field=form.estrutura %}
     <div data-cobranca-grupo="quinzena" hidden>{% include "_field.html" with field=form.quinzena %}</div>
@@ -67,17 +69,16 @@
     {% include "_field.html" with field=form.primeira_cobranca %}
   </div>
 
-  {% if form.fields.parcelas_ja_pagas %}
+  {# No cadastro fica fechado, para o formulário ser curto; abre na edição e quando volta da conferência ou com erro. #}
   <div class="form-section">
-    <p class="form-section-title">{% if form.instance.pk %}Parcelas pagas fora do sistema{% else %}Contrato já em andamento?{% endif %}</p>
-    {% include "_field.html" with field=form.parcelas_ja_pagas %}
-  </div>
-  {% endif %}
-
-  <div class="form-section">
-    <p class="form-section-title">Outros</p>
-    {% include "_field.html" with field=form.status %}
-    {% include "_field.html" with field=form.observacoes %}
+    <details class="cf-mais"{% if form.instance.pk or form.is_bound %} open{% endif %}>
+      <summary><span class="form-section-title">{% if form.instance.pk %}Situação e observações{% else %}Mais opções<small>Contrato já em andamento, situação e observações</small>{% endif %}</span></summary>
+      <div class="cf-mais-campos">
+        {% if form.fields.parcelas_ja_pagas %}{% include "_field.html" with field=form.parcelas_ja_pagas %}{% endif %}
+        {% include "_field.html" with field=form.status %}
+        {% include "_field.html" with field=form.observacoes %}
+      </div>
+    </details>
   </div>
 
   {% if form.instance.pk %}
@@ -96,9 +97,17 @@
 {% if not form.instance.pk %}
 <aside class="contrato-resumo" aria-label="Resumo da cobrança ao vivo">
   <div data-previsao-card role="status" aria-live="polite">
-    <section class="card resumo-cobranca">
+    {# Enquanto faltam dados, mostra o que já foi preenchido (static/js/previsao_form.js). #}
+    <section class="card resumo-cobranca resumo-espera">
       <h2>Resumo da cobrança</h2>
-      <p class="resumo-vazio">Preencha o valor total, a quantidade de parcelas, a frequência e o dia de cobrança: o resumo aparece aqui e se atualiza enquanto você digita.</p>
+      <p class="resumo-vazio" data-resumo-texto>O plano aparece aqui assim que estes dados estiverem preenchidos.</p>
+      <dl class="lista-dados">
+        <div data-resumo-campo="valor_total"><dt>Valor total</dt><dd>—</dd></div>
+        <div data-resumo-campo="num_parcelas"><dt>Quantidade de parcelas</dt><dd>—</dd></div>
+        <div data-resumo-campo="data_inicio"><dt>Data da compra</dt><dd>—</dd></div>
+        <div data-resumo-campo="estrutura"><dt>Frequência</dt><dd>—</dd></div>
+        <div data-resumo-campo="primeira_cobranca"><dt>Primeira cobrança</dt><dd>—</dd></div>
+      </dl>
     </section>
   </div>
   <noscript><p class="note">Ative o JavaScript para ver o resumo ao vivo. Ele também aparece na conferência, antes de confirmar.</p></noscript>
@@ -108,7 +117,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-  <script src="{% static 'js/dia_cobranca_form.js' %}?v=5" defer></script>
-  <script src="{% static 'js/previsao_form.js' %}" defer></script>
+  <script src="{% static 'js/dia_cobranca_form.js' %}?v=6" defer></script>
+  <script src="{% static 'js/previsao_form.js' %}?v=3" defer></script>
   <script src="{% static 'js/aparelho_estoque.js' %}" defer></script>
 {% endblock %}

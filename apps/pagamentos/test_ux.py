@@ -104,3 +104,48 @@ def test_alerta_pix_no_inicio_e_menu_mobile(plano, auth_client):
 @pytest.mark.django_db
 def test_previa_exige_login(client):
     assert client.post(reverse("contratos:previsao"), {}).status_code == 302
+
+
+# ── Voltar para a fila depois da baixa ──
+
+def _dados_da_baixa(plano, **extra):
+    parcela = plano.vencimentos.order_by("numero").first()
+    return {"vencimento": parcela.pk, "quantidade": 1, "data_pagamento": timezone.localdate().isoformat(),
+            "valor_pago": "40,00", "juros_pago": "0,00", "forma": "dinheiro", **extra}
+
+
+def test_baixa_aberta_da_fila_volta_para_a_fila(plano, auth_client):
+    fila = reverse("pagamentos:cobrar_hoje") + "?estrutura=diaria&page=1"
+    novo = reverse("pagamentos:novo", args=[plano.pk])
+    assert f"{novo}?next=%2Fpagamentos%2Fcobrar-hoje%2F%3Festrutura%3Ddiaria%26page%3D1" in (
+        auth_client.get(fila).content.decode()
+    )
+    assert auth_client.get(novo, {"next": fila}).context["origem"] == fila
+    resp = auth_client.post(novo, _dados_da_baixa(plano, next=fila))
+    assert resp.status_code == 302 and resp["Location"] == fila
+    assert Pagamento.objects.filter(contrato=plano).exists()
+    assert "Pagamento de Exemplo UX (Aparelho) registrado" in auth_client.get(fila).content.decode()
+
+
+def test_baixa_nao_redireciona_para_outro_site(plano, auth_client):
+    novo = reverse("pagamentos:novo", args=[plano.pk])
+    assert auth_client.get(novo, {"next": "https://mal.example/"}).context["origem"] == ""
+    resp = auth_client.post(novo, _dados_da_baixa(plano, next="https://mal.example/"))
+    assert resp["Location"].startswith(reverse("contratos:detalhe", args=[plano.pk]))
+
+
+def test_campo_oculto_nao_mostra_rotulo(plano, auth_client):
+    html = auth_client.get(reverse("pagamentos:novo", args=[plano.pk])).content.decode()
+    assert 'name="recebido"' in html and "Recebido:" not in html
+
+
+# ── "A cobrar hoje" só quando há cobrança hoje ──
+
+def test_contrato_em_dia_nao_diz_a_cobrar_hoje(plano, auth_client):
+    urls = [reverse("contratos:detalhe", args=[plano.pk]), reverse("pagamentos:novo", args=[plano.pk])]
+    for url in urls:
+        assert "A cobrar hoje" in auth_client.get(url).content.decode()
+    plano.vencimentos.filter(data_vencimento__lte=timezone.localdate()).delete()
+    for url in urls + [reverse("clientes:detalhe", args=[plano.cliente_id])]:
+        html = auth_client.get(url).content.decode()
+        assert "A cobrar hoje" not in html and "nada a cobrar hoje" in html.lower()

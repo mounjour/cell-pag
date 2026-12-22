@@ -31,7 +31,7 @@
   {% for linha in linhas %}<tr>
     <td data-label="Linha">{{ linha.linha }}</td>
     <td data-label="Cliente / aparelho">{% if linha.erros %}—{% else %}{{ linha.cliente }}, {{ linha.modelo }}{% if linha.contratos_do_cliente > 1 %}<br><small>mesmo cliente de outras {{ linha.contratos_do_cliente|add:"-1" }} linha{{ linha.contratos_do_cliente|add:"-1"|pluralize }}</small>{% endif %}{% endif %}</td>
-    <td data-label="Plano">{% if linha.erros %}—{% else %}{{ linha.parcelas }} × R$ {{ linha.valor }}, {{ linha.estrutura }}{% endif %}</td>
+    <td data-label="Plano">{% if linha.erros %}—{% else %}{{ linha.parcelas }} × R$ {{ linha.valor|floatformat:"2g" }}, {{ linha.estrutura }}{% endif %}</td>
     <td data-label="Próxima cobrança">{% if linha.vencimento %}{{ linha.vencimento|date:"d/m/Y" }}{% else %}—{% endif %}</td>
     <td data-label="Revisão necessária">{% if linha.erros %}<span class="ci-erro">{{ linha.erros|join:", " }}</span>{% else %}{% for alerta in linha.alertas %}<span class="ci-alerta">{{ alerta }}</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endif %}</td>
   </tr>{% empty %}<tr><td colspan="5" class="ci-vazio">Nenhuma linha de contrato encontrada.</td></tr>{% endfor %}

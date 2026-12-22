@@ -6,6 +6,8 @@
 
 {% include "relatorios/_seletor_periodo.html" %}
 
+<div data-ao-vivo>
+<span hidden data-periodo-inicio="{{ inicio_iso }}" data-periodo-fim="{{ fim_iso }}"></span>
 {% if form.non_field_errors %}
   <div class="msg error report-filter-erro" role="alert">{% for erro in form.non_field_errors %}{{ erro }}{% if not forloop.last %} {% endif %}{% endfor %}</div>
 {% endif %}
@@ -22,22 +24,25 @@
     </div>
   </div>
 
+  <dl class="rel-destaques">
+    <div class="rel-destaque">
+      <dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span>Recebido no período</dt>
+      <dd class="num rel-valor rel-valor--ok">R$ {{ relatorio.total_recebido|floatformat:"2g" }}</dd>
+      <dd class="rel-sub">{% if relatorio.total_previsto %}<span class="rel-barra" aria-hidden="true"><i style="width:{% widthratio relatorio.recebido_do_periodo relatorio.total_previsto 100 %}%"></i></span>
+        Das parcelas do período, entrou <strong>R$ {{ relatorio.recebido_do_periodo|floatformat:"2g" }}</strong> de R$ {{ relatorio.total_previsto|floatformat:"2g" }}{% if relatorio.falta_do_periodo %}, falta receber <strong>R$ {{ relatorio.falta_do_periodo|floatformat:"2g" }}</strong>{% endif %}.{% else %}Nenhuma parcela prevista neste período.{% endif %}{% if relatorio.recebido_de_atrasadas %} De parcelas atrasadas: <strong>R$ {{ relatorio.recebido_de_atrasadas|floatformat:"2g" }}</strong>.{% endif %}{% if relatorio.recebido_adiantado %} Adiantado: <strong>R$ {{ relatorio.recebido_adiantado|floatformat:"2g" }}</strong>.{% endif %}{% if relatorio.recebido_sem_parcela %} Sem parcela: <strong>R$ {{ relatorio.recebido_sem_parcela|floatformat:"2g" }}</strong>.{% endif %}</dd>
+    </div>
+    <div class="rel-destaque">
+      <dt>{% if relatorio.quantidade_atrasados %}<span class="kpi-chip kpi-chip--ruim" aria-hidden="true">{% include "_icone.html" with nome="alerta" %}</span>{% else %}<span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="quitar" %}</span>{% endif %}Total em atraso</dt>
+      <dd class="num rel-valor{% if relatorio.quantidade_atrasados %} critical-text{% endif %}">R$ {{ relatorio.total_atrasado|floatformat:"2g" }}</dd>
+      <dd class="rel-sub">{% if relatorio.quantidade_atrasados %}{{ relatorio.quantidade_atrasados }} parcela{{ relatorio.quantidade_atrasados|pluralize }} atrasada{{ relatorio.quantidade_atrasados|pluralize }} até o fim do período. <a href="#em-atraso">Ver quais são</a>{% else %}Nenhuma parcela atrasada até o fim do período.{% endif %}</dd>
+    </div>
+  </dl>
   <dl class="meta report-metrics">
     <div><dt>Previsto no período</dt><dd class="num">R$ {{ relatorio.total_previsto|floatformat:"2g" }}</dd></div>
-    <div><dt>Recebido no período</dt><dd class="num">R$ {{ relatorio.total_recebido|floatformat:"2g" }}</dd></div>
     <div><dt>Juros recebidos (à parte)</dt><dd class="num">R$ {{ relatorio.total_juros|floatformat:"2g" }}</dd></div>
-    <div><dt>Total em atraso</dt><dd class="num critical-text">R$ {{ relatorio.total_atrasado|floatformat:"2g" }}</dd></div>
-    <div><dt>Parcelas atrasadas</dt><dd class="num">{{ relatorio.quantidade_atrasados }}</dd></div>
     <div><dt>Novos clientes</dt><dd class="num">{{ relatorio.novos_clientes }}</dd></div>
     <div><dt>Contratos quitados</dt><dd class="num">{{ relatorio.contratos_quitados }}</dd></div>
   </dl>
-  <p class="count">
-    Recebido: <strong>R$ {{ relatorio.recebido_do_periodo|floatformat:"2g" }}</strong> de parcelas do período
-   , <strong>R$ {{ relatorio.recebido_de_atrasadas|floatformat:"2g" }}</strong> de parcelas atrasadas
-   , <strong>R$ {{ relatorio.recebido_adiantado|floatformat:"2g" }}</strong> adiantado{% if relatorio.recebido_sem_parcela %}
-   , <strong>R$ {{ relatorio.recebido_sem_parcela|floatformat:"2g" }}</strong> sem parcela{% endif %}.
-    Falta receber do período: <strong>R$ {{ relatorio.falta_do_periodo|floatformat:"2g" }}</strong>.
-  </p>
 
   <h2>Recebimentos por forma</h2>
   {% if relatorio.por_forma %}
@@ -53,16 +58,17 @@
     </tbody></table></div>
   {% else %}<p class="empty">Nenhum recebimento no período.</p>{% endif %}
 
-  <h2>Parcelas em atraso até o fim do período</h2>
+  <h2 id="em-atraso">Parcelas em atraso até o fim do período</h2>
   {% if relatorio.atrasados %}
-    <div class="tbl-wrap cards"><table><thead><tr><th>Cliente</th><th>Contrato</th><th>Data de cobrança</th><th>Parcela</th><th class="num">Em aberto</th></tr></thead><tbody>
+    <div class="tbl-wrap cards"><table><thead><tr><th>Cliente</th><th>Contrato</th><th class="num">Data de cobrança</th><th class="num">Parcela</th><th class="num">Em aberto</th></tr></thead><tbody>
     {% for v in relatorio.atrasados %}<tr><td data-label="Cliente"><a href="{% url 'clientes:detalhe' v.contrato.cliente.pk %}">{{ v.contrato.cliente.nome }}</a></td><td data-label="Contrato"><a href="{% url 'contratos:detalhe' v.contrato.pk %}">{{ v.contrato.apelido }}</a></td><td data-label="Data de cobrança" class="num">{{ v.data_vencimento|date:"d/m/Y" }}</td><td data-label="Parcela" class="num">{{ v.numero }}</td><td data-label="Em aberto" class="num critical-text">R$ {{ v.valor_em_aberto|floatformat:"2g" }}</td></tr>{% endfor %}
     </tbody></table></div>
   {% else %}<p class="empty">Nenhuma parcela em atraso.</p>{% endif %}
 {% endif %}
+</div>
 {% endblock %}
 
 {% block scripts %}
   {% load static %}
-  <script src="{% static 'js/relatorio_calendario.js' %}" defer></script>
+  <script src="{% static 'js/relatorio_calendario.js' %}?v=2" defer></script>
 {% endblock %}

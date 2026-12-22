@@ -12,6 +12,14 @@
     return i < 0 ? 0 : i;
   }
   function formatar(n) { return n.toFixed(2).replace('.', ','); }
+  // Realça de leve só o campo que mudou, para a pessoa notar o valor novo.
+  function preencher(campo, texto) {
+    if (campo.value === texto) return;
+    campo.value = texto;
+    campo.classList.remove('valor-atualizado');
+    void campo.offsetWidth;
+    campo.classList.add('valor-atualizado');
+  }
   function limitar() {
     var restantes = parcelas.length - inicio();
     Array.prototype.forEach.call(qtd.options, function (o) { o.hidden = o.disabled = (parseInt(o.value, 10) > restantes); });
@@ -21,8 +29,8 @@
     limitar();
     var x = parseInt(qtd.value, 10) || 1, soma = 0, jur = 0;
     parcelas.slice(inicio(), inicio() + x).forEach(function (p) { soma += parseFloat(p.saldo); jur += parseFloat(p.juros); });
-    valor.value = formatar(soma);
-    juros.value = formatar(jur);
+    preencher(valor, formatar(soma));
+    preencher(juros, formatar(jur));
     [valor, juros].forEach(function (c) { c.dispatchEvent(new Event('input', { bubbles: true })); });
   }
   qtd.addEventListener('change', recalcular);

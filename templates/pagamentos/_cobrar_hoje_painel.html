@@ -1,10 +1,10 @@
 <div id="painel-cobrar-hoje">
 {% if linhas %}
   <dl class="cob-kpis meta meta--4col cobrar-resumo">
-    <div class="cob-kpi"><dt>Para cobrar</dt><dd class="num">{{ total_linhas }}</dd></div>
-    <div class="cob-kpi{% if n_atraso %} cob-kpi--ruim{% endif %}"><dt>Atrasados</dt><dd class="num">{{ n_atraso }}</dd></div>
-    <div class="cob-kpi{% if n_bloqueio %} cob-kpi--aviso{% endif %}"><dt>Alerta de bloqueio</dt><dd class="num">{{ n_bloqueio }}</dd></div>
-    <div class="cob-kpi cob-kpi--dinheiro"><dt>Total previsto (parcela + juros)</dt><dd class="num kpi-dinheiro">R$ {{ total_previsto|floatformat:"2g" }}</dd></div>
+    <div class="cob-kpi"><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="clientes" %}</span>Para cobrar</dt><dd class="num">{{ total_linhas }}</dd></div>
+    <div class="cob-kpi{% if n_atraso %} cob-kpi--ruim{% endif %}"><dt><span class="kpi-chip kpi-chip--{% if n_atraso %}ruim{% else %}ok{% endif %}" aria-hidden="true">{% include "_icone.html" with nome="alerta" %}</span>Atrasados</dt><dd class="num">{{ n_atraso }}</dd></div>
+    <div class="cob-kpi{% if n_bloqueio %} cob-kpi--aviso{% endif %}"><dt><span class="kpi-chip kpi-chip--aviso" aria-hidden="true">{% include "_icone.html" with nome="bloqueio" %}</span>Alerta de bloqueio</dt><dd class="num">{{ n_bloqueio }}</dd></div>
+    <div class="cob-kpi cob-kpi--dinheiro"><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span>Total previsto (parcela + juros)</dt><dd class="num kpi-dinheiro">R$ {{ total_previsto|floatformat:"2g" }}</dd></div>
   </dl>
   <details class="balao cob-ajuda cobrar-ajuda"><summary>Como funciona</summary><div class="balao-conteudo" role="note"><p>Aqui estão os clientes atrasados e os que têm cobrança hoje, do mais atrasado para o menos.</p><a class="balao-mais" href="{% url 'usuarios:ajuda' %}#cobrar-hoje">Ainda com dúvidas? Saiba mais</a></div></details>
 
@@ -15,7 +15,7 @@
     {% for l in linhas %}
       <li class="cob-item cob-item--{% if l.vence_hoje %}em_dia{% else %}{{ l.situacao.status }}{% endif %}">
         <div class="cob-quem">
-          <span class="cob-avatar" aria-hidden="true">{{ l.contrato.cliente.nome|slice:":2"|upper }}</span>
+          <span class="cob-avatar" aria-hidden="true">{{ l.contrato.cliente.iniciais }}</span>
           <div class="cob-quem-texto">
             <a class="cob-cliente" href="{% url 'clientes:detalhe' l.contrato.cliente.pk %}">{{ l.contrato.cliente.nome }}</a>
             <span class="cob-contrato"><a href="{% url 'contratos:detalhe' l.contrato.pk %}">{{ l.contrato.apelido }}</a> <span class="estrutura cob-tag">{{ l.contrato.get_estrutura_display }}</span></span>
@@ -59,7 +59,17 @@
 
         <div class="cob-acoes">
           <div class="cob-acoes-linha">
-            <a class="btn btn-registrar cob-registrar" href="{% url 'pagamentos:novo' l.contrato.pk %}" aria-label="Registrar pagamento de {{ l.contrato.cliente.nome }} — {{ l.contrato.apelido }}">{% include "_icone.html" with nome="dinheiro" %}Registrar pagamento</a>
+            <a class="btn btn-registrar cob-registrar" href="{% url 'pagamentos:novo' l.contrato.pk %}?next={{ request.get_full_path|urlencode:"" }}" aria-label="Registrar pagamento de {{ l.contrato.cliente.nome }} — {{ l.contrato.apelido }}">{% include "_icone.html" with nome="dinheiro" %}Registrar pagamento</a>
+          </div>
+          <div class="cob-acoes-linha cob-acoes-linha--sec">
+            {% if l.pix.status != 'cancelado' and l.cobranca.status != 'enviado' and l.cobranca.status != 'entregue' and l.cobranca.status != 'lido' %}
+            <form method="post" action="{% url 'pagamentos:cobranca_enviar' l.contrato.pk %}"
+                  data-confirmar-envio="Enviar agora a cobrança de {{ l.contrato.cliente.nome|escapejs }} no WhatsApp? A mensagem sai de verdade para o cliente.">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn secondary" aria-label="Enviar cobrança de {{ l.contrato.cliente.nome }} agora">{% include "_icone.html" with nome="whatsapp" %}Enviar cobrança</button>
+            </form>
+            {% endif %}
             <span class="contato-vias">
               <a class="icon-btn icon-btn--phone" href="tel:{{ l.contrato.cliente.telefone_whatsapp.as_e164 }}"
                  title="Ligar para {{ l.contrato.cliente.telefone_exibicao }}"
@@ -75,23 +85,8 @@
                   <path d="M16.004 0h-.008C7.174 0 .002 7.174.002 16c0 3.5 1.13 6.744 3.05 9.38L1.06 31.26l6.08-1.944A15.9 15.9 0 0 0 16.004 32C24.83 32 32 24.826 32 16S24.83 0 16.004 0zm9.32 22.598c-.386 1.09-1.92 1.994-3.142 2.258-.836.178-1.928.32-5.604-1.204-4.7-1.948-7.726-6.724-7.962-7.034-.226-.31-1.9-2.53-1.9-4.826 0-2.296 1.166-3.424 1.636-3.904.386-.394.844-.574 1.324-.574.156 0 .296.008.424.014.386.016.58.038.834.646.316.764 1.09 2.66 1.182 2.854.094.194.156.42.028.73-.12.31-.226.45-.42.694-.194.244-.408.542-.582.73-.194.21-.396.436-.17.826.226.39.998 1.646 2.144 2.664 1.474 1.314 2.72 1.72 3.16 1.914.44.194.694.162.95-.098.32-.32 1.006-1.146 1.33-1.542.32-.396.6-.34 1.006-.194.408.146 2.594 1.224 3.04 1.446.446.222.742.33.85.516.108.192.108 1.09-.278 2.18z"/>
                 </svg>
               </a>
+              <a class="icon-btn cob-abrir" href="{% url 'clientes:detalhe' l.contrato.cliente.pk %}" title="Abrir cliente" aria-label="Abrir {{ l.contrato.cliente.nome }}">{% include "_icone.html" with nome="pessoa" %}</a>
             </span>
-          </div>
-          <div class="cob-acoes-linha cob-acoes-linha--sec">
-            {% if l.pix.status != 'cancelado' and l.cobranca.status != 'enviado' and l.cobranca.status != 'entregue' and l.cobranca.status != 'lido' %}
-            <form method="post" action="{% url 'pagamentos:cobranca_enviar' l.contrato.pk %}"
-                  data-confirmar-envio="Enviar agora a cobrança de {{ l.contrato.cliente.nome|escapejs }} no WhatsApp? A mensagem sai de verdade para o cliente.">
-              {% csrf_token %}
-              <input type="hidden" name="next" value="{{ request.get_full_path }}">
-              <button type="submit" class="btn secondary" aria-label="Enviar cobrança de {{ l.contrato.cliente.nome }} agora">{% include "_icone.html" with nome="whatsapp" %}Enviar cobrança</button>
-            </form>
-            {% endif %}
-            <a class="btn secondary cob-abrir" href="{% url 'clientes:detalhe' l.contrato.cliente.pk %}" aria-label="Abrir {{ l.contrato.cliente.nome }}">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-              </svg>
-              Abrir cliente
-            </a>
           </div>
         </div>
       </li>

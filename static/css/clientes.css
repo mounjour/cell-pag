@@ -100,3 +100,10 @@
 .cli-busca { max-width: none; }
 .cli-abas { margin-left: auto; }
 @media (max-width: 700px) { .cli-abas { margin-left: 0; } }
+
+/* No celular: os dois botões lado a lado e o link de arquivados embaixo */
+@media (max-width: 640px) {
+  .cli-acoes { width: 100%; }
+  .cli-acoes .btn { flex: 1 1 0; justify-content: center; white-space: nowrap; }
+  .cli-acoes .cli-link { order: 3; flex-basis: 100%; }
+}

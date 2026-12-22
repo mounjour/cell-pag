@@ -121,10 +121,8 @@ class ContratoForm(forms.ModelForm):
         max_value=10000,
         widget=forms.NumberInput(attrs={"inputmode": "numeric", "min": "0", "step": "1"}),
         help_text=(
-            "Se o contrato já estava em andamento antes de entrar no sistema, "
-            "informe quantas das primeiras parcelas já foram pagas. Elas são "
-            "registradas como pagas na própria data de vencimento e saem da "
-            "cobrança automática. Deixe em branco ou 0 se é um contrato novo."
+            "Contrato que já estava em andamento: quantas das primeiras parcelas já foram pagas. "
+            "Elas entram como pagas e saem da cobrança automática."
         ),
     )
 
@@ -137,9 +135,7 @@ class ContratoForm(forms.ModelForm):
         required=False,
         widget=forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "0,00", "class": "money"}),
         help_text=(
-            "Valor recebido à vista no fechamento, somado ao valor total "
-            "financiado (não é uma parcela). Ex.: aparelho de R$ 1.000 "
-            "financiado + R$ 200 de entrada = negócio de R$ 1.200."
+            "Recebida à vista, fora das parcelas."
         ),
     )
     entrada_forma = forms.ChoiceField(
@@ -158,9 +154,9 @@ class ContratoForm(forms.ModelForm):
         self.fields["primeira_cobranca"].label = "Primeira cobrança"
         self.fields["primeira_cobranca"].required = False
         self.fields["primeira_cobranca"].help_text = (
-            "Dia em que vence a parcela 1. O sistema sugere a data a partir do dia de cobrança; "
-            "altere se a primeira cobrança foi combinada em outra data."
+            "Vencimento da parcela 1. O sistema sugere; mude se foi combinada outra data."
         )
+        self.fields["apelido"].help_text = "Diferencia os contratos do mesmo cliente."
         self.fields["dia_semana"].help_text = "Dia da semana em que a parcela vence."
         self.fields["dia_mes"].help_text = "Em meses mais curtos, a cobrança cai no último dia do mês."
         self._valores_iniciais_do_dia_de_cobranca()
@@ -181,8 +177,7 @@ class ContratoForm(forms.ModelForm):
             self.fields["aparelho"].required = True
             self.fields["aparelho"].empty_label = "Escolha o aparelho…"
             self.fields["aparelho"].help_text = (
-                "Só aparelhos disponíveis no estoque. Modelo e IMEI vêm do cadastro do aparelho; "
-                "ao confirmar, ele passa a aparecer como alocado."
+                "Só os disponíveis. Modelo e IMEI vêm do cadastro do aparelho."
             )
         else:
             self.fields["imei"].required = True
@@ -229,8 +224,7 @@ class ContratoForm(forms.ModelForm):
                     self.initial["entrada"] = _formata_moeda(atual.valor_pago)
                     self.initial["entrada_forma"] = atual.forma
         self.fields["num_parcelas"].help_text = (
-            "O valor de cada parcela é calculado sozinho: valor total ÷ quantidade de parcelas, "
-            "arredondado para o múltiplo de R$ 0,10 mais próximo. Confira na prévia."
+            "O valor de cada parcela é calculado sozinho."
         )
         # Ao editar, mostra os valores de dinheiro já formatados com vírgula.
         if self.instance and self.instance.pk:

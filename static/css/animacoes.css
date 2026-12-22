@@ -1,0 +1,56 @@
+/* Resposta visual das ações: clicar, enviar, filtrar, receber um aviso.
+   Regra da casa: curto (até 0,25 s) e discreto, sem atrasar quem está trabalhando.
+   Carregado por último. Quem pediu menos movimento no aparelho não vê nada disto. */
+
+/* Botão enviando: a rodinha gira e o botão mantém a largura. */
+.enviando { cursor: progress; }
+.btn.enviando:disabled { opacity: .8; }
+.enviando .giro {
+  display: inline-block; flex: none; width: .95em; height: .95em; margin-right: .5em; vertical-align: -.12em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+}
+.btn.enviando .giro, .btn-mini.enviando .giro { margin-right: 0; }
+
+/* Aviso de sucesso com o "feito" desenhado ao lado do texto. */
+.toast-area .msg:has(> .toast-feito) { padding-left: 2.85rem; }
+.toast-feito { position: absolute; left: 1rem; top: 1.05rem; width: 1.25rem; height: 1.25rem; color: var(--ok-ink); }
+.toast-feito path { stroke-dasharray: 24; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes acao-aparece { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes acao-surge { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+  @keyframes acao-fundo { from { opacity: 0; } }
+  @keyframes acao-gira { to { transform: rotate(360deg); } }
+  @keyframes acao-desenha { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+  @keyframes acao-realca { from { background-color: var(--accent-wash); } }
+
+  /* Clique: o botão afunda de leve. */
+  .icon-btn, .btn-mini, .btn-copiar-pix, .filtro-pill {
+    transition: transform .14s ease, background-color .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease;
+  }
+  .icon-btn:active, .btn-mini:active, .btn-copiar-pix:active, .filtro-pill:active { transform: scale(.96); }
+  .tabbar a .icone { transition: transform .14s ease; }
+  .tabbar a:active .icone { transform: scale(.88); }
+
+  .enviando .giro { animation: acao-gira .7s linear infinite; }
+  .toast-feito path { animation: acao-desenha .25s ease-out .1s backwards; }
+
+  /* Janela de confirmação. */
+  .dialog-confirmacao[open] { animation: acao-surge .18s cubic-bezier(.2, .8, .2, 1); }
+  .dialog-confirmacao[open]::backdrop { animation: acao-fundo .18s ease-out; }
+
+  /* Busca e filtros ao vivo: só a lista responde. O topo e as abas ficam parados, senão a
+     tela inteira subiria de novo a cada letra digitada. */
+  [data-ao-vivo] :is(.cli-lista, .tbl-wrap, .cli-vazio, .empty, .msg-lista, .msg-vazio, .cl-lista, .cl-vazio, .prox-kpis, .semana, .cob-lista, .hst-dia, .hst-vazio, .proximas-lista, .report-metrics, .fin-resumo, .fin-grade, .fin-bloco) { transition: opacity .15s ease; }
+  [data-ao-vivo][aria-busy="true"] :is(.cli-lista, .tbl-wrap, .cli-vazio, .empty, .msg-lista, .msg-vazio, .cl-lista, .cl-vazio, .prox-kpis, .semana, .cob-lista, .hst-dia, .hst-vazio, .proximas-lista, .report-metrics, .fin-resumo, .fin-grade, .fin-bloco) { opacity: .55; transition-delay: .12s; }
+  [data-ao-vivo].ja-trocou :is(.cli-topo, .cli-controles, .msg-topo, .msg-abas, .msg-barra i, .cl-topo, .cl-filtros,
+    .prox-topo, .prox-controles, .prox-kpi, .faixa, .cob-topo, .cob-auto, .cob-kpi, .cob-filtros, .cob-ajuda, .cob-promessas,
+    .cob-item, .hst-topo, .hst-kpi) { animation: none; }
+  [data-ao-vivo].ja-trocou :is(.cli-lista, .tbl-wrap, .cli-vazio, .empty, .msg-lista, .msg-vazio, .cl-lista, .cl-vazio, .prox-kpis, .semana, .cob-lista, .hst-dia, .hst-vazio, .proximas-lista, .report-metrics, .fin-resumo, .fin-grade, .fin-bloco) { animation: acao-aparece .18s ease-out; }
+
+  [data-ao-vivo].ja-trocou :is(.fin-grade, .fin-bloco, .semana, .proximas-lista) :is(.tbl-wrap, .empty, .fin-grade, .proximas-lista) { animation: none; }
+
+  /* Valor preenchido pelo sistema (parcela, juros) e prévia que mudou. */
+  input.valor-atualizado { animation: acao-realca .8s ease-out; }
+  .previa-atualizada { animation: acao-aparece .18s ease-out; }
+}

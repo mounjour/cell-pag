@@ -75,6 +75,14 @@ class Cliente(models.Model):
         super().clean_fields(exclude=exclude)
 
     @property
+    def iniciais(self) -> str:
+        """Primeira letra do primeiro e do último nome (``Ana Beatriz Nogueira`` → ``AN``)."""
+        nomes = self.nome.split()
+        if len(nomes) < 2:
+            return self.nome.strip()[:2].upper()
+        return (nomes[0][0] + nomes[-1][0]).upper()
+
+    @property
     def cpf_formatado(self) -> str:
         c = self.cpf
         return f"{c[:3]}.{c[3:6]}.{c[6:9]}-{c[9:]}" if len(c) == 11 else c

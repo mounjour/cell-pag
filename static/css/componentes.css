@@ -1,0 +1,92 @@
+/* Peças visuais usadas em várias telas. Entra por último no base.html, depois do estilo de cada tela. */
+
+/* Ícone em quadrinho colorido, ao lado do nome do indicador */
+.kpi-chip { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--accent-wash); color: var(--accent-ink); }
+.kpi-chip .icone { width: 18px; height: 18px; }
+.kpi-chip--ok { background: var(--ok-wash); color: var(--ok-ink); }
+.kpi-chip--ruim { background: var(--critical-wash); color: var(--critical-ink); }
+.kpi-chip--aviso { background: var(--amber-wash); color: var(--amber-ink); }
+:is(.cob-kpi, .ct-kpi, .prox-kpi, .hst-kpi, .pix-kpi) dt { display: flex; align-items: center; gap: 10px; min-height: 32px; line-height: 1.25; font-weight: 600; }
+:is(.cob-kpi, .prox-kpi, .hst-kpi, .pix-kpi) dd { margin-top: 8px; }
+
+/* Lista vazia: só uma linha discreta, sem ocupar a tela */
+.empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; border-radius: 16px; background: var(--surface); }
+.empty::before {
+  content: ""; flex: none; width: 20px; height: 20px; background: currentColor; opacity: .7;
+  -webkit-mask: var(--ic-vazio) center / contain no-repeat; mask: var(--ic-vazio) center / contain no-repeat;
+  --ic-vazio: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M22 12h-6l-2 3h-4l-2-3H2'/><path d='M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z'/></svg>");
+}
+.cd .empty, .ct .empty { padding: 16px 20px; }
+
+/* Botões só de ícone com o mesmo tamanho e contorno dos demais */
+.icon-btn .icone { width: 19px; height: 19px; }
+
+/* Ícone do título em quadrinho, na cor da própria área */
+h1 > .icone { box-sizing: border-box; width: 1.4em; height: 1.4em; padding: .27em; border-radius: .38em; background: color-mix(in srgb, currentColor 12%, transparent); }
+
+/* ── Espaços: a mesma medida em todas as telas ── */
+:is(.cli-topo, .cl-topo, .pix-topo, .msg-topo, .blq-topo, .prox-topo, .hst-topo, .cob-topo, .cf-topo, .ct-topo, .cd-topo) { margin-bottom: 20px; }
+:is(.cli-controles, .cl-filtros, .msg-controles, .blq-controles, .prox-controles, .cob-filtros, .cob-auto, .cob-kpis, .prox-kpis, .hst-kpis, .pix-kpis) { margin-bottom: 16px; }
+.app-shell .voltar { margin-bottom: 8px; }
+.wrap > h1 { margin-bottom: 16px; }
+.toolbar { margin-bottom: 16px; }
+.wrap > .note, .wrap > [data-ao-vivo] > .note { margin: 0 0 16px; }
+.wrap > .note > :first-child, .wrap > [data-ao-vivo] > .note > :first-child { margin-top: 0; }
+.wrap > .note > :last-child, .wrap > [data-ao-vivo] > .note > :last-child { margin-bottom: 0; }
+/* Campo que não se aplica não deixa um buraco na grade */
+.form-row:not(:has(*)) { display: none; }
+/* A primeira coluna começa sempre na margem esquerda, mesmo quando é data */
+:is(th, td).num:first-child { text-align: left; }
+
+/* Atalhos em linha (Conexões) */
+.atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 0 0 16px; }
+/* Busca e filtros lado a lado (Aparelhos) */
+.linha-controles { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; margin: 0 0 14px; }
+.linha-controles > * { margin: 0; }
+.linha-controles > form { flex: 1 1 320px; }
+.linha-controles input[type=search] { flex: 1; max-width: none; }
+
+/* Relatórios: os dois números que decidem em destaque; os outros, menores, embaixo */
+.rel-destaques { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; margin: 0 0 14px; }
+.rel-destaque { min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--raise); }
+.rel-destaque dt { display: flex; align-items: center; gap: 10px; min-height: 32px; color: var(--ink-soft); font-size: 14px; font-weight: 600; }
+.rel-destaque dd { margin: 0; }
+.rel-valor { margin-top: 8px !important; font-size: clamp(26px, 3vw, 34px); font-weight: 700; letter-spacing: -.03em; line-height: 1.15; overflow-wrap: anywhere; }
+.rel-valor--ok { color: var(--ok-ink); }
+.rel-sub { margin-top: 8px !important; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
+.rel-sub strong { color: var(--ink); }
+.rel-barra { display: block; height: 8px; margin: 4px 0 8px; overflow: hidden; border-radius: 99px; background: var(--line); }
+.rel-barra i { display: block; height: 100%; max-width: 100%; border-radius: 99px; background: var(--ok); }
+.meta.report-metrics { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 8px; }
+.report-metrics > div { padding: 12px 16px; }
+.report-metrics dd { font-size: 1.1rem; font-weight: 650; letter-spacing: -.01em; }
+#em-atraso { scroll-margin-top: 84px; }
+@media (max-width: 700px) { .rel-destaques { grid-template-columns: minmax(0, 1fr); gap: 10px; } .meta.report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+/* O seletor de período já é um botão: sem outro cartão em volta */
+.report-filter { padding: 0; border: 0; background: none; box-shadow: none; margin-bottom: 18px; }
+
+/* Escolher arquivo com cara de botão do sistema */
+input[type=file]::file-selector-button { margin-right: 12px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+input[type=file]::file-selector-button:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+/* Cartões de número reagem de leve ao mouse */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.cob-kpi, .ct-kpi, .prox-kpi, .hst-kpi, .pix-kpi) { transition: transform .18s ease, box-shadow .18s ease; }
+  :is(.cob-kpi, .ct-kpi, .prox-kpi, .hst-kpi, .pix-kpi):hover { transform: translateY(-2px); box-shadow: var(--raise-hover); }
+  .kpi-chip { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+  :is(.ic-kpi, .cob-kpi, .ct-kpi, .prox-kpi, .hst-kpi, .pix-kpi):hover .kpi-chip { transform: scale(1.08); }
+}
+
+/* Celular: filtros de Aparelhos em uma linha */
+@media (max-width: 639px) {
+  .linha-controles > .filtro-pills { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .linha-controles .filtro-pill { flex: none; }
+}
+/* Tarefas automáticas: as colunas ficam na mesma posição em todas as linhas */
+@media (min-width: 900px) { .proximas-item--rotina { grid-template-columns: minmax(0, 1fr) 170px 190px 210px; } .proximas-item--rotina .proximas-item__nota { text-align: left; } }
+
+/* Celular: as quatro abas cabem na tela, com o número embaixo do nome. Antes a última ficava escondida. */
+@media (max-width: 560px) {
+  :is(.msg-abas, .cli-abas) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); box-sizing: border-box; width: 100%; overflow: visible; }
+  :is(.msg-aba, .cli-aba) { flex-direction: column; justify-content: center; gap: 4px; padding: 7px 2px; font-size: 12.5px; line-height: 1.15; text-align: center; }
+}

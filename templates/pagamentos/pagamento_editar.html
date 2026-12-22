@@ -8,7 +8,7 @@
 
 <dl class="meta meta--4col">
   <div><dt>Parcela</dt><dd class="num">{% if pagamento.vencimento %}nº {{ pagamento.vencimento.numero }}{% else %}Entrada{% endif %}</dd></div>
-  <div><dt>Valor da parcela recebido</dt><dd class="num">R$ {{ pagamento.valor_pago }}</dd></div>
+  <div><dt>Valor da parcela recebido</dt><dd class="num">R$ {{ pagamento.valor_pago|floatformat:"2g" }}</dd></div>
   <div><dt>Lançado por</dt><dd>{{ pagamento.usuario_baixa|default:"—" }}</dd></div>
   <div><dt>Lançado em</dt><dd class="num">{{ pagamento.criado_em|date:"d/m/Y H:i" }}</dd></div>
 </dl>

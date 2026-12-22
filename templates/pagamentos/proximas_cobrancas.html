@@ -5,7 +5,7 @@
 {% block extra_styles %}<link rel="stylesheet" href="{% static 'css/proximas.css' %}?v=2">{% endblock %}
 
 {% block content %}
-<div class="prox">
+<div class="prox" data-ao-vivo>
 <header class="prox-topo">
   <div>
     <h1>{% include "_icone.html" with nome="proximas" %}Próximas cobranças</h1>
@@ -21,7 +21,7 @@
 <div class="prox-controles">
   <div class="filtro-pills">
     {% for n in janelas %}
-      <a class="filtro-pill{% if n == dias %} ativo{% endif %}" href="?dias={{ n }}">Próximos {{ n }} dias</a>
+      <a data-ao-vivo-nav class="filtro-pill{% if n == dias %} ativo{% endif %}" href="?dias={{ n }}">Próximos {{ n }} dias</a>
     {% endfor %}
   </div>
   {% if sem_parcelas %}
@@ -39,9 +39,9 @@
 
 {% if grupos %}
   <dl class="prox-kpis">
-    <div class="prox-kpi"><dt>Cobranças previstas</dt><dd class="num">{{ quantidade }}</dd></div>
-    <div class="prox-kpi"><dt>Valor total</dt><dd class="num prox-dinheiro">R$ {{ total|floatformat:"2g" }}</dd></div>
-    <div class="prox-kpi"><dt>Dias com cobrança</dt><dd class="num">{{ grupos|length }}</dd></div>
+    <div class="prox-kpi"><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="proximas" %}</span>Cobranças previstas</dt><dd class="num">{{ quantidade }}</dd></div>
+    <div class="prox-kpi"><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span>Valor total</dt><dd class="num prox-dinheiro">R$ {{ total|floatformat:"2g" }}</dd></div>
+    <div class="prox-kpi"><dt><span class="kpi-chip kpi-chip--aviso" aria-hidden="true">{% include "_icone.html" with nome="relogio" %}</span>Dias com cobrança</dt><dd class="num">{{ grupos|length }}</dd></div>
   </dl>
 
   <div class="semana" id="semana">
@@ -66,7 +66,7 @@
           {% for item in g.itens %}
             {% with v=item.parcela %}
             <li class="prox-item proximas-item">
-              <span class="prox-avatar" aria-hidden="true">{{ v.contrato.cliente.nome|slice:":2"|upper }}</span>
+              <span class="prox-avatar" aria-hidden="true">{{ v.contrato.cliente.iniciais }}</span>
               <div class="prox-quem">
                 <a class="prox-cliente" href="{% url 'clientes:detalhe' v.contrato.cliente.pk %}">{{ v.contrato.cliente.nome }}</a>
                 <span class="prox-detalhe"><a href="{% url 'contratos:detalhe' v.contrato.pk %}">{{ v.contrato.apelido }}</a><span class="prox-tag">Parcela {{ v.numero }}</span><span class="prox-tag">{{ v.contrato.get_estrutura_display }}</span></span>
@@ -92,4 +92,4 @@
 {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/semana_cobrancas.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/semana_cobrancas.js' %}?v=2" defer></script>{% endblock %}

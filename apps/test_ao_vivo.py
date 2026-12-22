@@ -71,3 +71,33 @@ def test_ao_vivo_sem_login_nao_devolve_dados(client):
     resp = client.get(reverse("clientes:lista"), **{"HTTP_X_AO_VIVO": "1"})
 
     assert resp.status_code == 302  # manda para o login, sem trecho de dados
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("rota, consulta, filtros", [
+    ("pagamentos:mensagens", "?grupo=erro", 4),
+    ("pagamentos:proximas_cobrancas", "", 2),
+    ("pagamentos:cobrar_hoje", "", 3),
+    ("contratos:lista", "", 6),
+])
+def test_filtros_ficam_dentro_da_area_ao_vivo(auth_client, rota, consulta, filtros):
+    """O filtro só troca a lista se o link estiver marcado e dentro da área; senão a página recarrega."""
+    corpo = auth_client.get(reverse(rota) + consulta).content.decode()
+    miolo = corpo.split("<main", 1)[1].split("</main>", 1)[0]
+    area = miolo.split("data-ao-vivo>", 1)[1]
+    assert area.count("data-ao-vivo-nav") >= filtros
+    # nenhum filtro (?algo=...) escapou sem a marca
+    links = [a.split(">", 1)[0] for a in area.split("<a ")[1:]]
+    assert all("data-ao-vivo-nav" in a for a in links if 'href="?' in a)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("rota, areas", [("relatorios:painel", 1), ("relatorios:juros", 2), ("relatorios:financeiro", 1)])
+def test_calendario_dos_relatorios_troca_so_o_resultado(auth_client, django_user_model, rota, areas):
+    django_user_model.objects.update(is_superuser=True)
+    resp = auth_client.get(reverse(rota) + "?periodo=personalizado&inicio=2026-01-01&fim=2026-01-31")
+    assert resp.status_code == 200
+    corpo = resp.content.decode()
+    assert "data-ao-vivo-form" in corpo
+    assert corpo.count("<div data-ao-vivo>") == areas
+    assert 'data-periodo-inicio="2026-01-01" data-periodo-fim="2026-01-31"' in corpo

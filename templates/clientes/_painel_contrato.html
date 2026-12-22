@@ -30,10 +30,10 @@
         <dd class="num">{% if p.parcela %}nº {{ p.parcela.numero }}, cobrança {{ p.parcela.data_vencimento|date:"d/m/Y" }}{% else %}—{% endif %}</dd>
       </div>
       <div>
-        <dt>A cobrar</dt>
+        <dt>{% if p.resumo.cobra_hoje %}A cobrar{% else %}Valor da parcela{% endif %}</dt>
         <dd class="num">
-          {% if p.a_cobrar %}R$ {{ p.a_cobrar }}
-            {% include "pagamentos/_composicao.html" with resumo=p.resumo %}
+          {% if p.a_cobrar %}R$ {{ p.a_cobrar|floatformat:"2g" }}
+            {% if p.resumo.cobra_hoje %}{% include "pagamentos/_composicao.html" with resumo=p.resumo %}{% else %}<span class="helptext">nada a cobrar hoje</span>{% endif %}
           {% else %}—{% endif %}
         </dd>
       </div>
@@ -41,7 +41,7 @@
 
     <div class="painel-contrato__acoes">
       <a class="btn" href="{% url 'pagamentos:novo' ct.pk %}">{% include "_icone.html" with nome="dinheiro" %}Registrar pagamento</a>
-      <a class="btn secondary" href="{% url 'contratos:detalhe' ct.pk %}">Ver contrato</a>
+      <a class="btn secondary" href="{% url 'contratos:detalhe' ct.pk %}">{% include "_icone.html" with nome="contratos" %}Ver contrato</a>
     </div>
 
     {% if p.automatica %}

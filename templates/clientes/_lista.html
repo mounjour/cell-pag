@@ -20,7 +20,7 @@
     {% if arquivados %}<input type="hidden" name="arquivados" value="1">{% endif %}
     {% if filtro_atual %}<input type="hidden" name="situacao" value="{{ filtro_atual }}">{% endif %}
     {% include "_icone.html" with nome="busca" %}
-    <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome ou CPF" aria-label="Buscar cliente por nome ou CPF" data-ao-vivo-campo autocomplete="off">
+    <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome, CPF ou telefone" aria-label="Buscar cliente por nome, CPF ou telefone" data-ao-vivo-campo autocomplete="off">
   </form>
   <nav class="cli-abas" aria-label="Filtrar por situação" data-segmentos="clientes">
     <a data-ao-vivo-nav class="cli-aba{% if not filtro_atual %} ativo{% endif %}" href="?{% if arquivados %}arquivados=1&{% endif %}{% if busca %}q={{ busca|urlencode }}{% endif %}">Todos <span class="cli-n">{{ contagens.todos }}</span></a>
@@ -38,7 +38,7 @@
       {% with s=c.situacao %}
       <li class="cli-item" data-href="{% url 'clientes:detalhe' c.pk %}">
         <div class="cli-quem">
-          <span class="cli-avatar" aria-hidden="true">{{ c.nome|slice:":2"|upper }}</span>
+          <span class="cli-avatar" aria-hidden="true">{{ c.iniciais }}</span>
           <div>
             <a class="cli-nome" href="{% url 'clientes:detalhe' c.pk %}">{{ c.nome }}</a>
             <span class="cli-detalhe"><span class="num">{{ c.cpf_formatado }}</span><span class="cli-tag{% if not c.num_contratos %} cli-tag--zero{% endif %}">{{ c.num_contratos }} contrato{{ c.num_contratos|pluralize }}</span></span>

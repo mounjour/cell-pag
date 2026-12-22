@@ -4,6 +4,7 @@
 
 {% block content %}
 {% url 'pagamentos:pix_painel' as pix_url %}{% include "_voltar.html" with url=pix_url %}
+<div data-ao-vivo>
 <div class="toolbar">
   <h1>{% include "_icone.html" with nome="quitar" %}Conferir pagamentos com a Cora</h1>
   <span class="spacer"></span>
@@ -22,7 +23,7 @@
 </div>
 
 <div class="filtro-pills">
-  {% for n in janelas %}<a class="filtro-pill{% if n == dias %} ativo{% endif %}" href="?dias={{ n }}">Últimos {{ n }} dias</a>{% endfor %}
+  {% for n in janelas %}<a data-ao-vivo-nav class="filtro-pill{% if n == dias %} ativo{% endif %}" href="?dias={{ n }}">Últimos {{ n }} dias</a>{% endfor %}
 </div>
 
 {% if erro %}<p class="msg warning">{{ erro }}</p>{% endif %}
@@ -49,7 +50,7 @@
       <div class="proximas-item__quem"><span class="proximas-item__cliente">{{ r.nome|default:"Quem pagou não informado" }}</span>
         <span class="proximas-item__detalhe">recebido em {{ r.recebido_em|date:"d/m H:i" }}</span></div>
       <div class="proximas-item__selos"><span class="pill aberto">para conferir</span></div>
-      <strong class="proximas-item__valor num">R$ {{ r.valor }}</strong><span></span>
+      <strong class="proximas-item__valor num">R$ {{ r.valor|floatformat:"2g" }}</strong><span></span>
     </div>
   {% empty %}<p class="empty painel-vazio">Todo Pix recebido já foi registrado ou ignorado.</p>{% endfor %}
   {% if para_conferir|length > 15 %}<p class="painel-vazio proximas-item__nota">Mostrando 15 de {{ para_conferir|length }}. Veja o resto em Pix recebidos sem baixa.</p>{% endif %}
@@ -63,7 +64,7 @@
       <div class="proximas-item__quem"><a class="proximas-item__cliente" href="{% url 'contratos:detalhe' p.contrato.pk %}">{{ p.contrato.cliente.nome }}</a>
         <span class="proximas-item__detalhe">{{ p.contrato.apelido }}, parcela {{ p.vencimento.numero }}, baixa em {{ p.data_pagamento|date:"d/m/Y" }}</span></div>
       <div class="proximas-item__selos"><span class="pill inadimplente">sem crédito no extrato</span></div>
-      <strong class="proximas-item__valor num">R$ {{ p.valor_pago }}</strong><span></span>
+      <strong class="proximas-item__valor num">R$ {{ p.valor_pago|floatformat:"2g" }}</strong><span></span>
     </div>
   {% empty %}<p class="empty painel-vazio">Toda baixa Pix do período tem o crédito correspondente na Cora.</p>{% endfor %}
 </section>
@@ -75,8 +76,8 @@
     <div class="proximas-item proximas-item--leve">
       <div class="proximas-item__quem"><a class="proximas-item__cliente" href="{% url 'contratos:detalhe' d.pix.vencimento.contrato.pk %}">{{ d.pix.vencimento.contrato.cliente.nome }}</a>
         <span class="proximas-item__detalhe">{{ d.pix.vencimento.contrato.apelido }}, parcela {{ d.pix.vencimento.numero }}</span></div>
-      <div class="proximas-item__selos"><span class="proximas-item__nota">Pix guardado R$ {{ d.pix.valor }}, hoje a parcela cobra R$ {{ d.esperado }}</span></div>
-      <strong class="proximas-item__valor num">R$ {{ d.esperado }}</strong>
+      <div class="proximas-item__selos"><span class="proximas-item__nota">Pix guardado R$ {{ d.pix.valor|floatformat:"2g" }}, hoje a parcela cobra R$ {{ d.esperado|floatformat:"2g" }}</span></div>
+      <strong class="proximas-item__valor num">R$ {{ d.esperado|floatformat:"2g" }}</strong>
       <a class="btn-mini btn-mini--editar proximas-item__acoes" href="{% url 'pagamentos:parcela_editar' d.pix.vencimento.pk %}">{% include "_icone.html" with nome="editar" %}Abrir parcela</a>
     </div>
   {% empty %}<p class="empty painel-vazio">Todos os códigos Pix abertos estão com o valor atual da parcela.</p>{% endfor %}
@@ -102,4 +103,5 @@
     <strong class="proximas-item__valor num">{{ faturas_reais_abertas|length }}</strong><span></span>
   </div>
 </section>
+</div>
 {% endblock %}

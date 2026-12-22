@@ -22,7 +22,7 @@
       <td data-label="Linha">{{ linha.linha }}</td>
       <td data-label="Modelo">{{ linha.modelo|default:"—" }}</td>
       <td data-label="IMEI">{{ linha.imei|default:"—" }}</td>
-      <td data-label="Custo">{% if linha.custo %}R$ {{ linha.custo }}{% else %}—{% endif %}</td>
+      <td data-label="Custo">{% if linha.custo %}R$ {{ linha.custo|floatformat:"2g" }}{% else %}—{% endif %}</td>
       <td data-label="Situação">{% if linha.situacao == "novo" %}<span class="pill pago">Será cadastrado</span>{% else %}<span class="pill inadimplente">Fica de fora</span> {{ linha.motivo }}{% endif %}</td>
     </tr>
   {% endfor %}

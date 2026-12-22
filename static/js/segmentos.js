@@ -54,5 +54,15 @@ const iniciarSegmentos = (raiz = document) => {
   });
 };
 iniciarSegmentos();
+// Antes da troca ao vivo: guarda onde o fundo está agora, para ele continuar deslizando nas abas novas.
+document.addEventListener("ao-vivo:antes", (ev) => {
+  ev.detail.raiz.querySelectorAll("[data-segmentos]").forEach((grupo) => {
+    const fundo = grupo.querySelector(".segmentos-fundo");
+    if (!fundo || !fundo.offsetWidth) return;
+    const pos = new DOMMatrix(getComputedStyle(fundo).transform);
+    const agora = { x: pos.m41, y: pos.m42, w: fundo.offsetWidth, h: fundo.offsetHeight };
+    try { sessionStorage.setItem("segmentos:" + grupo.dataset.segmentos, JSON.stringify(agora)); } catch (e) { /* idem */ }
+  });
+});
 // Quando a área é trocada ao vivo (ao_vivo.js), as abas novas ganham o mesmo comportamento.
 document.addEventListener("ao-vivo:trocado", (ev) => iniciarSegmentos(ev.detail.raiz));

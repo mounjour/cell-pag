@@ -34,6 +34,29 @@
     });
   });
 
+  /* Menu "mais ações" dentro de tabela: a tabela tem rolagem própria e cortaria o painel.
+     Ele abre solto na tela, ao lado do botão, e sobe quando falta espaço embaixo. */
+  function encaixar(d) {
+    var botao = d.querySelector("summary"), painel = d.querySelector(".menu-painel");
+    if (!botao || !painel) return;
+    var r = botao.getBoundingClientRect();
+    var barra = document.querySelector(".tabbar");
+    var chao = window.innerHeight - (barra && barra.offsetHeight ? barra.offsetHeight : 0) - 8;
+    painel.style.position = "fixed";
+    painel.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
+    var cabe = r.bottom + 6 + painel.offsetHeight <= chao;
+    painel.style.top = (cabe ? r.bottom + 6 : r.top - 6 - painel.offsetHeight) + "px";
+  }
+  document.addEventListener("toggle", function (ev) {
+    var d = ev.target;
+    if (d.matches && d.matches("details.parcela-menu") && d.open) encaixar(d);
+  }, true);
+  function fecharSoltos() {
+    document.querySelectorAll("details.parcela-menu[open]").forEach(function (d) { d.open = false; });
+  }
+  window.addEventListener("scroll", fecharSoltos, { passive: true, capture: true });
+  window.addEventListener("resize", fecharSoltos);
+
   /* Barrinha do menu lateral: uma só, que desliza até a página atual.
      Ao clicar ela já corre para o item novo; na página seguinte ela parte de onde estava. */
   var nav = document.querySelector(".sidebar .nav");

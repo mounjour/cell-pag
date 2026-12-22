@@ -86,7 +86,7 @@ def test_busca_mostra_cliente_arquivado_com_selo(client, logado, dados):
 def test_busca_curta_vazia_e_sem_resultado(client, logado, dados):
     assert "pelo menos 2 caracteres" in _buscar(client, "a")
     assert "Nada encontrado" in _buscar(client, "zzzzzz")
-    assert "Digite o nome ou CPF" in client.get(reverse("buscar")).content.decode()
+    assert "Digite o nome, CPF ou telefone" in client.get(reverse("buscar")).content.decode()
 
 
 # ---------- Menu ----------
@@ -182,3 +182,24 @@ def test_sugestoes_limitam_a_5_por_grupo(client, logado, db):
 def test_campo_do_topo_esta_ligado_as_sugestoes(client, logado):
     html = client.get(reverse("clientes:lista")).content.decode()
     assert reverse("buscar_sugestoes") in html and 'role="combobox"' in html and "js/busca.js" in html
+
+
+# ---------- Busca tolerante ----------
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("termo", [
+    "jose carlos", "JOSÉ", "ferreira jose", "529.982", "52998224725", "(83) 97777-1234", "977771234",
+])
+def test_busca_sem_acento_fora_de_ordem_cpf_e_telefone(client, logado, dados, termo):
+    jose = Cliente.objects.exclude(pk=dados[0].pk).get()
+    jose.nome, jose.telefone_whatsapp, jose.ativo = "José Carlos Ferreira", "+5583977771234", True
+    jose.save()
+    achados = client.get(reverse("buscar_sugestoes"), {"q": termo}).json()["clientes"]
+    assert [c["titulo"] for c in achados] == ["José Carlos Ferreira"]
+    lista = client.get(reverse("clientes:lista"), {"q": termo}).context["clientes"]
+    assert [c.nome for c in lista] == ["José Carlos Ferreira"]
+
+
+@pytest.mark.django_db
+def test_numero_do_contrato_nao_busca_telefone(client, logado, dados):
+    assert client.get(reverse("buscar_sugestoes"), {"q": "CT-8888"}).json()["clientes"] == []

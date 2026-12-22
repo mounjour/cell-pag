@@ -2,13 +2,13 @@
 <h1>Buscar</h1>
 
 <form class="busca-pagina" role="search" action="{% url 'buscar' %}" method="get">
-  <input type="search" name="q" value="{{ q }}" placeholder="Cliente, CPF ou contrato" aria-label="Buscar cliente, CPF ou contrato" autocomplete="off" data-ao-vivo-campo{% if not q %} autofocus{% endif %}>
+  <input type="search" name="q" value="{{ q }}" placeholder="Cliente, CPF, telefone ou contrato" aria-label="Buscar cliente, CPF, telefone ou contrato" autocomplete="off" data-ao-vivo-campo{% if not q %} autofocus{% endif %}>
   <button class="btn" type="submit">{% include "_icone.html" with nome="busca" %}Buscar</button>
 </form>
 
 {% if not q %}
   <div class="empty">
-    <p>Digite o nome ou CPF de um cliente, ou o nome do contrato, aparelho, IMEI ou número (CT-0001) de um contrato.</p>
+    <p>Digite o nome, CPF ou telefone de um cliente, ou o nome do contrato, aparelho, IMEI ou número (CT-0001) de um contrato.</p>
     <p class="helptext">Dica: aperte <kbd>/</kbd> em qualquer tela para buscar.</p>
   </div>
 {% elif curta %}

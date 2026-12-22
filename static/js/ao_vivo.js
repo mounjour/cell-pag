@@ -3,7 +3,10 @@
        · o campo [data-ao-vivo-campo] busca enquanto se digita (espera de 300 ms);
        · um formulário GET é enviado sem recarregar (Enter ou botão);
        · os links [data-ao-vivo-nav] (abas, filtros, paginação) também trocam só a área.
-   - O servidor devolve só o trecho da tela quando recebe o cabeçalho X-Ao-Vivo: 1.
+   - O servidor pode devolver só o trecho da tela (cabeçalho X-Ao-Vivo: 1) ou a página inteira:
+     nesse caso cada área da tela recebe a área correspondente da página que chegou.
+   - Um filtro fora da área (ex.: o calendário dos relatórios) usa <form data-ao-vivo-form>.
+   - Link com [data-ao-vivo-topo] (paginação) leva de volta ao começo da lista.
    - O campo que o usuário está digitando não é recriado: segue com foco, texto e cursor.
    - Campo do topo: Enter leva à página de resultados sem recarregar o site inteiro.
    - Se a troca falhar (sem rede, sessão expirada), o navegador segue como página comum. */
@@ -36,6 +39,17 @@
       });
   }
 
+  // Página inteira: troca cada área pela correspondente. Trecho: troca só a área pedida.
+  function aplicar(raiz, html) {
+    if (!/<main[\s>]/i.test(html)) { trocarArea(raiz, html); return; }
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    var atuais = document.querySelectorAll("[data-ao-vivo]");
+    var novas = doc.querySelectorAll("[data-ao-vivo]");
+    if (!novas.length || novas.length !== atuais.length) throw new Error("página sem a mesma área");
+    atuais.forEach(function (area, i) { trocarArea(area, novas[i].innerHTML); });
+    document.title = doc.title;
+  }
+
   // Troca só o conteúdo da área. O campo que o usuário digita é o mesmo nó (foco e texto ficam).
   function trocarArea(raiz, html) {
     var campo = raiz.querySelector("[data-ao-vivo-campo]");
@@ -43,13 +57,25 @@
     var inicio = campo ? campo.selectionStart : 0;
     var fim = campo ? campo.selectionEnd : 0;
 
+    // Quem usa o teclado continua no mesmo filtro depois da troca.
+    var link = !focado && raiz.contains(document.activeElement) ? document.activeElement.closest("a[href]") : null;
+    var destino = link && link.getAttribute("href");
+
+    document.dispatchEvent(new CustomEvent("ao-vivo:antes", { detail: { raiz: raiz } }));
     raiz.innerHTML = html;
+    raiz.classList.add("ja-trocou"); // daqui em diante só a lista anima (animacoes.css)
 
     var novo = raiz.querySelector("[data-ao-vivo-campo]");
     if (campo && novo) novo.replaceWith(campo);
     if (focado && campo) {
       campo.focus({ preventScroll: true });
       campo.setSelectionRange(inicio, fim);
+    }
+    if (destino) {
+      var mesmo = Array.prototype.find.call(raiz.querySelectorAll("a[href]"), function (a) {
+        return a.getAttribute("href") === destino;
+      });
+      if (mesmo) mesmo.focus({ preventScroll: true });
     }
 
     var titulo = raiz.querySelector("[data-titulo]");
@@ -67,7 +93,7 @@
     return pedir(url, true)
       .then(function (html) {
         if (seq !== sequencia) return;
-        trocarArea(raiz, html);
+        aplicar(raiz, html);
         if (historico === "novo") window.history.pushState({ aoVivo: true }, "", url);
         else if (historico === "troca") window.history.replaceState({ aoVivo: true }, "", url);
         raiz.removeAttribute("aria-busy");
@@ -89,13 +115,14 @@
         var doc = new DOMParser().parseFromString(html, "text/html");
         var nova = doc.querySelector("main#conteudo");
         var atual = document.querySelector("main#conteudo");
-        if (!nova || !atual) throw new Error("página sem área principal");
+        if (!nova || !atual || nova.querySelector("#filtro-periodo")) throw new Error("página que precisa abrir por inteiro");
         atual.className = nova.className;
         atual.innerHTML = nova.innerHTML;
         document.title = doc.title;
         if (!voltando) window.history.pushState({ aoVivo: true }, "", url);
         caminhoAtual = new URL(url, window.location.href).pathname;
         window.scrollTo(0, 0);
+        document.dispatchEvent(new CustomEvent("ao-vivo:trocado", { detail: { raiz: atual } }));
       })
       .catch(function (erro) {
         if (erro && erro.name === "AbortError") return;
@@ -120,7 +147,7 @@
   // Enter ou botão nos formulários de pesquisa da área ao vivo, e na barra do topo.
   document.addEventListener("submit", function (ev) {
     var form = ev.target;
-    if (!(form instanceof HTMLFormElement)) return;
+    if (!(form instanceof HTMLFormElement) || ev.defaultPrevented) return;
 
     if (form.matches("form.busca[role='search']")) {
       ev.preventDefault();
@@ -139,7 +166,7 @@
       return;
     }
 
-    var raiz = raizDe(form);
+    var raiz = raizDe(form) || (form.matches("[data-ao-vivo-form]") ? document.querySelector("[data-ao-vivo]") : null);
     if (!raiz || form.method.toLowerCase() !== "get") return;
     ev.preventDefault();
     atualizar(raiz, urlDoFormulario(form), "novo");
@@ -152,7 +179,12 @@
     var raiz = raizDe(link);
     if (!raiz) return;
     ev.preventDefault();
-    atualizar(raiz, link.href, "novo");
+    var voltarAoTopo = link.matches("[data-ao-vivo-topo]");
+    atualizar(raiz, link.href, "novo").then(function () {
+      if (!voltarAoTopo) return;
+      var topo = raiz.getBoundingClientRect().top - 80;
+      if (topo < 0) window.scrollBy(0, topo);
+    });
   });
 
   // Voltar/avançar do navegador: a área (ou a página) volta ao que era.

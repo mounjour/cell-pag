@@ -48,79 +48,88 @@
     },
   };
 
-  var entradas = dados("fin-entradas-data");
-  var elEntradas = document.getElementById("fin-entradas");
-  if (entradas && elEntradas) {
-    var opcoes = JSON.parse(JSON.stringify(opcoesBase));
-    opcoes.plugins.tooltip = {
-      callbacks: {
-        label: function (c) { return c.dataset.label + ": " + brl(c.parsed.y); },
-        footer: function (itens) {
-          var t = itens.reduce(function (s, i) { return s + i.parsed.y; }, 0);
-          return "Total: " + brl(t);
+  var graficos = [];
+  function desenhar() {
+    graficos.forEach(function (g) { g.destroy(); });
+    graficos = [];
+
+    var entradas = dados("fin-entradas-data");
+    var elEntradas = document.getElementById("fin-entradas");
+    if (entradas && elEntradas) {
+      var opcoes = JSON.parse(JSON.stringify(opcoesBase));
+      opcoes.plugins.tooltip = {
+        callbacks: {
+          label: function (c) { return c.dataset.label + ": " + brl(c.parsed.y); },
+          footer: function (itens) {
+            var t = itens.reduce(function (s, i) { return s + i.parsed.y; }, 0);
+            return "Total: " + brl(t);
+          },
         },
-      },
-    };
-    opcoes.scales.x.stacked = true;
-    opcoes.scales.y.stacked = true;
-    opcoes.scales.x.ticks = { maxTicksLimit: 12, autoSkip: true };
-    new Chart(elEntradas, {
-      type: "bar",
-      data: {
-        labels: entradas.labels,
-        datasets: [
-          {
-            label: "Parcelas", data: entradas.parcelas, backgroundColor: v("--money", "#12a150"),
-            borderRadius: 5, borderSkipped: false, maxBarThickness: 28,
-          },
-          {
-            label: "Juros", data: entradas.juros, backgroundColor: v("--ink-faint", "#6b7280"),
-            borderRadius: 5, borderSkipped: false, maxBarThickness: 28,
-          },
-        ],
-      },
-      options: opcoes,
-    });
-  }
+      };
+      opcoes.scales.x.stacked = true;
+      opcoes.scales.y.stacked = true;
+      opcoes.scales.x.ticks = { maxTicksLimit: 12, autoSkip: true };
+      graficos.push(new Chart(elEntradas, {
+        type: "bar",
+        data: {
+          labels: entradas.labels,
+          datasets: [
+            {
+              label: "Parcelas", data: entradas.parcelas, backgroundColor: v("--money", "#12a150"),
+              borderRadius: 5, borderSkipped: false, maxBarThickness: 28,
+            },
+            {
+              label: "Juros", data: entradas.juros, backgroundColor: v("--ink-faint", "#6b7280"),
+              borderRadius: 5, borderSkipped: false, maxBarThickness: 28,
+            },
+          ],
+        },
+        options: opcoes,
+      }));
+    }
 
-  var meses = dados("fin-meses-data");
-  var elMeses = document.getElementById("fin-meses");
-  if (meses && elMeses) {
-    new Chart(elMeses, {
-      type: "bar",
-      data: {
-        labels: meses.labels,
-        datasets: [
-          {
-            label: "Previsto", data: meses.previsto, backgroundColor: v("--line-strong", "#d1d5db"),
-            borderRadius: 5, borderSkipped: false, maxBarThickness: 30,
-          },
-          {
-            label: "Recebido", data: meses.recebido, backgroundColor: v("--money", "#12a150"),
-            borderRadius: 5, borderSkipped: false, maxBarThickness: 30,
-          },
-        ],
-      },
-      options: opcoesBase,
-    });
-  }
+    var meses = dados("fin-meses-data");
+    var elMeses = document.getElementById("fin-meses");
+    if (meses && elMeses) {
+      graficos.push(new Chart(elMeses, {
+        type: "bar",
+        data: {
+          labels: meses.labels,
+          datasets: [
+            {
+              label: "Previsto", data: meses.previsto, backgroundColor: v("--line-strong", "#d1d5db"),
+              borderRadius: 5, borderSkipped: false, maxBarThickness: 30,
+            },
+            {
+              label: "Recebido", data: meses.recebido, backgroundColor: v("--money", "#12a150"),
+              borderRadius: 5, borderSkipped: false, maxBarThickness: 30,
+            },
+          ],
+        },
+        options: opcoesBase,
+      }));
+    }
 
-  var proximos = dados("fin-proximos-data");
-  var elProximos = document.getElementById("fin-proximos");
-  if (proximos && elProximos && proximos.labels.length) {
-    var opcoesProx = JSON.parse(JSON.stringify(opcoesBase));
-    opcoesProx.plugins.legend = { display: false };
-    opcoesProx.plugins.tooltip = { callbacks: { label: function (c) { return brl(c.parsed.y); } } };
-    new Chart(elProximos, {
-      type: "bar",
-      data: {
-        labels: proximos.labels,
-        datasets: [{
-          label: "A vencer", data: proximos.valores, backgroundColor: v("--accent", "#1f5fd1"),
-          borderRadius: 5, borderSkipped: false, maxBarThickness: 28,
-        }],
-      },
-      options: opcoesProx,
-    });
+    var proximos = dados("fin-proximos-data");
+    var elProximos = document.getElementById("fin-proximos");
+    if (proximos && elProximos && proximos.labels.length) {
+      var opcoesProx = JSON.parse(JSON.stringify(opcoesBase));
+      opcoesProx.plugins.legend = { display: false };
+      opcoesProx.plugins.tooltip = { callbacks: { label: function (c) { return brl(c.parsed.y); } } };
+      graficos.push(new Chart(elProximos, {
+        type: "bar",
+        data: {
+          labels: proximos.labels,
+          datasets: [{
+            label: "A vencer", data: proximos.valores, backgroundColor: v("--accent", "#1f5fd1"),
+            borderRadius: 5, borderSkipped: false, maxBarThickness: 28,
+          }],
+        },
+        options: opcoesProx,
+      }));
+    }
   }
+  desenhar();
+  // Trocar o período troca os números ao vivo: os gráficos são refeitos com os dados novos.
+  document.addEventListener("ao-vivo:trocado", desenhar);
 })();

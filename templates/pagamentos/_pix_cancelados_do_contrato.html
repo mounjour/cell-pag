@@ -11,7 +11,7 @@
           <tr>
             <td class="num" data-label="Quando">{{ c.criado_em|date:"d/m/Y H:i" }}</td>
             <td data-label="Parcela">nº {{ c.vencimento.numero }}</td>
-            <td class="num" data-label="Valor">R$ {{ c.valor }}</td>
+            <td class="num" data-label="Valor">R$ {{ c.valor|floatformat:"2g" }}</td>
             <td data-label="Motivo">{{ c.motivo }}</td>
             <td data-label="Feito por">{% if c.autor %}{{ c.autor.nome_curto }}{% else %}Sistema{% endif %}</td>
           </tr>

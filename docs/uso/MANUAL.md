@@ -261,7 +261,7 @@ a baixa. Sem ninguém atrasado, aparece "Nenhum contrato em atraso agora. 🎉".
 Lista de todos os clientes cadastrados, em ordem alfabética, **20 por página**.
 
 **Elementos da tela:**
-- **Buscar por nome ou CPF** — digite parte do nome ou os números do CPF e clique **Buscar**. A busca é "contém" (não precisa ser exato).
+- **Buscar por nome, CPF ou telefone** — digite parte do nome (com ou sem acento), do CPF ou do telefone e clique **Buscar**. A busca é "contém" (não precisa ser exato).
 - **Novo cliente** — botão à direita, abre o formulário de cadastro.
 - **Tabela** com: Nome (link para a ficha), CPF formatado, Telefone (link `tel:` que disca no celular) e nº de Contratos.
 - **Paginação** ("Anterior / Próxima") no rodapé quando há mais de 20.

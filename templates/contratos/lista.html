@@ -5,7 +5,7 @@
 {% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_lista.css' %}?v=1">{% endblock %}
 
 {% block content %}
-<div class="cl">
+<div class="cl" data-ao-vivo>
 <header class="cl-topo">
   <div>
     <h1>{% include "_icone.html" with nome="contratos" %}Contratos</h1>
@@ -20,15 +20,15 @@
 
 <div class="cl-filtros">
   <nav class="cl-abas" aria-label="Filtrar por frequência">
-    <a class="cl-aba{% if not estrutura_atual %} ativo{% endif %}" href="?{% if status_atual %}status={{ status_atual }}{% endif %}">Todos os tipos</a>
+    <a data-ao-vivo-nav class="cl-aba{% if not estrutura_atual %} ativo{% endif %}" href="?{% if status_atual %}status={{ status_atual }}{% endif %}">Todos os tipos</a>
     {% for valor, rotulo in estrutura_opcoes %}
-      <a class="cl-aba{% if valor == estrutura_atual %} ativo{% endif %}" href="?estrutura={{ valor }}{% if status_atual %}&status={{ status_atual }}{% endif %}">{{ rotulo }}</a>
+      <a data-ao-vivo-nav class="cl-aba{% if valor == estrutura_atual %} ativo{% endif %}" href="?estrutura={{ valor }}{% if status_atual %}&status={{ status_atual }}{% endif %}">{{ rotulo }}</a>
     {% endfor %}
   </nav>
   <nav class="cl-abas" aria-label="Filtrar por situação">
-    <a class="cl-aba{% if not status_atual %} ativo{% endif %}" href="?{% if estrutura_atual %}estrutura={{ estrutura_atual }}{% endif %}">Todos os status</a>
+    <a data-ao-vivo-nav class="cl-aba{% if not status_atual %} ativo{% endif %}" href="?{% if estrutura_atual %}estrutura={{ estrutura_atual }}{% endif %}">Todos os status</a>
     {% for valor, rotulo in status_opcoes %}
-      <a class="cl-aba{% if valor == status_atual %} ativo{% endif %}" href="?status={{ valor }}{% if estrutura_atual %}&estrutura={{ estrutura_atual }}{% endif %}">{{ rotulo }}</a>
+      <a data-ao-vivo-nav class="cl-aba{% if valor == status_atual %} ativo{% endif %}" href="?status={{ valor }}{% if estrutura_atual %}&estrutura={{ estrutura_atual }}{% endif %}">{{ rotulo }}</a>
     {% endfor %}
   </nav>
 </div>
@@ -46,7 +46,7 @@
           </div>
         </div>
         <div class="cl-cliente"><a href="{% url 'clientes:detalhe' ct.cliente.pk %}">{{ ct.cliente.nome }}</a></div>
-        <div class="cl-valor">{% if ct.valor_parcela %}R$ {{ ct.valor_parcela }}{% else %}—{% endif %}</div>
+        <div class="cl-valor">{% if ct.valor_parcela %}R$ {{ ct.valor_parcela|floatformat:"2g" }}{% else %}—{% endif %}</div>
         <div class="cl-data">{{ ct.data_inicio|date:"d/m/Y" }}</div>
         <div class="cl-status"><span class="pill {{ ct.status_efetivo }}">{{ ct.status_efetivo_label }}</span></div>
       </li>

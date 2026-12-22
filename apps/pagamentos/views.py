@@ -556,12 +556,15 @@ class CobrancaRetomarView(LoginRequiredMixin, View):
 
 def _voltar_para_origem(request, padrao="pagamentos:pix_painel"):
     """Redireciona para o `next` do formulário — só se for uma página deste site."""
-    destino = request.POST.get("next", "")
-    if not url_has_allowed_host_and_scheme(
+    return redirect(_destino_seguro(request, request.POST.get("next", "")) or reverse(padrao))
+
+
+def _destino_seguro(request, destino: str) -> str:
+    """O próprio ``destino`` se for uma página deste site; senão, vazio."""
+    seguro = url_has_allowed_host_and_scheme(
         destino, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        destino = reverse(padrao)
-    return redirect(destino)
+    )
+    return destino if seguro else ""
 
 
 class PagamentoPrevisaoView(LoginRequiredMixin, View):
@@ -581,8 +584,8 @@ class PagamentoPrevisaoView(LoginRequiredMixin, View):
 class PagamentoCreateView(LoginRequiredMixin, CreateView):
     """Baixa de um pagamento numa parcela de um contrato.
 
-    Página cheia: as telas abrem o formulário por link e, ao registrar,
-    voltam ao contrato.
+    Página cheia: as telas abrem o formulário por link. Quem veio de uma fila
+    (``?next=``, ex.: "Cobrar hoje") volta para ela; os demais, ao contrato.
     """
 
     form_class = PagamentoForm
@@ -596,6 +599,10 @@ class PagamentoCreateView(LoginRequiredMixin, CreateView):
             messages.info(request, "Contrato quitado — não há mais o que cobrar.")
             return redirect("contratos:detalhe", pk=self.contrato.pk)
         return super().dispatch(request, *args, **kwargs)
+
+    def _origem(self) -> str:
+        dados = self.request.POST if self.request.method == "POST" else self.request.GET
+        return _destino_seguro(self.request, dados.get("next", ""))
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -632,6 +639,7 @@ class PagamentoCreateView(LoginRequiredMixin, CreateView):
         ctx = super().get_context_data(**kwargs)
         ctx["recebimento_cora"] = getattr(self, "recebimento_cora", None)
         ctx["contrato"] = self.contrato
+        ctx["origem"] = self._origem()
         from .agenda import resumo_cobranca
         ctx["resumo_cobranca"] = resumo_cobranca(self.contrato)
         ctx["parcelas_abertas"] = self.contrato.vencimentos.exclude(
@@ -655,19 +663,24 @@ class PagamentoCreateView(LoginRequiredMixin, CreateView):
             juros_txt = f" + R$ {juros_fmt} de juros"
         else:
             juros_txt = ""
+        origem = self._origem()
+        # De volta à fila, o cliente já saiu da lista: a mensagem precisa dizer de quem foi.
+        de_quem = f" de {self.contrato.cliente.nome} ({self.contrato.apelido})" if origem else ""
         venc = pagamento.vencimento
         if venc is not None:
             venc.refresh_from_db()
             messages.success(
                 self.request,
-                f"Pagamento registrado na parcela {venc.numero}{juros_txt} — agora "
+                f"Pagamento{de_quem} registrado na parcela {venc.numero}{juros_txt} — agora "
                 f"{venc.get_status_display().lower()}.",
             )
         else:
-            messages.success(self.request, f"Pagamento registrado{juros_txt}.")
+            messages.success(self.request, f"Pagamento{de_quem} registrado{juros_txt}.")
 
         self._avisar_se_tudo_pago()
 
+        if origem:
+            return redirect(origem)
         destino = reverse("contratos:detalhe", args=[self.contrato.pk])
         if venc is not None:
             destino += f"?pago={venc.numero}"
@@ -696,7 +709,7 @@ class PagamentoCreateView(LoginRequiredMixin, CreateView):
         if pagas >= ct.num_parcelas:
             messages.info(
                 self.request,
-                f"Todas as {ct.num_parcelas} parcelas estão pagas. Use o botão "
+                f"Todas as {ct.num_parcelas} parcelas de {ct.cliente.nome} ({ct.apelido}) estão pagas. Use o botão "
                 "“Marcar como quitado” no detalhe do contrato.",
             )
 

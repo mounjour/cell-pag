@@ -1,27 +1,29 @@
 <h1>Registrar pagamento</h1>
 
-<dl class="meta">
-  <div><dt>Cliente</dt><dd>{{ contrato.cliente.nome }}</dd></div>
-  <div><dt>Contrato</dt><dd>{{ contrato.apelido }}, {{ contrato.get_estrutura_display }}</dd></div>
-  <div><dt>Valor da parcela</dt><dd class="num">{% if contrato.valor_parcela %}R$ {{ contrato.valor_parcela }}{% else %}—{% endif %}</dd></div>
-  <div><dt>A cobrar hoje</dt><dd class="num">R$ {{ resumo_cobranca.total|floatformat:"2g" }}{% include "pagamentos/_composicao.html" with resumo=resumo_cobranca %}</dd></div>
-</dl>
+<section class="baixa-resumo" aria-label="Resumo da cobrança">
+  <div class="baixa-quem">
+    <strong>{{ contrato.cliente.nome }}</strong>
+    <span>{{ contrato.apelido }}, {{ contrato.get_estrutura_display }}</span>
+    {% if contrato.valor_parcela %}<span>Parcela de R$ {{ contrato.valor_parcela|floatformat:"2g" }}</span>{% endif %}
+  </div>
+  <div class="baixa-valor">
+    <small>{% if resumo_cobranca.cobra_hoje %}A cobrar hoje{% else %}Parcela em aberto{% endif %}</small>
+    <strong class="num">R$ {{ resumo_cobranca.total|floatformat:"2g" }}</strong>
+    {% if resumo_cobranca.cobra_hoje %}{% include "pagamentos/_composicao.html" with resumo=resumo_cobranca %}{% else %}<span class="helptext">nada a cobrar hoje</span>{% endif %}
+  </div>
+</section>
 
 {% if recebimento_cora %}
-  <p class="note"><strong>Pix recebido na Cora:</strong> R$ {{ recebimento_cora.valor }} de {{ recebimento_cora.nome|default:"remetente desconhecido" }} em {{ recebimento_cora.recebido_em|date:"d/m/Y H:i" }}.
+  <p class="note"><strong>Pix recebido na Cora:</strong> R$ {{ recebimento_cora.valor|floatformat:"2g" }} de {{ recebimento_cora.nome|default:"remetente desconhecido" }} em {{ recebimento_cora.recebido_em|date:"d/m/Y H:i" }}.
     Valor, data e forma já vêm preenchidos; confira a parcela e o juros (o valor recebido inclui o juros, se houver).</p>
 {% endif %}
 {% if pode_registrar %}
   {% if juros_ate_hoje %}
-    <p class="note">
-      <strong>Juros das parcelas a cobrar: R$ {{ juros_ate_hoje }}.</strong>
-      O cliente paga a parcela <em>mais</em> o juros do atraso (R$ 5/dia): o
-      campo "Juros recebidos" já vem preenchido com o cálculo de hoje. Ele fica
-      registrado à parte e não abate a parcela.
-    </p>
+    <p class="baixa-dica">Os juros do atraso (R$ {{ contrato.juros_diario|floatformat:"2g" }} por dia) já vêm preenchidos em “Juros recebidos”. Eles ficam à parte e não abatem a parcela.</p>
   {% endif %}
   <form method="post" class="form-grid form-page" enctype="multipart/form-data" data-previsao-url="{% url 'pagamentos:previsao' contrato.pk %}">
     {% csrf_token %}
+    {% if origem %}<input type="hidden" name="next" value="{{ origem }}">{% endif %}
     {% include "_form.html" %}
     <section class="note previsao-form" aria-labelledby="previsao-titulo">
       <h2 id="previsao-titulo">Como ficará este pagamento</h2>
@@ -30,7 +32,7 @@
     </section>
     <div class="form-actions">
       <button type="submit" class="btn">{% include "_icone.html" with nome="salvar" %}Registrar pagamento</button>
-      <a class="btn cancelar" href="{% url 'contratos:detalhe' contrato.pk %}">{% include "_icone.html" with nome="cancelar" %}Cancelar</a>
+      <a class="btn cancelar" href="{% if origem %}{{ origem }}{% else %}{% url 'contratos:detalhe' contrato.pk %}{% endif %}">{% include "_icone.html" with nome="cancelar" %}Cancelar</a>
     </div>
   </form>
 {% elif parcelas_abertas %}
@@ -58,9 +60,9 @@
           <tr>
             <td>{{ v.numero }}</td>
             <td class="num" data-label="Data de cobrança">{{ v.data_vencimento|date:"d/m/Y" }}</td>
-            <td class="num" data-label="Previsto">R$ {{ v.valor_previsto }}</td>
-            <td class="num" data-label="Pago">R$ {{ v.valor_pago }}</td>
-            <td class="num" data-label="Falta">R$ {{ v.saldo }}</td>
+            <td class="num" data-label="Previsto">R$ {{ v.valor_previsto|floatformat:"2g" }}</td>
+            <td class="num" data-label="Pago">R$ {{ v.valor_pago|floatformat:"2g" }}</td>
+            <td class="num" data-label="Falta">R$ {{ v.saldo|floatformat:"2g" }}</td>
           </tr>
         {% endfor %}
       </tbody>
