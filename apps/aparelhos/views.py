@@ -7,6 +7,7 @@ from django.views import View
 from django.utils import timezone
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
+from apps.ao_vivo import AoVivoMixin
 from apps.contratos.models import Contrato
 
 from . import bloqueios, importacao
@@ -17,9 +18,10 @@ from .models import Aparelho, BloqueioAparelho
 CHAVE_SESSAO_IMPORTACAO = "importacao_aparelhos_csv"
 
 
-class AparelhoListView(LoginRequiredMixin, ListView):
+class AparelhoListView(AoVivoMixin, LoginRequiredMixin, ListView):
     model = Aparelho
     template_name = "aparelhos/lista.html"
+    template_ao_vivo = "aparelhos/_lista.html"
     context_object_name = "aparelhos"
     paginate_by = 20
 

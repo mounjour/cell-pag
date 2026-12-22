@@ -1,7 +1,7 @@
 /* Abas que são links (cada uma abre outra página): o fundo azul desliza até a aba clicada
    e, na página seguinte, parte de onde estava. Uso: <nav data-segmentos="nome"> com links e a ativa com .ativo. */
-(() => {
-  document.querySelectorAll("[data-segmentos]").forEach((grupo) => {
+const iniciarSegmentos = (raiz = document) => {
+  raiz.querySelectorAll("[data-segmentos]").forEach((grupo) => {
     const chave = "segmentos:" + grupo.dataset.segmentos;
     const fundo = document.createElement("span");
     fundo.className = "segmentos-fundo";
@@ -52,4 +52,7 @@
       });
     }
   });
-})();
+};
+iniciarSegmentos();
+// Quando a área é trocada ao vivo (ao_vivo.js), as abas novas ganham o mesmo comportamento.
+document.addEventListener("ao-vivo:trocado", (ev) => iniciarSegmentos(ev.detail.raiz));
