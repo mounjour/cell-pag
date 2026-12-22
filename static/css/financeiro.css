@@ -118,3 +118,6 @@
 @media (min-width: 1181px) {
   .fin-resumo--carteira > dl:not(.fin-metricas-secundarias) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+.fin-baixar { display: inline-flex; align-items: center; gap: 5px; margin-left: 12px; white-space: nowrap; vertical-align: bottom; }
+.fin-baixar .icone { width: 16px; height: 16px; }
+@media (max-width: 639px) { .fin-periodo .fin-baixar { margin: 6px 14px 0 0; } }

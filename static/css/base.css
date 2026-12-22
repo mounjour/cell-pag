@@ -66,36 +66,36 @@
 @media all {
   :root[data-tema="escuro"] {
     color-scheme: dark;
-    --paper: #0f1115;
-    --surface: #171a20;
-    --surface-2: #20242c;
+    --paper: #111318;
+    --surface: #1a1d24;
+    --surface-2: #242933;
     --ink: #eceef2;
-    --ink-soft: #b4bac5;
+    --ink-soft: #b6bcc8;
     --ink-faint: #8b93a1;
-    --line: #2a2f38;
-    --line-strong: #414856;
+    --line: #303640;
+    --line-strong: #475160;
 
-    --accent: #7fadf5;
-    --accent-ink: #a3c4f8;
-    --accent-wash: #1c2f4d;
-    --on-accent: #0b1a30;
+    --accent: #8ea8cf;
+    --accent-ink: #b0c3df;
+    --accent-wash: #273448;
+    --on-accent: #101722;
 
-    --amber: #f2b45c;
-    --amber-ink: #f2b45c;
-    --amber-wash: #3a2d16;
-    --critical: #f08a94;
-    --critical-ink: #f08a94;
-    --critical-wash: #3d2126;
-    --money: #3ddc84;
-    --money-wash: #15301f;
-    --ok: #74d09c;
-    --ok-ink: #74d09c;
-    --ok-wash: #1c3527;
+    --amber: #d3b278;
+    --amber-ink: #d9bb84;
+    --amber-wash: #383124;
+    --critical: #d88f84;
+    --critical-ink: #e0a095;
+    --critical-wash: #3b2927;
+    --money: #82b5b2;
+    --money-wash: #203238;
+    --ok: #a0bdb2;
+    --ok-ink: #a9c7bb;
+    --ok-wash: #263630;
 
-    --wa-ink: #4ad17c;
-    --wa-wash: rgba(74, 209, 124, 0.18);
+    --wa-ink: #82b5a9;
+    --wa-wash: rgba(130, 181, 169, 0.16);
 
-    --focus: #7fadf5;
+    --focus: #9ab6dc;
     --raise: 0 1px 2px rgb(0 0 0 / 40%);
     --raise-hover: 0 4px 14px rgb(0 0 0 / 45%);
   }
@@ -1490,6 +1490,9 @@ button.btn-mini { cursor: pointer; font-family: inherit; }
 .proximas-item .bloqueio-form { flex-wrap: nowrap; }
 .proximas-item .bloqueio-form input { width: 7.5rem; min-width: 0; }
 .proximas-item--rotina .proximas-item__cliente, .proximas-item--rotina .proximas-item__detalhe { white-space: normal; overflow: visible; text-overflow: clip; }
+/* Colunas fixas: o selo, a última execução e o esperado alinham em todas as linhas, inclusive na versão publicada. */
+.proximas-item--rotina { grid-template-columns: minmax(0, 1fr) 10rem 13rem 11rem; gap: .5rem 1.25rem; }
+.proximas-item--rotina .proximas-item__nota { text-align: left; }
 @media (max-width: 719px) { .proximas-item--rotina { grid-template-columns: minmax(0, 1fr); } .proximas-item--rotina > * { grid-column: 1; grid-row: auto; } }
 .painel-vazio pre { overflow-x: auto; padding: .75rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: .8rem; }
 .painel-vazio ol { margin: 0; padding-left: 1.2rem; line-height: 1.6; }

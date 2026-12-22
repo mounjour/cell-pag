@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Início{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/inicio.css' %}?v=9">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/inicio.css' %}?v=10">{% endblock %}
 
 {% block content %}
 <div class="ic">
@@ -28,7 +28,7 @@
       <span class="ic-kpi-topo"><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span><small>Recebido hoje</small></span>
       <b class="num">R$ {{ hoje.recebido_hoje|floatformat:"2g" }}</b>
       <span>{{ hoje.recebido_hoje_n }} pagamento{{ hoje.recebido_hoje_n|pluralize }}, {{ ic.progresso }}% do total do dia</span>
-      <span class="ic-goal" title="Recebido hoje em relação ao que havia para receber no dia"><i style="width:{{ ic.progresso }}%"></i></span>
+      <span class="ic-goal" title="R$ {{ ic.recebido_do_dia|floatformat:"2g" }} recebidos de R$ {{ ic.total_do_dia|floatformat:"2g" }} do dia, com juros"><i style="width:{{ ic.progresso }}%"></i></span>
     </a>
     <a class="ic-kpi{% if painel.total_atrasado %} bad{% endif %}" href="{% url 'clientes:lista' %}?situacao=atraso">
       <span class="ic-kpi-topo"><span class="kpi-chip kpi-chip--{% if painel.total_atrasado %}ruim{% else %}ok{% endif %}" aria-hidden="true">{% include "_icone.html" with nome="alerta" %}</span><small>Em atraso</small></span>
@@ -63,8 +63,7 @@
         </div>
         <div class="ic-pr-actions">
           <a class="ic-btn primary" href="{% url 'pagamentos:novo' p.contrato.pk %}?next={{ request.get_full_path|urlencode:"" }}">{% include "_icone.html" with nome="dinheiro" %}Registrar pagamento</a>
-          <a class="ic-btn" href="{{ p.contrato.cliente.whatsapp_url }}" target="_blank" rel="noopener">{% include "_icone.html" with nome="whatsapp" %}WhatsApp</a>
-          <a class="ic-btn" href="tel:{{ p.contrato.cliente.telefone_whatsapp.as_e164 }}">{% include "_icone.html" with nome="telefone" %}Ligar</a>
+          {% include "_contato_icones.html" with cliente=p.contrato.cliente %}
           {% if p.situacao.alertar_bloqueio and not p.bloqueado %}<a class="ic-btn" href="{% url 'aparelhos:bloqueios' %}">{% include "_icone.html" with nome="bloqueio" %}Registrar bloqueio</a>{% endif %}
         </div>
       </article>
@@ -84,11 +83,10 @@
           <div class="ic-item{% if v.paga %} done{% endif %}" data-f="{% if v.paga %}paga{% else %}aberta{% endif %}">
             <div class="ic-ini">{{ v.contrato.cliente.iniciais }}</div>
             <div class="ic-info"><b><a href="{% url 'clientes:detalhe' v.contrato.cliente.pk %}">{{ v.contrato.cliente.nome }}</a></b><span>{{ v.contrato.aparelho_modelo|default:v.contrato.apelido }}, parcela {{ v.numero }}{% if v.contrato.num_parcelas %}/{{ v.contrato.num_parcelas }}{% endif %}</span></div>
-            {% if v.paga %}<span class="ic-when paid">Paga</span>{% endif %}
             <div class="ic-val num">R$ {{ v.valor_exibido|floatformat:"2g" }}</div>
             <div class="ic-acts">
-              <a class="ic-btn sm ic-btn--so-icone" href="{{ v.contrato.cliente.whatsapp_url }}" target="_blank" rel="noopener" title="Abrir WhatsApp" aria-label="Abrir WhatsApp de {{ v.contrato.cliente.nome }}">{% include "_icone.html" with nome="whatsapp" %}</a>
-              {% if not v.paga %}<a class="ic-btn sm primary" href="{% url 'pagamentos:novo' v.contrato.pk %}?next={{ request.get_full_path|urlencode:"" }}">{% include "_icone.html" with nome="dinheiro" %}Registrar pagamento</a>{% endif %}
+              {% include "_contato_icones.html" with cliente=v.contrato.cliente %}
+              {% if not v.paga %}<a class="ic-btn sm primary" href="{% url 'pagamentos:novo' v.contrato.pk %}?next={{ request.get_full_path|urlencode:"" }}">{% include "_icone.html" with nome="dinheiro" %}Registrar pagamento</a>{% else %}<span class="ic-btn sm ic-feito" aria-disabled="true">{% include "_icone.html" with nome="quitar" %}Pagamento efetuado</span>{% endif %}
             </div>
           </div>
         {% endfor %}
@@ -106,10 +104,10 @@
       <section class="ic-card ic-integ">
         <h3>Status dos serviços</h3>
         <a class="ic-status{% if pix_alertas_n %} alerta{% endif %}" href="{% url 'pagamentos:pix_painel' %}">
-          <span><i class="ic-dot"></i>Pix</span><em>{% if pix_alertas_n %}{{ pix_alertas_n }} pendência{{ pix_alertas_n|pluralize }} no Pix, Conferir pendências{% else %}Em dia{% endif %}</em>
+          <span><i class="ic-dot">{% include "_icone.html" with nome="pix" %}</i>Pix</span><em>{% if pix_alertas_n %}{{ pix_alertas_n }} pendência{{ pix_alertas_n|pluralize }} no Pix, Conferir pendências{% else %}Em dia{% endif %}</em>
         </a>
         <a class="ic-status{% if whatsapp_estado != 'open' and whatsapp_estado != 'simulado' %} alerta{% endif %}" href="{% url 'pagamentos:conexoes' %}" data-whatsapp-tile>
-          <span><i class="ic-dot"></i>WhatsApp</span>
+          <span><i class="ic-dot">{% include "_icone.html" with nome="whatsapp" %}</i>WhatsApp</span>
           <em data-whatsapp-tile-valor>{% if whatsapp_estado == 'open' %}Conectado{% elif whatsapp_estado == 'simulado' %}Simulação{% else %}Desconectado{% endif %}</em>
         </a>
       </section>

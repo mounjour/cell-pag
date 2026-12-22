@@ -16,6 +16,7 @@ from django.core.cache import cache
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -32,7 +33,7 @@ from .contatos import promessas_a_retornar
 from .proximas import JANELAS, proximas_cobrancas
 from . import acordos, parcelas, recebidos
 from .forms import (
-    AcordoNovaDataForm, AcordoPerdaoForm, ContatoDeCobrancaForm, PagamentoEdicaoForm, PagamentoForm, ParcelaEditarForm,
+    AcordoNovaDataForm, AcordoPerdaoForm, DispensarJurosForm, ContatoDeCobrancaForm, PagamentoEdicaoForm, PagamentoForm, ParcelaEditarForm,
 )
 from .comprovantes import conferir_na_cora
 from .limpeza import encerrar_cobranca_automatica
@@ -153,6 +154,48 @@ class AcordoView(LoginRequiredMixin, View):
         return render(request, self.template_name, ctx)
 
 
+class DispensarJurosView(LoginRequiredMixin, View):
+    """Dispensa juros de várias parcelas de um contrato (GET mostra, POST aplica)."""
+
+    template_name = "pagamentos/dispensar_juros.html"
+
+    def _contrato(self, pk):
+        return get_object_or_404(Contrato.objects.select_related("cliente"), pk=pk)
+
+    def _render(self, request, contrato, com_juros, form):
+        return render(request, self.template_name, {
+            "contrato": contrato, "form": form, "tem_juros": bool(com_juros) and not contrato.quitado,
+            "total_juros": sum((juros for _, juros in com_juros), Decimal("0.00")),
+        })
+
+    def get(self, request, contrato_pk):
+        contrato = self._contrato(contrato_pk)
+        com_juros = acordos.parcelas_com_juros(contrato)
+        form = DispensarJurosForm(com_juros=com_juros, initial={"parcelas": [v.numero for v, _ in com_juros]})
+        return self._render(request, contrato, com_juros, form)
+
+    def post(self, request, contrato_pk):
+        contrato = self._contrato(contrato_pk)
+        com_juros = acordos.parcelas_com_juros(contrato)
+        form = DispensarJurosForm(request.POST, com_juros=com_juros)
+        if form.is_valid():
+            try:
+                feitos, avisos = acordos.dispensar_juros(
+                    contrato, numeros=form.cleaned_data["parcelas"], valor=form.cleaned_data["valor"],
+                    autor=request.user, nota=form.cleaned_data["nota"],
+                )
+            except acordos.AcordoInvalido as exc:
+                form.add_error(None, str(exc))
+            else:
+                total = f"{sum(a.juros_perdoados for a in feitos):.2f}".replace(".", ",")
+                numeros = ", ".join(str(a.vencimento.numero) for a in feitos)
+                messages.success(request, f"R$ {total} de juros dispensados na(s) parcela(s) {numeros}.")
+                for nivel, texto in avisos:
+                    getattr(messages, nivel)(request, texto)
+                return redirect(reverse("contratos:detalhe", args=[contrato.pk]) + "#acordos")
+        return self._render(request, contrato, com_juros, form)
+
+
 class ParcelaEditarView(LoginRequiredMixin, View):
     """Edita data, valor e valor a mais de uma parcela (GET mostra, POST aplica)."""
 
@@ -165,6 +208,7 @@ class ParcelaEditarView(LoginRequiredMixin, View):
         return render(request, self.template_name, {
             "vencimento": vencimento, "contrato": vencimento.contrato, "form": form,
             "motivo": parcelas.motivo_para_nao_editar(vencimento),
+            "segue_sequencia": parcelas.segue_sequencia(vencimento.contrato),
         })
 
     def get(self, request, pk):
@@ -190,7 +234,13 @@ class ParcelaEditarView(LoginRequiredMixin, View):
             except parcelas.ParcelaInvalida as exc:
                 form.add_error(None, str(exc))
             else:
-                messages.success(request, f"Parcela {vencimento.numero} atualizada.")
+                texto = f"Parcela {vencimento.numero} atualizada."
+                if (
+                    form.cleaned_data["data_vencimento"] != vencimento.data_vencimento
+                    and parcelas.segue_sequencia(vencimento.contrato)
+                ):
+                    texto += " As próximas parcelas sem pagamento seguiram a nova data."
+                messages.success(request, texto)
                 for nivel, texto in avisos:
                     getattr(messages, nivel)(request, texto)
                 return redirect(reverse("contratos:detalhe", args=[vencimento.contrato_id]))
@@ -262,7 +312,7 @@ class ProximasCobrancasView(LoginRequiredMixin, TemplateView):
         except ValueError:
             dias = 14
         dias = dias if dias in JANELAS else 14
-        ctx.update(proximas_cobrancas(dias), janelas=JANELAS, hoje=timezone.localdate())
+        ctx.update(proximas_cobrancas(dias, com_atraso=True), janelas=JANELAS, hoje=timezone.localdate())
         ctx["config_cobranca"] = ConfiguracaoCobranca.obter()
         if ctx["sem_parcelas"]:
             n = len(ctx["sem_parcelas"])
@@ -569,16 +619,23 @@ def _destino_seguro(request, destino: str) -> str:
 
 class PagamentoPrevisaoView(LoginRequiredMixin, View):
     def post(self, request, contrato_pk):
-        from .previsao import prever_pagamento
+        from .previsao import antes_e_depois, prever_pagamento
 
         contrato = get_object_or_404(Contrato, pk=contrato_pk)
         form = PagamentoForm(request.POST, contrato=contrato)
         if contrato.quitado or not form.is_valid() or not form.cleaned_data.get("vencimento"):
-            return JsonResponse({"texto": "Confira a parcela, a data e os valores para visualizar o resultado da baixa."})
+            return JsonResponse({
+                "texto": "Confira a parcela, a data e os valores para visualizar o resultado da baixa.",
+                "html": render_to_string("pagamentos/_quadro_pos_pagamento.html"),
+            })
         dados = form.cleaned_data
-        return JsonResponse({"texto": prever_pagamento(
-            contrato, dados["vencimento"], dados["valor_pago"], dados["juros_pago"],
-        )})
+        quadro = antes_e_depois(
+            contrato, dados["vencimento"], dados["valor_pago"], dados["juros_pago"], dados["data_pagamento"],
+        )
+        return JsonResponse({
+            "texto": prever_pagamento(contrato, dados["vencimento"], dados["valor_pago"], dados["juros_pago"]),
+            "html": render_to_string("pagamentos/_quadro_pos_pagamento.html", quadro),
+        })
 
 
 class PagamentoCreateView(LoginRequiredMixin, CreateView):
@@ -1057,7 +1114,7 @@ class CobrancaEnviarView(LoginRequiredMixin, View):
         from .cobranca import enviar_agora
 
         contrato = get_object_or_404(Contrato.objects.select_related("cliente"), pk=contrato_pk)
-        nivel, texto = enviar_agora(contrato)
+        nivel, texto = enviar_agora(contrato, reenviar=request.POST.get("reenviar") == "1")
         getattr(messages, nivel)(request, texto)
         return _voltar_para_origem(request, padrao="pagamentos:cobrar_hoje")
 

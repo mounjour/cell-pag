@@ -49,6 +49,7 @@
   </div>
 </div>
 
+<div id="msg-resultados" aria-live="polite">
 {% if mensagens or sem_mensagem %}
   <div class="msg-cabecalho" aria-hidden="true"><span>Cliente</span><span>Situação</span><span>Enviada</span><span></span></div>
   <ul class="msg-lista">
@@ -58,7 +59,7 @@
           <span class="msg-avatar" aria-hidden="true">{{ c.contrato.cliente.iniciais }}</span>
           <div>
             <a class="msg-cliente" href="{% url 'clientes:detalhe' c.contrato.cliente.pk %}">{{ c.contrato.cliente.nome }}</a>
-            <span class="msg-detalhe"><a href="{% url 'contratos:detalhe' c.contrato.pk %}">{{ c.contrato.apelido }}</a></span>
+            <span class="msg-detalhe"><a href="{% url 'contratos:detalhe' c.contrato.pk %}">{{ c.contrato.apelido }}</a>{% if c.destinatario %}<span class="msg-tag{% if c.destinatario|slice:'-5:' == '@g.us' %} msg-tag--grupo{% endif %}" title="Para onde a mensagem foi">{% if c.destinatario|slice:'-5:' == '@g.us' %}Enviada no grupo{% else %}Enviada no privado{% endif %}</span>{% endif %}</span>
           </div>
         </div>
         <div class="msg-situacao">
@@ -81,6 +82,13 @@
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <button type="submit" class="btn secondary msg-btn">{% include "_icone.html" with nome="gerar" %}{% if c.status == 'erro' %}Tentar de novo{% else %}Enviar agora{% endif %}</button>
+            </form>
+          {% elif eh_hoje and c.status == 'enviado' or eh_hoje and c.status == 'entregue' or eh_hoje and c.status == 'lido' %}
+            <form method="post" action="{% url 'pagamentos:cobranca_enviar' c.contrato.pk %}" data-confirmar-envio="Reenviar agora a cobrança de {{ c.contrato.cliente.nome|escapejs }} no WhatsApp? Ela já foi enviada hoje; a mensagem sai de novo de verdade para o cliente.">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <input type="hidden" name="reenviar" value="1">
+              <button type="submit" class="btn secondary msg-btn">{% include "_icone.html" with nome="gerar" %}Reenviar</button>
             </form>
           {% endif %}
         </div>
@@ -114,5 +122,6 @@
   <p class="msg-vazio">Nenhuma mensagem {% if grupo %}neste filtro{% else %}nesta data{% endif %}.</p>
 {% endif %}
 </div>
-<script src="{% static 'js/segmentos.js' %}?v=3" defer></script>
+</div>
+<script src="{% static 'js/segmentos.js' %}?v=4" defer></script>
 {% endblock %}

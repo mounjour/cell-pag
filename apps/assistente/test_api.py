@@ -488,3 +488,27 @@ def test_enviar_cobranca_so_se_o_contrato_esta_na_cobranca_de_hoje(client, chave
         from apps.pagamentos.models import Cobranca
         assert Cobranca.objects.filter(contrato_id=ct).exists()
 
+
+
+def test_perdoar_juros_de_varias_parcelas_pelo_chat(client, chave, parcela):
+    from apps.pagamentos.models import Acordo
+
+    ct = parcela.contrato
+    segunda = Vencimento.objects.create(contrato=ct, numero=2, valor_previsto=Decimal("157.50"),
+                                        data_vencimento=timezone.localdate() - datetime.timedelta(days=1))
+
+    ambiguo = _chamar(client, chave, "perdoar_juros", contrato_id=ct.pk, parcela_numero=1, todas=True, resumo="x")
+    assert ambiguo.status_code == 400 and not Acordo.objects.exists()
+    sem_juros = _chamar(client, chave, "perdoar_juros", contrato_id=ct.pk, parcelas=[9], resumo="x")
+    assert sem_juros.status_code == 400 and "9" in sem_juros.json()["erro"]
+
+    parte = _chamar(client, chave, "perdoar_juros", contrato_id=ct.pk, todas=True, juros="7.00", resumo="Perdoar R$ 7")
+    assert parte.status_code == 200 and "2 parcela(s)" in parte.json()["resultado"]
+    parcela.refresh_from_db()
+    segunda.refresh_from_db()
+    assert (parcela.juros_abonado, segunda.juros_abonado) == (Decimal("5.00"), Decimal("2.00"))
+
+    resto = _chamar(client, chave, "perdoar_juros", contrato_id=ct.pk, parcelas=[2], resumo="Perdoar o resto")
+    assert resto.status_code == 200
+    segunda.refresh_from_db()
+    assert segunda.juros_abonado == Decimal("5.00")

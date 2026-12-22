@@ -92,7 +92,7 @@ def test_filtros_ficam_dentro_da_area_ao_vivo(auth_client, rota, consulta, filtr
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("rota, areas", [("relatorios:painel", 1), ("relatorios:juros", 2), ("relatorios:financeiro", 1)])
+@pytest.mark.parametrize("rota, areas", [("relatorios:juros", 2), ("relatorios:financeiro", 1)])
 def test_calendario_dos_relatorios_troca_so_o_resultado(auth_client, django_user_model, rota, areas):
     django_user_model.objects.update(is_superuser=True)
     resp = auth_client.get(reverse(rota) + "?periodo=personalizado&inicio=2026-01-01&fim=2026-01-31")

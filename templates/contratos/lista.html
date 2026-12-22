@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Contratos{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_lista.css' %}?v=1">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_lista.css' %}?v=3">{% endblock %}
 
 {% block content %}
 <div class="cl" data-ao-vivo>
@@ -19,20 +19,28 @@
 </header>
 
 <div class="cl-filtros">
-  <nav class="cl-abas" aria-label="Filtrar por frequência">
-    <a data-ao-vivo-nav class="cl-aba{% if not estrutura_atual %} ativo{% endif %}" href="?{% if status_atual %}status={{ status_atual }}{% endif %}">Todos os tipos</a>
+  <form class="cl-busca" method="get" role="search">
+    <label class="sr-only" for="contratos-busca">Buscar contratos</label>
+    <input id="contratos-busca" name="q" type="search" value="{{ busca_atual }}" placeholder="Buscar contrato ou cliente" autocomplete="off" data-ao-vivo-campo>
+    {% if estrutura_atual %}<input type="hidden" name="estrutura" value="{{ estrutura_atual }}">{% endif %}
+    {% if status_atual %}<input type="hidden" name="status" value="{{ status_atual }}">{% endif %}
+    <button class="btn secondary" type="submit">{% include "_icone.html" with nome="busca" %}Buscar</button>
+  </form>
+  <nav class="cl-abas" aria-label="Filtrar por frequência" data-segmentos="contratos-tipo">
+    <a data-ao-vivo-nav class="cl-aba{% if not estrutura_atual %} ativo{% endif %}" href="?{% if status_atual %}status={{ status_atual }}&{% endif %}{% if busca_atual %}q={{ busca_atual|urlencode }}{% endif %}">Todos os tipos</a>
     {% for valor, rotulo in estrutura_opcoes %}
-      <a data-ao-vivo-nav class="cl-aba{% if valor == estrutura_atual %} ativo{% endif %}" href="?estrutura={{ valor }}{% if status_atual %}&status={{ status_atual }}{% endif %}">{{ rotulo }}</a>
+      <a data-ao-vivo-nav class="cl-aba{% if valor == estrutura_atual %} ativo{% endif %}" href="?estrutura={{ valor }}{% if status_atual %}&status={{ status_atual }}{% endif %}{% if busca_atual %}&q={{ busca_atual|urlencode }}{% endif %}">{{ rotulo }}</a>
     {% endfor %}
   </nav>
-  <nav class="cl-abas" aria-label="Filtrar por situação">
-    <a data-ao-vivo-nav class="cl-aba{% if not status_atual %} ativo{% endif %}" href="?{% if estrutura_atual %}estrutura={{ estrutura_atual }}{% endif %}">Todos os status</a>
+  <nav class="cl-abas" aria-label="Filtrar por situação" data-segmentos="contratos-status">
+    <a data-ao-vivo-nav class="cl-aba{% if not status_atual %} ativo{% endif %}" href="?{% if estrutura_atual %}estrutura={{ estrutura_atual }}&{% endif %}{% if busca_atual %}q={{ busca_atual|urlencode }}{% endif %}">Todos os status</a>
     {% for valor, rotulo in status_opcoes %}
-      <a data-ao-vivo-nav class="cl-aba{% if valor == status_atual %} ativo{% endif %}" href="?status={{ valor }}{% if estrutura_atual %}&estrutura={{ estrutura_atual }}{% endif %}">{{ rotulo }}</a>
+      <a data-ao-vivo-nav class="cl-aba{% if valor == status_atual %} ativo{% endif %}" href="?status={{ valor }}{% if estrutura_atual %}&estrutura={{ estrutura_atual }}{% endif %}{% if busca_atual %}&q={{ busca_atual|urlencode }}{% endif %}">{{ rotulo }}</a>
     {% endfor %}
   </nav>
 </div>
 
+<div id="cl-resultados" aria-live="polite">
 {% if contratos %}
   <div class="cl-cabecalho" aria-hidden="true"><span>Contrato</span><span>Cliente</span><span class="cl-col-num">Parcela</span><span class="cl-col-num">Compra</span><span class="cl-col-num">Situação</span></div>
   <ul class="cl-lista">
@@ -55,9 +63,11 @@
   {% include "_pagination.html" %}
 {% else %}
   <div class="cl-vazio">
-    <p>Nenhum contrato {% if status_atual or estrutura_atual %}com esse filtro{% else %}cadastrado ainda{% endif %}.</p>
-    {% if not status_atual and not estrutura_atual %}<a class="btn" href="{% url 'contratos:novo' %}">Cadastrar o primeiro contrato</a>{% endif %}
+    <p>Nenhum contrato {% if busca_atual or status_atual or estrutura_atual %}encontrado com esses filtros{% else %}cadastrado ainda{% endif %}.</p>
+    {% if not busca_atual and not status_atual and not estrutura_atual %}<a class="btn" href="{% url 'contratos:novo' %}">Cadastrar o primeiro contrato</a>{% endif %}
   </div>
 {% endif %}
 </div>
+</div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/segmentos.js' %}?v=4" defer></script>{% endblock %}

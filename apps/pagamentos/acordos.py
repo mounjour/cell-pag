@@ -3,8 +3,8 @@
 O efeito vai direto na parcela (``Vencimento``), então a mensagem, o Pix e as telas já cobram o valor
 combinado, sem nenhum caminho paralelo:
 
-* **Perdoar juros** — ``juros_abonado`` sobe; o juros cobrado é o do atraso **menos** o perdoado
-  (o juros dos dias seguintes continua correndo).
+* **Perdoar juros** — ``juros_abonado`` sobe; o juros cobrado é o do atraso **menos** o perdoado.
+  No regime diário, o acréscimo é único; nos demais, os dias seguintes continuam acumulando.
 * **Nova data** — a data de cobrança da parcela muda e o juros passa a contar a partir dela; a
   data antiga fica em ``data_original``.
 
@@ -33,7 +33,7 @@ def juros_do_atraso(vencimento: Vencimento, hoje: datetime.date) -> Decimal:
     """Juros do atraso até hoje, antes de qualquer perdão."""
     contrato = vencimento.contrato
     dias = atraso.dias_de_atraso(vencimento.data_vencimento, hoje, contrato.estrutura)
-    return atraso.juros_acumulados(dias, contrato.juros_diario)
+    return atraso.juros_acumulados(dias, contrato.juros_diario, estrutura=contrato.estrutura)
 
 
 def juros_a_cobrar(vencimento: Vencimento, hoje: datetime.date) -> Decimal:
@@ -129,6 +129,67 @@ def aplicar_acordo(
         abono_anterior=abono_anterior, nota=nota.strip()[:200], autor=autor,
     )
     return acordo, _renovar_pix(vencimento, "Acordo na parcela", autor)
+
+
+def parcelas_com_juros(contrato, hoje: datetime.date | None = None) -> list[tuple[Vencimento, Decimal]]:
+    """``(parcela, juros cobrado hoje)`` das parcelas em aberto que têm juros, da mais antiga para a mais nova."""
+    hoje = hoje or timezone.localdate()
+    abertas = contrato.vencimentos.em_aberto().select_related("contrato").order_by("numero")
+    return [(v, juros) for v in abertas if (juros := juros_a_cobrar(v, hoje)) > 0]
+
+
+def planejar_dispensa(
+    contrato, *, numeros: list[int] | None = None, valor: Decimal | None = None, hoje: datetime.date | None = None,
+) -> list[tuple[Vencimento, Decimal]]:
+    """Quanto de juros sai de cada parcela. Levanta ``AcordoInvalido``.
+
+    ``numeros=None`` considera todas as parcelas com juros. ``valor`` é o total a dispensar, abatido das mais
+    antigas; sem ele, zera os juros das parcelas escolhidas.
+    """
+    if contrato.quitado:
+        raise AcordoInvalido("O contrato já está quitado.")
+    com_juros = parcelas_com_juros(contrato, hoje)
+    if numeros is not None:
+        if not numeros:
+            raise AcordoInvalido("Escolha ao menos uma parcela.")
+        sem = sorted(set(numeros) - {v.numero for v, _ in com_juros})
+        if sem:
+            raise AcordoInvalido(f"Sem juros para dispensar na(s) parcela(s) {', '.join(map(str, sem))}.")
+        com_juros = [(v, juros) for v, juros in com_juros if v.numero in numeros]
+    if not com_juros:
+        raise AcordoInvalido("Este contrato não tem juros para dispensar hoje.")
+    if valor is None:
+        return com_juros
+    valor = valor.quantize(Decimal("0.01"))
+    total = sum((juros for _, juros in com_juros), Decimal("0.00"))
+    if valor <= 0 or valor > total:
+        raise AcordoInvalido(f"Informe um valor de juros entre R$ 0,01 e R$ {f'{total:.2f}'.replace('.', ',')}.")
+    plano = []
+    for vencimento, juros in com_juros:
+        if valor <= 0:
+            break
+        plano.append((vencimento, min(juros, valor)))
+        valor -= juros
+    return plano
+
+
+@transaction.atomic
+def dispensar_juros(
+    contrato, *, numeros: list[int] | None = None, valor: Decimal | None = None, autor=None, nota: str = "",
+    hoje: datetime.date | None = None,
+) -> tuple[list[Acordo], list[Aviso]]:
+    """Dispensa juros de várias parcelas de uma vez: um acordo por parcela, que pode ser desfeito um a um."""
+    hoje = hoje or timezone.localdate()
+    feitos, avisos = [], []
+    for vencimento, juros in planejar_dispensa(contrato, numeros=numeros, valor=valor, hoje=hoje):
+        acordo, novos = aplicar_acordo(
+            vencimento, tipo=Acordo.Tipo.PERDAO_JUROS, juros_perdoar=juros, autor=autor, nota=nota, hoje=hoje,
+        )
+        feitos.append(acordo)
+        avisos += novos
+    # O Pix fica na parcela mais antiga e cobra o total: precisa ser refeito mesmo que o juros dela não tenha mudado.
+    avisos += _renovar_pix(contrato.vencimentos.em_aberto().order_by("numero").first(), "Juros dispensados", autor)
+    return feitos, list(dict.fromkeys(avisos))
 
 
 @transaction.atomic

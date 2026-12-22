@@ -1,6 +1,31 @@
-# Cobrança Pix automática com a Cora - Fase 7
+# Cobrança Pix com a Cora
 
-O fluxo implementado cria **uma fatura Cora por parcela, só com Pix**
+O sistema tem dois modos, escolhidos por `PIX_MODO`:
+
+| Modo | O que faz | Como a baixa acontece |
+|---|---|---|
+| `estatico` (usado em produção) | monta o copia e cola no próprio sistema | pela leitura do extrato |
+| `fatura` (padrão do código) | cria uma fatura Pix na Cora por parcela | pelo webhook ou pela reconciliação |
+
+## Modo estático
+
+Cada cobrança leva um código montado em `apps/pagamentos/brcode.py` (chave, valor e referência
+`CP<id da parcela>`). Nada é criado na Cora. O extrato (`GET /bank-statement/statement`, só leitura)
+é lido por `apps/pagamentos/recebidos.py`, que reconhece o cliente pelo CPF de quem pagou. As regras
+de baixa estão no [manual](../uso/MANUAL.md#8-pix). Motivo da escolha: a Cora cobra R$ 0,30 por
+fatura cancelada via API e o juros obrigava a cancelar e recriar faturas.
+
+Para ligar, defina no servidor `PIX_MODO=estatico`, `PIX_CHAVE` (vazio usa `WHATSAPP_PIX_CHAVE`),
+`PIX_RECEBEDOR_NOME` e `PIX_RECEBEDOR_CIDADE`. Antes, rode `python manage.py pix_teste` e pague o Pix
+de R$ 0,01. Agende `python manage.py conferir_recebidos` (ver
+[DEPLOY-VPS](../deploy/DEPLOY-VPS.md)). No primeiro uso,
+`conferir_recebidos --ignorar-antes AAAA-MM-DD` evita revisar o extrato antigo.
+
+As credenciais mTLS abaixo valem para os dois modos.
+
+## Modo fatura
+
+O fluxo cria **uma fatura Cora por parcela, só com Pix**
 (`payment_forms: ["PIX"]`), envia o copia e cola pelo WhatsApp, consulta o
 estado da fatura e registra a baixa automática somente depois que a API
 autenticada da Cora confirma o pagamento. Boleto e cartão não são emitidos por
@@ -90,24 +115,22 @@ python manage.py reconciliar_cora
 Cadastre na Cora:
 
 ```text
-https://SEU-DOMINIO/pagamentos/webhooks/cora/
+https://SEU-DOMINIO/pagamentos/webhooks/cora/?token=<CORA_WEBHOOK_TOKEN>
 ```
 
 Recursos: `invoice`; gatilhos: `paid`, `overdue` e `canceled`.
 
-Como a documentação pública da Cora descreve os identificadores em cabeçalhos,
-mas não uma assinatura criptográfica da notificação, o webhook não consulta a
-API nem dá baixa diretamente. Ele apenas registra um sinal para uma fatura já
-conhecida. A rotina interna consulta a Cora com certificado mTLS e só então
-atualiza o sistema.
+O webhook exige o token, só aceita faturas que já existem no sistema e não confia no conteúdo do
+evento: ele dispara uma consulta autenticada (mTLS) à Cora e só então dá a baixa, na hora. Se a
+consulta falhar, a reconciliação cobre depois.
 
 ## Regras aplicadas
 
 - Uma cobrança Pix por parcela, protegida por UUID de idempotência.
 - O valor do QR é **parcela + juros de atraso**: o cliente não tem a opção de
   pagar só a parcela. Com mais de uma parcela vencida, o QR cobre todas elas mais
-  os juros de cada uma. O juros cresce R$ 5 por dia, então a rotina diária troca o
-  QR (cancela o antigo e cria um novo) quando o total muda.
+  os juros de cada uma. Quando o total muda, a rotina diária troca o QR (cancela o
+  antigo e cria um novo).
 - Na baixa automática (`PAID`), o principal abate a parcela e o juros fica em
   `Pagamento.juros_pago` (a parte do juros é guardada em `CobrancaCora.juros`). Se
   o cliente pagar o QR do dia anterior antes de a rotina refazê-lo, a baixa é
@@ -125,11 +148,3 @@ Documentação oficial:
 - https://developers.cora.com.br/reference/qr-code-pix-v2
 - https://developers.cora.com.br/reference/consultar-detalhes-de-um-boleto-v2
 - https://developers.cora.com.br/reference/exemplo-de-post-da-notifica%C3%A7%C3%A3o
-
-## Modo atual: Pix estático (a Cora só informa os pagamentos)
-
-A partir de outubro/2026 o sistema **não cria faturas na Cora** (`PIX_MODO=estatico`; o padrão é `fatura` até ser ligado no servidor depois do teste com `pix_teste`). Cada cobrança leva um código
-Pix copia e cola montado localmente (`apps/pagamentos/brcode.py`: chave + valor + referência `CP<id da parcela>`), e a baixa
-vem do **extrato** (`GET /bank-statement/statement`, só leitura): `apps/pagamentos/recebidos.py` reconhece o cliente pelo CPF
-de quem pagou. Motivo: a Cora cobra R$ 0,30 por fatura cancelada via API e o juros diário obrigava a cancelar e recriar a
-fatura todos os dias. O modo antigo continua no código (`PIX_MODO=fatura`).

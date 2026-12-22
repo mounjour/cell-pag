@@ -30,6 +30,7 @@
   </nav>
 </div>
 
+<div id="cli-resultados" aria-live="polite">
 {% if clientes %}
   {% if busca %}<p class="cli-resultado">{{ page_obj.paginator.count }} cliente{{ page_obj.paginator.count|pluralize }} para “{{ busca }}”</p>{% endif %}
   <div class="cli-cabecalho" aria-hidden="true"><span>Cliente</span><span>Situação</span><span class="cli-col-num">A receber</span><span class="cli-col-num">Contato</span></div>
@@ -74,4 +75,5 @@
     {% if not busca and not filtro_atual %}<a class="btn" href="{% url 'clientes:novo' %}">Cadastrar o primeiro cliente</a>{% endif %}
   </div>
 {% endif %}
+</div>
 </div>

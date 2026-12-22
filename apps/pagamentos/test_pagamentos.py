@@ -252,6 +252,23 @@ def test_estornar_uma_das_baixas_reabre_o_saldo(cliente):
 
 
 @pytest.mark.django_db
+def test_estorno_de_pagamento_maior_reabre_todas_as_parcelas_que_ele_quitou(cliente):
+    ct = _contrato_com_parcelas(cliente, num_parcelas=4)
+    pagamento = _baixa(ct, 1, "100.00")
+    segunda = ct.vencimentos.get(numero=2)
+    terceira = ct.vencimentos.get(numero=3)
+    assert segunda.status == Vencimento.Status.PAGO and segunda.valor_previsto == Decimal("0.00")
+    assert terceira.status == Vencimento.Status.ABERTO and terceira.valor_previsto == Decimal("20.00")
+
+    assert pagamento.estornar() == Decimal("60.00")
+
+    segunda.refresh_from_db()
+    terceira.refresh_from_db()
+    assert segunda.status == Vencimento.Status.ABERTO and segunda.valor_previsto == Decimal("40.00")
+    assert terceira.status == Vencimento.Status.ABERTO and terceira.valor_previsto == Decimal("40.00")
+
+
+@pytest.mark.django_db
 def test_valor_pago_precisa_ser_positivo(cliente):
     ct = _contrato_com_parcelas(cliente)
     with pytest.raises(IntegrityError):
@@ -280,8 +297,8 @@ def test_get_preseleciona_parcela_aberta_e_valor(auth_client, cliente):
     assert resp.status_code == 200
     v1 = ct.vencimentos.get(numero=1)
     assert resp.context["form"].initial["vencimento"] == v1.pk
-    # as parcelas do exemplo estão todas vencidas: a baixa sugere o total delas somadas (10 × R$ 40)
-    assert resp.context["form"].initial["valor_pago"] == "400,00"
+    # mesmo com todas as parcelas do exemplo vencidas, a baixa sugere só a primeira
+    assert resp.context["form"].initial["valor_pago"] == "40,00"
 
 
 @pytest.mark.django_db

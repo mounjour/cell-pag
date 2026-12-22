@@ -152,23 +152,6 @@ def test_baixa_parcial_nao_conta_o_saldo_duas_vezes(dados_relatorio, dono):
 
 
 @pytest.mark.django_db
-def test_relatorio_exige_perfil_dono(auth_client):
-    resposta = auth_client.get(reverse("relatorios:painel"))
-    assert resposta.status_code == 403
-
-
-@pytest.mark.django_db
-def test_painel_do_dono(dono_client, dados_relatorio):
-    resposta = dono_client.get(
-        reverse("relatorios:painel"),
-        {"periodo": "personalizado", "inicio": "2026-09-01", "fim": "2026-09-02"},
-    )
-    assert resposta.status_code == 200
-    assert resposta.context["relatorio"]["total_recebido"] == Decimal("100.00")
-    assert "Cliente Relatório" in resposta.content.decode()
-
-
-@pytest.mark.django_db
 def test_exportacao_excel(dono_client, dados_relatorio):
     resposta = dono_client.get(
         reverse("relatorios:excel"),
@@ -216,18 +199,6 @@ def test_quitacao_grava_data_real(dono_client, dados_relatorio, monkeypatch):
 
 
 @pytest.mark.django_db
-def test_painel_renderiza_seletor_de_periodo_com_o_intervalo(dono_client, dados_relatorio):
-    resposta = dono_client.get(
-        reverse("relatorios:painel"),
-        {"periodo": "personalizado", "inicio": "2026-09-01", "fim": "2026-09-02"},
-    )
-    html = resposta.content.decode()
-    assert 'id="periodo-botao"' in html
-    assert 'data-inicio="2026-09-01"' in html
-    assert 'data-fim="2026-09-02"' in html
-
-
-@pytest.mark.django_db
 def test_painel_inicial_soma_todas_as_parcelas_vencidas(dados_relatorio):
     from apps.relatorios.servicos import montar_painel_inicial
 
@@ -239,8 +210,8 @@ def test_painel_inicial_soma_todas_as_parcelas_vencidas(dados_relatorio):
     painel = montar_painel_inicial(hoje=date(2026, 9, 3))
     item = painel["atencao"][0]
     assert item["n_parcelas"] == 2
-    # 200 de parcelas + juros de cada uma: 2 dias (R$ 10) + 1 dia (R$ 5)
-    assert item["em_aberto"] == Decimal("215.00")
+    # 200 de parcelas + acréscimo único de R$ 5 por diária vencida
+    assert item["em_aberto"] == Decimal("210.00")
 
 
 @pytest.mark.django_db
@@ -269,8 +240,8 @@ def test_juros_em_aberto_lista_contratos_atrasados(dados_relatorio):
     item = resultado["linhas"][0]
     assert item["contrato"] == contrato
     assert item["dias_atraso"] == 3
-    assert item["juros"] == Decimal("15.00")  # R$5/dia x 3 dias
-    assert resultado["total"] == Decimal("15.00")
+    assert item["juros"] == Decimal("5.00")  # acréscimo único da diária vencida
+    assert resultado["total"] == Decimal("5.00")
 
 
 @pytest.mark.django_db

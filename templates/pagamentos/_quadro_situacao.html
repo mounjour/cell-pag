@@ -1,0 +1,1 @@
+{% if r.quitado %}Tudo pago{% elif r.atrasadas %}Atrasado há {{ r.dias_atraso }} dia{{ r.dias_atraso|pluralize }}{% else %}Em dia{% endif %}

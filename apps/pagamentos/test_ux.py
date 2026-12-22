@@ -29,14 +29,14 @@ def plano(db):
 def test_totais_iguais_em_agenda_cliente_contrato_e_baixa(plano, auth_client):
     resumo = montar_agenda_do_dia()["linhas"][0]["resumo"]
     assert resumo["principal"] == Decimal("120")
-    assert resumo["juros"] == Decimal("15")
-    assert _painel_do_contrato(plano)["a_cobrar"] == resumo["total"] == Decimal("135")
+    assert resumo["juros"] == Decimal("10")
+    assert _painel_do_contrato(plano)["a_cobrar"] == resumo["total"] == Decimal("130")
     for nome, kwargs in [
         ("pagamentos:cobrar_hoje", {}), ("clientes:detalhe", {"pk": plano.cliente_id}),
         ("contratos:detalhe", {"pk": plano.pk}), ("pagamentos:novo", {"contrato_pk": plano.pk}),
     ]:
         html = auth_client.get(reverse(nome, kwargs=kwargs)).content.decode()
-        assert "135,00" in html and "3 parcelas: R$ 120,00" in html and "juros: R$ 15,00" in html
+        assert "130,00" in html and "3 parcelas: R$ 120,00" in html and "juros: R$ 10,00" in html
 
 
 @pytest.mark.parametrize("valor,trecho,previstos", [
@@ -79,7 +79,7 @@ def test_previa_sem_parcela_pede_correcao(plano, auth_client):
 
 @pytest.mark.parametrize("estrutura,dia,primeira,ultima", [
     ("semanal", {"dia_semana": "5"}, "07/02/2026", "14/02/2026"),  # sábados
-    ("quinzenal", {"quinzena": "semana", "dia_semana": "5"}, "14/02/2026", "28/02/2026"),  # a cada 14 dias
+    ("quinzenal", {"quinzena": "semana", "dia_semana": "5"}, "21/02/2026", "08/03/2026"),  # a cada 15 dias
     ("quinzenal", {"quinzena": "dias_mes", "dia_mes": "5", "dia_mes_2": "20"}, "20/02/2026", "05/03/2026"),
     ("mensal", {"dia_mes": "31"}, "28/02/2026", "31/03/2026"),
 ])

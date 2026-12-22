@@ -2,7 +2,7 @@
 {% load static %}
 {% block wrap_class %}wrap--wide{% endblock %}
 {% block title %}{% if form.instance.pk %}Editar contrato{% else %}Novo contrato{% endif %}{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_form.css' %}?v=4">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_form.css' %}?v=5">{% endblock %}
 
 {% block content %}
 <div class="form-centered cf">
@@ -81,20 +81,11 @@
     </details>
   </div>
 
-  {% if form.instance.pk %}
-  <section class="note previsao-form" aria-labelledby="previsao-titulo">
-    <h2 id="previsao-titulo">Confira o plano</h2>
-    <p data-previsao-texto role="status" aria-live="polite">Informe os valores e as datas para visualizar as parcelas antes de salvar.</p>
-    <p>Esta prévia descreve o plano informado. Parcelas já geradas mantêm seus valores e datas; confira-as no contrato após a edição.</p>
-    <noscript>Ative JavaScript para visualizar o resumo antes de salvar.</noscript>
-  </section>
-  {% endif %}
   <div class="form-actions">
     <button type="submit" class="btn">{% include "_icone.html" with nome="salvar" %}{% if form.instance.pk %}Salvar{% else %}Revisar cadastro{% endif %}</button>
     <a class="btn cancelar" href="{% if form.instance.pk %}{% url 'contratos:detalhe' form.instance.pk %}{% else %}{% url 'contratos:lista' %}{% endif %}">{% include "_icone.html" with nome="cancelar" %}Cancelar</a>
   </div>
 </form>
-{% if not form.instance.pk %}
 <aside class="contrato-resumo" aria-label="Resumo da cobrança ao vivo">
   <div data-previsao-card role="status" aria-live="polite">
     {# Enquanto faltam dados, mostra o que já foi preenchido (static/js/previsao_form.js). #}
@@ -110,9 +101,9 @@
       </dl>
     </section>
   </div>
-  <noscript><p class="note">Ative o JavaScript para ver o resumo ao vivo. Ele também aparece na conferência, antes de confirmar.</p></noscript>
+  {% if form.instance.pk %}<p class="note">Esta prévia descreve o plano informado. Parcelas já geradas mantêm seus valores e datas; confira-as no contrato após salvar.</p>{% endif %}
+  <noscript><p class="note">Ative o JavaScript para ver o resumo ao vivo.{% if not form.instance.pk %} Ele também aparece na conferência, antes de confirmar.{% endif %}</p></noscript>
 </aside>
-{% endif %}
 </div>
 </div>
 {% endblock %}

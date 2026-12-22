@@ -292,7 +292,7 @@ def montar_hoje(hoje: datetime.date | None = None, limite_fila: int = FILA_DE_AC
         hoje = timezone.localdate()
     agenda = montar_agenda_do_dia(hoje=hoje)
     recebido = Pagamento.objects.filter(data_pagamento=hoje).aggregate(
-        total=Coalesce(Sum("valor_pago"), ZERO), n=Count("pk")
+        total=Coalesce(Sum("valor_pago"), ZERO), juros=Coalesce(Sum("juros_pago"), ZERO), n=Count("pk")
     )
     return {
         "a_cobrar_n": len(agenda["linhas"]),
@@ -300,6 +300,7 @@ def montar_hoje(hoje: datetime.date | None = None, limite_fila: int = FILA_DE_AC
         "n_atraso": agenda["n_atraso"],
         "n_bloqueio": agenda["n_bloqueio"],
         "recebido_hoje": recebido["total"],
+        "juros_hoje": recebido["juros"],
         "recebido_hoje_n": recebido["n"],
         "fila": agenda["linhas"][:limite_fila],
         "fila_restante": max(len(agenda["linhas"]) - limite_fila, 0),
@@ -401,8 +402,10 @@ def montar_inicio_cobrancas(hoje: datetime.date, painel: dict, hoje_dados: dict)
     total_pix = sum((p.valor_pago for p in ultimos if p.forma == Pagamento.Forma.PIX), Decimal("0.00"))
     total_dinheiro = sum((p.valor_pago for p in ultimos if p.forma == Pagamento.Forma.DINHEIRO), Decimal("0.00"))
 
-    a_cobrar, recebido = hoje_dados["a_cobrar_valor"], hoje_dados["recebido_hoje"]
-    progresso = round(recebido / (recebido + a_cobrar) * 100) if (recebido + a_cobrar) > 0 else 100
+    # "A cobrar" é só o que ainda falta e já inclui juros: o recebido entra com os juros e o total do dia é a soma.
+    recebido_do_dia = hoje_dados["recebido_hoje"] + hoje_dados["juros_hoje"]
+    total_do_dia = recebido_do_dia + hoje_dados["a_cobrar_valor"]
+    progresso = round(recebido_do_dia / total_do_dia * 100) if total_do_dia > 0 else 100
 
     fila = hoje_dados["fila"]
     prioridade = fila[0] if fila and fila[0]["situacao"].dias_atraso else None
@@ -417,6 +420,8 @@ def montar_inicio_cobrancas(hoje: datetime.date, painel: dict, hoje_dados: dict)
         "vencem_hoje_abertas": sum(1 for v in venceu_hoje if not v.paga),
         "n_clientes_atraso": Vencimento.objects.em_aberto().filter(data_vencimento__lt=hoje).values("contrato__cliente").distinct().count(),
         "progresso": progresso,
+        "recebido_do_dia": recebido_do_dia,
+        "total_do_dia": total_do_dia,
         "situacoes": situacoes,
         "grafico": {"dias": dias, "marcas": marcas, "ini": ini, "fim": fim,
                     "recebido": sum((d["rec"] for d in dias), Decimal("0.00")), "previsto": sum((d["prev"] for d in dias), Decimal("0.00"))},

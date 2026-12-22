@@ -1,4 +1,5 @@
 import datetime
+import logging
 import uuid
 
 from django.contrib import messages
@@ -7,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core import signing
 from django.http import JsonResponse
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -16,8 +18,9 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from apps.arquivos import servir_anexo
 from apps.clientes.models import Cliente
 
-from .forms import ContratoForm, DocumentoContratoForm, PlanilhaPreviaForm, PrevisaoContratoForm, ResolverImportacaoForm, moeda_para_decimal
+from .forms import ContratoForm, DocumentoContratoForm, PlanilhaPreviaForm, PrevisaoContratoForm, ResolverImportacaoForm, moeda_para_decimal, erro_de_parcela_paga_no_futuro
 from . import importacao as importacao_contratos
+from .exclusao import excluir_contrato
 from .models import Contrato, DocumentoContrato, ImportacaoContratoPendente
 from .resumo import resumo_do_cadastro
 
@@ -196,6 +199,20 @@ class ImportacaoPendenciasView(LoginRequiredMixin, ListView):
         return super().get_queryset().filter(resolvida_em__isnull=True)
 
 
+class DescartarImportacaoView(LoginRequiredMixin, View):
+    """Tira pendências da lista sem criar contrato (já resolvidas por fora). Sem pk, descarta todas as abertas."""
+
+    def post(self, request, pk=None):
+        from django.utils import timezone
+
+        abertas = ImportacaoContratoPendente.objects.filter(resolvida_em__isnull=True)
+        if pk is not None:
+            abertas = abertas.filter(pk=pk)
+        n = abertas.update(resolvida_em=timezone.now())
+        messages.success(request, f"{n} pendência{'s' if n != 1 else ''} de importação descartada{'s' if n != 1 else ''}.")
+        return redirect("contratos:importacao_pendencias")
+
+
 class ResolverImportacaoView(LoginRequiredMixin, View):
     template_name = "contratos/resolver_importacao.html"
 
@@ -252,6 +269,12 @@ class ResolverImportacaoView(LoginRequiredMixin, View):
                 dias_mes = dados.get("dias_mes", "")
                 primeira = primeira_cobranca_para_vencimento(
                     datetime.date.fromisoformat(dados["vencimento"]), pagas, dados["estrutura"], dias_mes)
+                calendario = Contrato(
+                    estrutura=dados["estrutura"], data_inicio=datetime.date.fromisoformat(dados["inicio"]),
+                    primeira_cobranca=primeira, dias_cobranca_mes=dias_mes,
+                )
+                if erro := erro_de_parcela_paga_no_futuro(calendario, pagas):
+                    raise ValueError(erro)
                 contrato = Contrato.objects.create(primeira_cobranca=primeira, dias_cobranca_mes=dias_mes, cliente=cliente, aparelho=aparelho, imei=(dados.get("imei") or ""), apelido=dados["modelo"], aparelho_modelo=dados["modelo"], valor_total=total, valor_parcela=moeda_para_decimal(dados["valor"]), juros_diario=moeda_para_decimal(dados["juros"]), num_parcelas=int(dados["parcelas"]), estrutura=dados["estrutura"], data_inicio=datetime.date.fromisoformat(dados["inicio"]), proximo_vencimento=datetime.date.fromisoformat(dados["vencimento"]), observacoes=dados.get("observacoes", ""))
                 _gerar_parcelas_ao_salvar(request, contrato)
                 _registrar_parcelas_ja_pagas(request, contrato, pagas)
@@ -272,6 +295,9 @@ class ContratoListView(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         qs = super().get_queryset().select_related("cliente").order_by("cliente__nome", "apelido")
+        self.busca = self.request.GET.get("q", "").strip()
+        if self.busca:
+            qs = qs.filter(Q(apelido__icontains=self.busca) | Q(cliente__nome__icontains=self.busca))
         self.estrutura = self.request.GET.get("estrutura", "").strip()
         if self.estrutura:
             qs = qs.filter(estrutura=self.estrutura)
@@ -287,6 +313,7 @@ class ContratoListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["status_atual"] = self.status
+        ctx["busca_atual"] = self.busca
         ctx["status_opcoes"] = Contrato.Status.choices
         ctx["estrutura_atual"] = self.estrutura
         ctx["estrutura_opcoes"] = Contrato.ESTRUTURAS_ATIVAS
@@ -358,6 +385,13 @@ class ContratoDetailView(LoginRequiredMixin, DetailView):
         ctx["ver_todas"] = ver_todas
         ctx["total_venc"] = len(vencimentos)
         ctx["vencimentos_exibidos"] = _parcelas_relevantes(vencimentos, todas=ver_todas)
+        # Juros de atraso de cada parcela vencida e o total a cobrar hoje (mesma conta do Cobrar hoje e da mensagem).
+        from apps.pagamentos import acordos
+
+        hoje_local = timezone.localdate()
+        for v in ctx["vencimentos_exibidos"]:
+            v.juros_hoje = acordos.juros_a_cobrar(v, hoje_local) if v.status != v.Status.PAGO and v.data_vencimento < hoje_local else 0
+            v.total_hoje = v.saldo + v.juros_hoje
         ctx["parcela_proxima"] = contrato.parcela_em_aberto()  # a próxima a pagar: ganha destaque na tabela
         ctx["hoje"] = timezone.localdate()
         pagamentos = list(contrato.pagamentos.all())
@@ -597,16 +631,20 @@ class ContratoUpdateView(LoginRequiredMixin, UpdateView):
     template_name = "contratos/form.html"
 
     def form_valid(self, form):
+        from apps.pagamentos.parcelas import realinhar_calendario, ressincronizar_parcelas_em_aberto
+
+        quantidade = form.cleaned_data.get("parcelas_ja_pagas")
         with transaction.atomic():
+            anterior = Contrato.objects.get(pk=form.instance.pk)  # o form já alterou a instância; o banco ainda não
             response = super().form_valid(form)
             _atualizar_entrada(self.request, self.object, form)
+            if not quantidade:  # declarando parcelas já pagas, o calendário informado vale desde a parcela 1
+                realinhar_calendario(self.object, anterior)
         messages.success(self.request, "Contrato atualizado.")
         _avisar_se_parcela_nao_bate(self.request, self.object)
         _gerar_parcelas_ao_salvar(self.request, self.object)
-        from apps.pagamentos.parcelas import ressincronizar_parcelas_em_aberto
 
         n = ressincronizar_parcelas_em_aberto(self.object)
-        quantidade = form.cleaned_data.get("parcelas_ja_pagas")
         if quantidade:
             ultima = self.object.data_da_parcela(quantidade)
             self.object.gerar_vencimentos(dias_a_frente=max(60, (ultima - timezone.localdate()).days))
@@ -642,6 +680,27 @@ class ContratoQuitarView(LoginRequiredMixin, View):
             contrato.atualizar_data_prevista_quitacao()
             messages.success(request, "Contrato marcado como quitado. A cobrança para aqui.")
         return redirect("contratos:detalhe", pk=pk)
+
+
+class ContratoExcluirView(LoginRequiredMixin, View):
+    """Apaga o contrato de vez (POST), com parcelas, pagamentos e cobranças. O aparelho volta ao estoque."""
+
+    def post(self, request, pk):
+        contrato = get_object_or_404(Contrato, pk=pk)
+        cliente_pk, nome = contrato.cliente_id, contrato.apelido
+        try:
+            excluir_contrato(contrato)
+        except Exception:
+            logging.getLogger(__name__).exception("Falha ao excluir contrato %s", pk)
+            mensagem = "Não foi possível excluir o contrato. Tente novamente."
+            if request.headers.get("Accept") == "application/json":
+                return JsonResponse({"erro": mensagem}, status=500)
+            messages.error(request, mensagem)
+            return redirect("contratos:detalhe", pk=pk)
+        messages.success(request, f"Contrato {nome} excluído.")
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse({"redirect_url": reverse("clientes:detalhe", args=[cliente_pk])})
+        return redirect("clientes:detalhe", pk=cliente_pk)
 
 
 class ContratoGerarVencimentosView(LoginRequiredMixin, View):

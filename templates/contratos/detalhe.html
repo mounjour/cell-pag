@@ -3,7 +3,7 @@
 {% block title %}{{ contrato }}{% endblock %}
 
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contrato_detalhe.css' %}?v=13">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contrato_detalhe.css' %}?v=14">{% endblock %}
 
 {% block content %}
 <div class="ct">
@@ -115,7 +115,7 @@
     <dl class="lista-dados">
       <div><dt>Frequência de pagamento</dt><dd>{{ contrato.get_estrutura_display }}</dd></div>
       <div><dt>Dia de cobrança</dt><dd>{{ contrato.dia_de_cobranca }}</dd></div>
-      <div><dt>Juros por dia de atraso</dt><dd class="num">R$ {{ contrato.juros_diario|floatformat:"2g" }}</dd></div>
+      <div><dt>{% if contrato.estrutura == 'diaria' %}Acréscimo único por diária vencida{% else %}Juros por dia de atraso{% endif %}</dt><dd class="num">R$ {{ contrato.juros_diario|floatformat:"2g" }}</dd></div>
     </dl>
   </section>
 </div>
@@ -127,12 +127,17 @@
     <div class="ct-secao"><div><h2>Parcelas</h2>
     <p class="count">{{ total_venc }} parcela{{ total_venc|pluralize }} gerada{{ total_venc|pluralize }}{% if total_venc > vencimentos_exibidos|length %}, mostrando {{ vencimentos_exibidos|length }} (a partir da primeira em aberto), <a href="?todas=1">ver todas</a>{% elif ver_todas and total_venc > 24 %}, <a href="?">mostrar menos</a>{% endif %}.</p>
     </div>
+    <div class="ct-secao-acoes">
+    {% if not contrato.quitado and resumo_cobranca.juros > 0 %}
+      <a class="btn secondary" href="{% url 'pagamentos:dispensar_juros' contrato.pk %}">{% include "_icone.html" with nome="negociar" %}Dispensar juros</a>
+    {% endif %}
     {% if not contrato.quitado and contrato.valor_parcela %}
       <form method="post" action="{% url 'contratos:gerar_vencimentos' contrato.pk %}" class="ct-gerar">
         {% csrf_token %}
         <button type="submit" class="btn secondary">{% include "_icone.html" with nome="gerar" %}Gerar parcelas seguintes</button>
       </form>
     {% endif %}
+    </div>
     </div>
     <div class="andamento">
       <div class="andamento-barra" role="progressbar" aria-label="Parcelas pagas" aria-valuemin="0" aria-valuemax="{{ parcelas_total }}" aria-valuenow="{{ parcelas_pagas }}"><i style="width:{{ parcelas_pct }}%"></i></div>
@@ -148,7 +153,7 @@
               <td class="num" data-label="Data de cobrança">{{ v.data_vencimento|date:"d/m/Y" }}{% if v.data_original %}<br><small>era {{ v.data_original|date:"d/m/Y" }}</small>{% endif %}</td>
               <td class="num" data-label="Previsto">R$ {{ v.valor_previsto|floatformat:"2g" }}{% with dif=v.diferenca_do_original %}{% if dif %}<br><small title="Valor original da parcela: R$ {{ contrato.valor_parcela|floatformat:"2g" }}" class="parcela-diferenca{% if dif < 0 %} parcela-diferenca--menos{% endif %}">R$ {{ dif|floatformat:"2g"|cut:"-" }} {% if dif < 0 %}abaixo{% else %}acima{% endif %} do original{% if v.acrescimo_motivo %}, {{ v.acrescimo_motivo }}{% endif %}</small>{% endif %}{% endwith %}</td>
               <td class="num" data-label="Pago">R$ {{ v.valor_pago|floatformat:"2g" }}</td>
-              <td class="num parcela-saldo{% if v.saldo > 0 %} parcela-saldo--devido{% endif %}" data-label="Saldo">R$ {{ v.saldo|floatformat:"2g" }}</td>
+              <td class="num parcela-saldo{% if v.saldo > 0 %} parcela-saldo--devido{% endif %}" data-label="Saldo">R$ {{ v.saldo|floatformat:"2g" }}{% if v.juros_hoje %}<br><small class="parcela-juros" title="{% if contrato.estrutura == 'diaria' %}Acréscimo único por diária vencida{% else %}Juros por dia de atraso{% endif %}: R$ {{ contrato.juros_diario|floatformat:"2g" }}">+ R$ {{ v.juros_hoje|floatformat:"2g" }} de juros</small><strong class="parcela-total-hoje">R$ {{ v.total_hoje|floatformat:"2g" }} hoje</strong>{% endif %}</td>
               <td data-label="Status">{% with atraso=v.dias_em_atraso %}{% if atraso %}<span class="pill pill--icone atrasado">{% include "_icone.html" with nome="alerta" %}Atrasada, {{ atraso }} dia{{ atraso|pluralize }}</span>{% else %}<span class="pill pill--icone {{ v.status }}">{% if v.status == "pago" %}{% include "_icone.html" with nome="quitar" %}{% elif v.status == "parcial" %}{% include "_icone.html" with nome="parcial" %}{% else %}{% include "_icone.html" with nome="relogio" %}{% endif %}{{ v.get_status_display }}</span>{% endif %}{% endwith %}{% if v.ultima_baixa %}<br><small class="parcela-baixa" title="Baixa registrada por {{ v.ultima_baixa.usuario_baixa|default:'—' }}">{{ v.ultima_baixa.get_forma_display }}, {{ v.ultima_baixa.data_pagamento|date:"d/m/Y" }}{% if v.status == "parcial" %} (parcial){% endif %}</small>{% elif v.status == "pago" %}<br><small class="parcela-baixa" title="A parcela foi marcada como paga sem um pagamento registrado (ex.: importada ou ajustada à mão).">sem baixa registrada</small>{% endif %}{% if v.juros_abonado %}<br><small>juros perdoados: R$ {{ v.juros_abonado|floatformat:"2g" }}</small>{% endif %}</td>
               <td data-label="" class="parcela-acoes-celula">
                 {% if not contrato.quitado and v.status != 'pago' %}
@@ -266,7 +271,23 @@
   <div class="form-actions"><button type="submit" class="btn">{% include "_icone.html" with nome="anexo" %}Anexar documento</button></div>
 </form>
 </div>
+<div class="form-actions">
+  <button type="button" class="btn-cancelar-pix" id="abrir-excluir-contrato">{% include "_icone.html" with nome="excluir" %}Excluir contrato</button>
+</div>
+<dialog class="dialog-confirmacao" id="dialog-excluir-contrato" aria-labelledby="titulo-excluir-contrato" aria-describedby="descricao-excluir-contrato">
+  <form method="post" action="{% url 'contratos:excluir' contrato.pk %}" class="dialog-confirmacao__conteudo" data-ajax>
+    {% csrf_token %}
+    <h2 id="titulo-excluir-contrato">Excluir o contrato {{ contrato.apelido }}?</h2>
+    <p id="descricao-excluir-contrato">Parcelas, pagamentos e cobranças dele serão apagados para sempre e o aparelho volta ao estoque. Não dá para desfazer.</p>
+    <p data-erro-exclusao role="alert" hidden></p>
+    <div class="form-actions">
+      <button type="button" class="btn cancelar" data-cancelar-exclusao autofocus>Cancelar</button>
+      <button type="submit" class="btn-cancelar-pix">Excluir contrato</button>
+    </div>
+  </form>
+</dialog>
 {% endblock %}
 {% block scripts %}
+  <script src="{% static 'js/excluir_contrato.js' %}" defer></script>
   <script src="{% static 'js/contato_cobranca.js' %}" defer></script>
 {% endblock %}

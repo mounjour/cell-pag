@@ -1,7 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Aparelhos{% endblock %}
+{% block wrap_class %}wrap--wide{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/aparelhos.css' %}?v=1">{% endblock %}
 
 {% block content %}
 {# Área ao vivo: a pesquisa e os filtros trocam só este trecho, sem recarregar a página (static/js/ao_vivo.js). #}
 <div data-ao-vivo>{% include "aparelhos/_lista.html" %}</div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/segmentos.js' %}?v=4" defer></script>{% endblock %}

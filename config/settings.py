@@ -10,6 +10,9 @@ from pathlib import Path
 import environ
 from django.core.exceptions import ImproperlyConfigured
 
+import sentry_sdk
+from sentry_sdk.integrations.django import DjangoIntegration
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY_INSEGURA = "dev-inseguro-troque-no-.env"
@@ -38,9 +41,9 @@ if not DEBUG and SECRET_KEY == SECRET_KEY_INSEGURA:
 # [''], que o Django trataria como um host válido).
 ALLOWED_HOSTS = [host.strip() for host in env("ALLOWED_HOSTS") if host.strip()]
 
-# O Render publica o host real do serviço nesta variável. É a fonte da verdade
-# em produção — não use curinga (".onrender.com" aceitaria o Host de qualquer
-# app do Render). Ver docs/deploy/DEPLOY.md.
+# Host real do serviço, lido de variável de ambiente. Só o Render preenche essa
+# variável sozinho; no Coolify, o host exato precisa estar em ALLOWED_HOSTS.
+# Não use curinga (ex.: ".onrender.com" aceitaria o Host de qualquer app do Render).
 RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME", default="")
 if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
@@ -144,7 +147,7 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 # Lockout de força-bruta no login. Trava a combinação usuário+IP: mesmo que o
-# site esteja atrás do proxy do Render (IP do cliente = IP do proxy), o efeito
+# site esteja atrás de um proxy (IP do cliente = IP do proxy), o efeito
 # prático vira "trava por usuário" — e travar um usuário conhecido já inviabiliza
 # o chute online, sem risco de travar todo mundo por um IP compartilhado.
 # Reset manual: python manage.py axes_reset_username <nome>
@@ -265,7 +268,8 @@ PIX_CHAVE = env("WHATSAPP_PIX_CHAVE", default="")
 # (a Cora só informa os pagamentos pelo extrato); "fatura" = fatura Pix criada na Cora (modo antigo).
 PIX_MODO = env("PIX_MODO", default="fatura")
 # Commit publicado (o Dockerfile copia o SOURCE_COMMIT do Coolify) e repositório para conferir se está em dia com a main.
-VERSAO_PUBLICADA = env("VERSAO_PUBLICADA", default="")
+# Se o build não recebeu o argumento, usa o SOURCE_COMMIT que o Coolify também injeta no ambiente de execução.
+VERSAO_PUBLICADA = env("VERSAO_PUBLICADA", default="") or env("SOURCE_COMMIT", default="")
 REPOSITORIO_GITHUB = env("REPOSITORIO_GITHUB", default="mounjour/cell-pag")
 PIX_CHAVE = env("PIX_CHAVE", default="") or WHATSAPP_PIX_CHAVE
 PIX_RECEBEDOR_NOME = env("PIX_RECEBEDOR_NOME", default="ALISSON ERLLEN SANTOS")
@@ -334,8 +338,8 @@ CONTENT_SECURITY_POLICY = {
 }
 
 # ── Logs ─────────────────────────────────────────────────────────────────────
-# Tudo para o console (stdout) — é o que o Render captura, tanto do serviço web
-# quanto das execuções de cron (a rotina diária). Nível ajustável por env.
+# Tudo para o console (stdout) — é o que a hospedagem captura, tanto do serviço web
+# quanto das execuções agendadas (a rotina diária). Nível ajustável por env.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -361,3 +365,23 @@ LOGGING = {
         },
     },
 }
+
+# ── Monitoramento de erros (Sentry) ─────────────────────────────────────────
+# Sem DSN, o SDK fica desativado — comportamento esperado no desenvolvimento e
+# em ambientes que ainda não tenham um projeto Sentry configurado. O padrão não
+# envia PII nem coleta performance; SENTRY_TRACES_SAMPLE_RATE só deve ser
+# aumentado conscientemente, pois pode gerar volume/custo desnecessário.
+SENTRY_DSN = env("SENTRY_DSN", default="").strip()
+if SENTRY_DSN:
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        integrations=[DjangoIntegration()],
+        environment=env(
+            "SENTRY_ENVIRONMENT",
+            default="development" if DEBUG else "production",
+        ),
+        release=env("SENTRY_RELEASE", default="") or None,
+        send_default_pii=False,
+        sample_rate=env.float("SENTRY_ERROR_SAMPLE_RATE", default=1.0),
+        traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
+    )

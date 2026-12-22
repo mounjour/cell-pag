@@ -17,11 +17,11 @@ retenção dos anexos e o passo a passo para atender um pedido do titular.
 |---|---|---|
 | **Controlador** | Alisson Erllen dos Santos Silva — CPF `[a preencher]` | decide o que é coletado e por quê |
 | **Encarregado (DPO)** | Alisson Erllen dos Santos Silva — alissonerllen1@gmail.com | canal do titular e da ANPD |
-| **Operadores** | VPS na KingHost com Coolify (hospedagem), Evolution API (envio de WhatsApp), Cora (Pix) | tratam dados a mando do controlador |
+| **Operadores** | VPS na KingHost com Coolify (hospedagem), Evolution API (envio de WhatsApp), Cora (Pix), Anthropic (só quando alguém usa o conector do Claude Desktop, que leva à conversa os dados consultados) | tratam dados a mando do controlador |
 
-O sistema é de uso interno de **duas pessoas** (Yslane — financeiro; Alisson —
-dono). Não há acesso de terceiros nem venda/compartilhamento de dados para fins
-de marketing.
+O sistema é de uso interno da equipe (Yslane no financeiro; Alisson como dono).
+Novas contas só por convite do dono ou pelo Admin. Não há venda nem
+compartilhamento de dados para fins de marketing.
 
 ---
 
@@ -75,8 +75,7 @@ Regra prática:
   fazer isso em **revisão manual**, quando sobrar tempo, ou sempre que o titular
   pedir (seção 4). 5 anos cobre o prazo geral de cobrança de dívidas
   (Código Civil, art. 206) e a guarda fiscal usual.
-- **Ao remover:** apague o arquivo pela tela do contrato/pagamento ou pelo
-  admin. O registro de `Pagamento` / `DocumentoContrato` pode continuar (valor,
+- **Ao remover:** apague o arquivo pelo admin. O registro de `Pagamento` / `DocumentoContrato` pode continuar (valor,
   data, forma) — o que sai é só o arquivo. A trilha do `django-auditlog`
   registra a remoção.
 
@@ -129,8 +128,9 @@ Prazo de resposta: **até 15 dias** do pedido (LGPD art. 19, §2º). Registre a 
 
 ### Como excluir no sistema
 
-- **Anexo isolado:** botão de remover na tela do pagamento/documento, ou pelo
-  admin.
+- **Anexo isolado:** pelo admin.
+- **Pelas telas:** a ficha do cliente tem **Excluir cliente** (apaga contratos,
+  parcelas e pagamentos).
 - **Cliente + tudo ligado a ele:** admin → `Cliente` → *Delete* (o cascade
   remove contratos, vencimentos e pagamentos). **Confira antes** que não há
   obrigação de retenção pendente. Alternativa mais segura: anonimizar em vez de
@@ -144,8 +144,11 @@ Prazo de resposta: **até 15 dias** do pedido (LGPD art. 19, §2º). Registre a 
 ## 5. Medidas de segurança já aplicadas (art. 46)
 
 - HTTPS obrigatório (HSTS), cookies `Secure`/`SameSite`, redirect para HTTPS.
-- Acesso restrito a 2 contas; senha mínima de 12 caracteres; lockout de
-  força-bruta (`django-axes`); sessão expira em 12 h.
+- Contas criadas só por convite de uso único ou pelo Admin; senha mínima de 8
+  caracteres; lockout de força-bruta (`django-axes`); sessão expira em 12 h sem
+  uso (30 dias com "Manter conectado").
+- Conector do Claude Desktop com chave por pessoa (guardada só como hash),
+  revogável, e registro do que foi gravado.
 - Anexos entregues só por view autenticada, sempre como download, com CSP
   `default-src 'none'`; sem URL pública de mídia.
 - Upload validado (só pdf/jpg/png/webp, até 10 MB).

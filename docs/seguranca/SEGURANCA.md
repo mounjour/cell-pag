@@ -17,6 +17,19 @@ HTTP 429 cru — `AXES_LOCKOUT_TEMPLATE = "usuarios/bloqueado.html"` mostra uma
 página "Muitas tentativas" com o tempo de espera e como liberar. Status
 continua 429.
 
+## Mudanças depois da revisão
+
+Este documento é o retrato da revisão. O que mudou desde então:
+
+- A produção saiu do Render para a VPS com Coolify.
+- Usuários novos podem entrar por **convite** do dono (código de uso único, 48 h,
+  tentativas erradas limitadas por IP).
+- Há a API do **conector do Claude Desktop** (`/assistente/api/`), autenticada por
+  chave por pessoa (guardada como hash), revogável e com registro do que foi
+  gravado.
+- A área de relatórios virou **Financeiro** e **Juros**, restritas ao dono.
+- Sessão de 30 dias quando o usuário marca "Manter conectado".
+
 ## Já está bem resolvido (linha de base)
 
 - Templates com autoescape; **nenhum** `mark_safe` / `|safe` / `format_html` no código.

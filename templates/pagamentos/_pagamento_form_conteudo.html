@@ -1,4 +1,4 @@
-<h1>Registrar pagamento</h1>
+<header class="nf-topo"><h1>{% include "_icone.html" with nome="dinheiro" %}Registrar pagamento</h1></header>
 
 <section class="baixa-resumo" aria-label="Resumo da cobrança">
   <div class="baixa-quem">
@@ -19,15 +19,19 @@
 {% endif %}
 {% if pode_registrar %}
   {% if juros_ate_hoje %}
-    <p class="baixa-dica">Os juros do atraso (R$ {{ contrato.juros_diario|floatformat:"2g" }} por dia) já vêm preenchidos em “Juros recebidos”. Eles ficam à parte e não abatem a parcela.</p>
+    <p class="baixa-dica">Os juros do atraso (R$ {{ contrato.juros_diario|floatformat:"2g" }} {% if contrato.estrutura == 'diaria' %}uma vez por diária vencida{% else %}por dia{% endif %}) já vêm preenchidos em “Juros recebidos”. Eles ficam à parte e não abatem a parcela.</p>
   {% endif %}
   <form method="post" class="form-grid form-page" enctype="multipart/form-data" data-previsao-url="{% url 'pagamentos:previsao' contrato.pk %}">
     {% csrf_token %}
     {% if origem %}<input type="hidden" name="next" value="{{ origem }}">{% endif %}
-    {% include "_form.html" %}
+    <div class="form-section">
+      <p class="form-section-title">{% include "_icone.html" with nome="editar" %}Dados do pagamento</p>
+      {% include "_form.html" %}
+    </div>
     <section class="note previsao-form" aria-labelledby="previsao-titulo">
       <h2 id="previsao-titulo">Como ficará este pagamento</h2>
       <p data-previsao-texto role="status" aria-live="polite">Preencha a parcela e os valores para conferir a baixa antes de registrar.</p>
+      <div data-previsao-card></div>
       <noscript>A prévia precisa de JavaScript. Pagamentos menores levam a diferença à próxima parcela; pagamentos maiores abatem as seguintes.</noscript>
     </section>
     <div class="form-actions">

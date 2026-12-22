@@ -45,6 +45,16 @@ class AparelhoListView(AoVivoMixin, LoginRequiredMixin, ListView):
         ctx["status_atual"] = self.status
         ctx["status_opcoes"] = Aparelho.Status.choices
         ctx["total_disponiveis"] = Aparelho.objects.filter(contrato__isnull=True).count()
+        # Contagem de cada aba (respeita a busca, não o status escolhido).
+        base = Aparelho.objects.all()
+        if self.busca:
+            base = base.filter(Q(modelo__icontains=self.busca) | Q(imei__icontains=self.busca))
+        ctx["contagens"] = {
+            "todos": base.count(),
+            "disponivel": base.filter(contrato__isnull=True).count(),
+            "alocado": base.filter(contrato__isnull=False).exclude(contrato__status=Contrato.Status.QUITADO).count(),
+            "vendido": base.filter(contrato__status=Contrato.Status.QUITADO).count(),
+        }
         return ctx
 
 
@@ -100,7 +110,7 @@ class AparelhoExcluirView(LoginRequiredMixin, View):
         except ProtectedError:
             messages.error(
                 request,
-                f"{nome} está vinculado a um contrato e não pode ser excluído do estoque.",
+                f"{nome} está vinculado a um contrato. Exclua o contrato primeiro (o aparelho volta ao estoque) e depois exclua o aparelho.",
             )
             return redirect("aparelhos:detalhe", pk=pk)
         messages.success(request, f"{nome} excluído do estoque.")

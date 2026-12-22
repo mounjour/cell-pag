@@ -204,14 +204,17 @@ def _avisar_cliente_que_ainda_nao_caiu(comprovante: ComprovanteRecebido) -> None
 
 # ── Pix confirmado pela Cora ──────────────────────────────────────────────────
 
-def ao_confirmar_pix(cobranca: CobrancaCora, pagamento) -> None:
+def ao_confirmar_pix(cobranca: CobrancaCora, pagamento, *, confirmar: bool = True) -> None:
     """Chamado logo depois da baixa automática de um Pix: resolve os avisos de
-    comprovante da parcela e manda a confirmação ao cliente (uma vez só)."""
+    comprovante da parcela e manda a confirmação ao cliente (uma vez só).
+
+    ``confirmar=False``: quem chamou cuida da mensagem ao cliente."""
     ComprovanteRecebido.objects.filter(
         vencimento_id=cobranca.vencimento_id, status=ComprovanteRecebido.Status.AGUARDANDO
     ).update(status=ComprovanteRecebido.Status.CONFIRMADO, resolvido_em=timezone.now())
     # Depois do commit: nunca fazer chamada de rede dentro da transação da baixa.
-    transaction.on_commit(lambda: enviar_confirmacao(cobranca.pk))
+    if confirmar:
+        transaction.on_commit(lambda: enviar_confirmacao(cobranca.pk))
 
 
 def enviar_confirmacao(cobranca_id: int) -> bool:

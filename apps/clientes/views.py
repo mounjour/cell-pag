@@ -3,11 +3,13 @@ from collections import Counter
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count, ProtectedError, Q
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
+
+from apps.contratos.exclusao import excluir_cliente
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from apps.pagamentos.models import Cobranca, CobrancaCora, Pagamento
@@ -119,27 +121,14 @@ class ClienteReativarView(LoginRequiredMixin, View):
 
 
 class ClienteExcluirView(LoginRequiredMixin, View):
-    """Apaga o cliente de vez (POST) — só funciona sem nenhum contrato.
-
-    Com contrato (mesmo quitado), o banco protege o histórico financeiro
-    (`Contrato.cliente` é `on_delete=PROTECT`) e a exclusão é recusada com uma
-    mensagem explicando para usar "Arquivar" em vez de excluir.
-    """
+    """Apaga o cliente de vez (POST), junto com todos os contratos, parcelas e pagamentos dele."""
 
     def post(self, request, pk):
         cliente = get_object_or_404(Cliente, pk=pk)
         nome = cliente.nome
-        try:
-            cliente.delete()
-        except ProtectedError:
-            messages.error(
-                request,
-                f"{nome} tem contrato cadastrado (mesmo quitado) e não pode ser excluído — "
-                "isso apagaria o histórico de pagamentos. Use “Arquivar” para tirá-lo da lista "
-                "principal sem perder o histórico.",
-            )
-            return redirect("clientes:detalhe", pk=pk)
-        messages.success(request, f"{nome} excluído.")
+        contratos = excluir_cliente(cliente)
+        extra = f" e {contratos} contrato{'s' if contratos != 1 else ''}" if contratos else ""
+        messages.success(request, f"{nome}{extra} excluído{'s' if contratos else ''}.")
         return redirect("clientes:lista")
 
 
@@ -194,7 +183,42 @@ def _painel_do_contrato(contrato) -> dict:
     }
 
 
-class ClienteCreateView(LoginRequiredMixin, CreateView):
+class GruposWhatsAppView(LoginRequiredMixin, View):
+    def get(self, request):
+        from django.core import signing
+        from django.core.cache import cache
+        from apps.pagamentos.models import GrupoWhatsApp
+        from apps.pagamentos.whatsapp import consultar_grupos, WhatsAppErro
+
+        grupos = cache.get("whatsapp_grupos")
+        if grupos is None:
+            try:
+                grupos = consultar_grupos(timeout=45)["grupos"]
+            except WhatsAppErro:
+                return JsonResponse({"erro": "Não foi possível carregar os grupos."}, status=503)
+            cache.set("whatsapp_grupos", grupos, 60)
+        por_id = {g["id"]: g for g in grupos}
+        for grupo in GrupoWhatsApp.objects.all():
+            por_id.setdefault(grupo.jid, {
+                "id": grupo.jid, "nome": grupo.nome or grupo.jid,
+                "participantes": grupo.participantes or 0,
+            })
+        grupos = sorted(por_id.values(), key=lambda g: g["nome"].lower())
+        cache.set("whatsapp_grupos_antigo", grupos, 86400)
+        return JsonResponse({"grupos": [
+            {**g, "token": signing.dumps({"id": g["id"], "nome": g["nome"]}, salt="cliente-grupo")}
+            for g in grupos
+        ]})
+
+
+class ClienteGruposMixin:
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["grupos_assincronos"] = True
+        return kwargs
+
+
+class ClienteCreateView(LoginRequiredMixin, ClienteGruposMixin, CreateView):
     model = Cliente
     form_class = ClienteForm
     template_name = "clientes/form.html"
@@ -207,7 +231,7 @@ class ClienteCreateView(LoginRequiredMixin, CreateView):
         return reverse("clientes:detalhe", args=[self.object.pk])
 
 
-class ClienteUpdateView(LoginRequiredMixin, UpdateView):
+class ClienteUpdateView(LoginRequiredMixin, ClienteGruposMixin, UpdateView):
     model = Cliente
     form_class = ClienteForm
     template_name = "clientes/form.html"

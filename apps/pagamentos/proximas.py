@@ -23,8 +23,12 @@ JANELAS = (7, 14, 30)
 MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
 
 
-def proximas_cobrancas(dias: int = 14, hoje: datetime.date | None = None) -> dict:
-    """``{"dias", "grupos": [{"data", "itens", "total"}], "total", "quantidade"}`` agrupado por data."""
+def proximas_cobrancas(dias: int = 14, hoje: datetime.date | None = None, com_atraso: bool = False) -> dict:
+    """``{"dias", "grupos": [{"data", "itens", "total"}], "total", "quantidade"}`` agrupado por data.
+
+    Com ``com_atraso`` (a tela Próximas cobranças), a primeira parcela futura de quem já está em atraso leva
+    junto as parcelas atrasadas e o juros, que é o que o cliente de fato vai receber. Sem ele (relatório
+    financeiro e lembrete) o valor é só o saldo da parcela, para não contar duas vezes o que já está em atraso."""
     hoje = hoje or timezone.localdate()
     fim = hoje + datetime.timedelta(days=dias)
     parcelas = list(
@@ -39,6 +43,16 @@ def proximas_cobrancas(dias: int = 14, hoje: datetime.date | None = None) -> dic
         .values_list("vencimento_id", flat=True)
     )
     promessas = promessas_em_aberto(hoje, contrato_ids={p.contrato_id for p in parcelas})
+    # Cliente que já está em atraso: a cobrança da primeira parcela futura leva junto as atrasadas e o juros
+    # (mesma conta do "Cobrar hoje" e da mensagem), senão o valor da lista engana.
+    from .agenda import parcelas_a_cobrar, resumo_cobranca
+
+    primeira_do_contrato: dict[int, Vencimento] = {}
+    for parcela in parcelas:
+        primeira_do_contrato.setdefault(parcela.contrato_id, parcela)
+    contratos_em_atraso = {
+        cid for cid, p in primeira_do_contrato.items() if com_atraso and parcelas_a_cobrar(p.contrato, hoje)
+    }
     grupos: list[dict] = []
     for parcela in parcelas:
         if not grupos or grupos[-1]["data"] != parcela.data_vencimento:
@@ -46,10 +60,15 @@ def proximas_cobrancas(dias: int = 14, hoje: datetime.date | None = None) -> dic
                 "data": parcela.data_vencimento, "itens": [], "total": Decimal("0.00"),
                 "em_dias": (parcela.data_vencimento - hoje).days,
             })
-        grupos[-1]["itens"].append(
-            {"parcela": parcela, "suspensa": parcela.pk in suspensas, "promessa": promessas.get(parcela.contrato_id)}
-        )
-        grupos[-1]["total"] += parcela.saldo
+        item = {
+            "parcela": parcela, "suspensa": parcela.pk in suspensas, "promessa": promessas.get(parcela.contrato_id),
+            "valor": parcela.saldo, "em_atraso": Decimal("0.00"), "atrasadas_n": 0,
+        }
+        if parcela.contrato_id in contratos_em_atraso and primeira_do_contrato[parcela.contrato_id] is parcela:
+            r = resumo_cobranca(parcela.contrato, parcela.data_vencimento)
+            item.update(valor=r["total"], em_atraso=r["total"] - parcela.saldo, atrasadas_n=max(r["quantidade"] - 1, 0))
+        grupos[-1]["itens"].append(item)
+        grupos[-1]["total"] += item["valor"]
     por_data = {g["data"]: g for g in grupos}
     calendario = []
     for n in range(1, dias + 1):
@@ -70,14 +89,22 @@ def proximas_cobrancas(dias: int = 14, hoje: datetime.date | None = None) -> dic
 
 
 def contratos_sem_parcelas(ate: datetime.date) -> list:
-    """Contratos ativos cujas parcelas geradas acabam antes de ``ate`` embora ainda faltem parcelas.
+    """Contratos ativos cuja próxima parcela prevista cai até ``ate``.
 
-    Normalmente a rotina gera as parcelas com ~60 dias de antecedência; se aparece alguém aqui, as
-    cobranças dele não estão na lista acima e a geração precisa rodar (botão "Gerar parcelas").
+    A data gravada em um vencimento pode ter sido antecipada/remarcada. Portanto, não usamos a
+    maior ``data_vencimento`` gerada para decidir se falta geração: isso produziria um falso alerta
+    quando a última parcela foi antecipada, embora a próxima parcela do cronograma ainda esteja
+    fora da janela. A próxima data deve ser calculada pelo número da próxima parcela.
     """
-    return list(
+    candidatos = list(
         Contrato.objects.exclude(status=Contrato.Status.QUITADO).exclude(valor_parcela__isnull=True)
-        .annotate(geradas=Count("vencimentos"), ultima=Max("vencimentos__data_vencimento"))
-        .filter(num_parcelas__gt=F("geradas"), ultima__lte=ate)
+        .annotate(geradas=Count("vencimentos"), ultima_numero=Max("vencimentos__numero"))
+        .filter(num_parcelas__gt=F("geradas"))
         .select_related("cliente").order_by("cliente__nome")
     )
+    resultado = []
+    for contrato in candidatos:
+        proximo_numero = (contrato.ultima_numero or 0) + 1
+        if contrato.data_da_parcela(proximo_numero) <= ate:
+            resultado.append(contrato)
+    return resultado

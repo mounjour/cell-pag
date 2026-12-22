@@ -275,14 +275,14 @@ def test_telas_exigem_login(parcela):
     assert not Acordo.objects.exists()
 
 
-def test_baixa_sugere_o_total_das_parcelas_em_atraso(auth_client, cliente):
+def test_baixa_sugere_so_a_parcela_mais_antiga(auth_client, cliente):
     ct = novo_contrato(cliente, estrutura=Contrato.Estrutura.MENSAL, valor_parcela="300.00", num_parcelas=3, juros_diario=Decimal("5.00"))
     for numero, dias in ((1, 10), (2, 2)):
         Vencimento.objects.create(contrato=ct, numero=numero, data_vencimento=HOJE() - datetime.timedelta(days=dias),
                                   valor_previsto=Decimal("300.00"))
     form = auth_client.get(reverse("pagamentos:novo", args=[ct.pk])).context["form"]
-    assert form.initial["valor_pago"] == "600,00" and form.initial["juros_pago"] == "60,00"  # 50 + 10 de juros
-    assert "1 + 2" in form.fields["valor_pago"].help_text
+    assert form.initial["valor_pago"] == "300,00" and form.initial["juros_pago"] == "50,00"
+    assert form.initial["quantidade"] == 1
 
 
 def test_baixa_deixa_escolher_quantas_parcelas_quita(auth_client, cliente):
@@ -302,3 +302,70 @@ def test_diferenca_do_original_aparece_na_parcela_reduzida(parcela):
     parcela.save()
     parcela = _recarrega(parcela)
     assert parcela.diferenca_do_original == Decimal("-50.00")
+
+
+# ── dispensar juros de várias parcelas ─────────────────────────────────────
+
+@pytest.fixture
+def diario(cliente):
+    """Diário de 33,50 com três diárias vencidas (5,00 de juros cada) e uma que vence hoje."""
+    ct = novo_contrato(cliente, valor_parcela="33.50", num_parcelas=30, juros_diario=Decimal("5.00"))
+    for numero, dias in enumerate((3, 2, 1, 0), start=1):
+        Vencimento.objects.create(contrato=ct, numero=numero, valor_previsto=Decimal("33.50"),
+                                  data_vencimento=timezone.localdate() - datetime.timedelta(days=dias))
+    return ct
+
+
+def _abonos(contrato):
+    return [v.juros_abonado for v in contrato.vencimentos.order_by("numero")]
+
+
+@pytest.mark.parametrize("numeros, valor, esperado", [
+    (None, None, ["5", "5", "5", "0"]),
+    ([2, 3], None, ["0", "5", "5", "0"]),
+    (None, "7.00", ["5", "2", "0", "0"]),
+    ([3], "2.00", ["0", "0", "2", "0"]),
+])
+def test_dispensa_em_lote(diario, numeros, valor, esperado):
+    feitos, _ = acordos.dispensar_juros(diario, numeros=numeros, valor=Decimal(valor) if valor else None)
+    assert _abonos(diario) == [Decimal(e) for e in esperado]
+    assert len(feitos) == sum(e != "0" for e in esperado)
+
+
+@pytest.mark.parametrize("numeros, valor", [([4], None), ([], None), (None, "15.01"), (None, "0.00")])
+def test_dispensa_em_lote_recusa_pedido_invalido_sem_gravar(diario, numeros, valor):
+    with pytest.raises(acordos.AcordoInvalido):
+        acordos.dispensar_juros(diario, numeros=numeros, valor=Decimal(valor) if valor else None)
+    assert not Acordo.objects.exists() and not any(_abonos(diario))
+
+
+def test_dispensa_de_parcela_nova_atualiza_o_pix_da_mais_antiga(diario, settings):
+    from apps.pagamentos.pix_cora import obter_ou_criar_cobranca
+
+    settings.PIX_MODO = "estatico"
+    settings.PIX_CHAVE, settings.PIX_RECEBEDOR_NOME, settings.PIX_RECEBEDOR_CIDADE = "pix@x.com", "Loja", "Fortaleza"
+    pix = obter_ou_criar_cobranca(diario.vencimentos.get(numero=1))
+    assert pix.valor == Decimal("149.00")
+    acordos.dispensar_juros(diario, numeros=[3])
+    pix.refresh_from_db()
+    assert pix.valor == Decimal("144.00")
+
+
+def test_dispensar_juros_pela_tela(auth_client, diario):
+    url = reverse("pagamentos:dispensar_juros", args=[diario.pk])
+    assert url in auth_client.get(reverse("contratos:detalhe", args=[diario.pk])).content.decode()
+    html = auth_client.get(url).content.decode()
+    assert "Juros hoje: R$ 15,00" in html and html.count("checked") == 3
+
+    recusado = auth_client.post(url, {"valor": "", "nota": ""})  # nenhuma parcela marcada
+    assert "Escolha ao menos uma parcela" in recusado.content.decode()
+
+    resposta = auth_client.post(url, {"parcelas": ["1", "2"], "valor": "7,00", "nota": "telefone"})
+    assert resposta.status_code == 302
+    assert _abonos(diario) == [Decimal("5"), Decimal("2"), Decimal("0"), Decimal("0")]
+
+
+def test_dispensar_juros_exige_login(client, diario):
+    resposta = client.post(reverse("pagamentos:dispensar_juros", args=[diario.pk]), {"parcelas": ["1"]})
+    assert resposta.status_code == 302 and "/entrar/" in resposta["Location"]
+    assert not Acordo.objects.exists()

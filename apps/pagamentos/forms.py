@@ -40,7 +40,7 @@ class PagamentoForm(forms.ModelForm):
         label="Quantas parcelas este pagamento quita?", required=False, coerce=int, empty_value=None, choices=[],
     )
     recebido = forms.IntegerField(required=False, widget=forms.HiddenInput)  # entrada do extrato da Cora que originou o pagamento
-    field_order = ["recebido", "vencimento", "quantidade", "data_pagamento", "valor_pago", "juros_pago", "forma", "comprovante", "observacao"]
+    field_order = ["recebido", "vencimento", "quantidade", "data_pagamento", "forma", "valor_pago", "juros_pago", "comprovante", "observacao"]
 
     class Meta:
         model = Pagamento
@@ -80,21 +80,11 @@ class PagamentoForm(forms.ModelForm):
             from .agenda import parcelas_a_cobrar
 
             parcelas = parcelas_a_cobrar(contrato, timezone.localdate())
-            if len(parcelas) > 1 and parcelas[0].numero == primeira.numero:
-                # Várias parcelas vencidas: sugere o total delas (como o Pix já cobra). O valor que passa da
-                # parcela mais antiga abate e quita as seguintes sozinho.
-                valor = sum((p.saldo for p in parcelas), Decimal("0.00"))
-                juros = sum((p.juros for p in parcelas), Decimal("0.00"))
-                numeros = " + ".join(str(p.numero) for p in parcelas)
-                self.fields["valor_pago"].help_text = (
-                    f"Sugerido: as parcelas {numeros} somadas, como a cobrança automática faz. "
-                    f"Se o cliente pagou só a parcela {primeira.numero}, troque pelo valor dela."
-                )
-            else:
-                valor = primeira.saldo
-                juros = next((p.juros for p in parcelas if p.numero == primeira.numero), Decimal("0.00"))
+            # Sugere só a parcela mais antiga, mesmo com outras vencidas: quem recebeu mais escolhe a quantidade.
+            valor = primeira.saldo
+            juros = next((p.juros for p in parcelas if p.numero == primeira.numero), Decimal("0.00"))
             if "quantidade" in self.fields:
-                self.initial.setdefault("quantidade", len(parcelas) if len(parcelas) > 1 else 1)
+                self.initial.setdefault("quantidade", 1)
             self.initial.setdefault("valor_pago", _formata_moeda(valor))
             self.initial.setdefault("juros_pago", _formata_moeda(juros))
             self.initial.setdefault("data_pagamento", timezone.localdate())
@@ -120,10 +110,8 @@ class PagamentoForm(forms.ModelForm):
 
     @staticmethod
     def _rotulo_parcela(venc: Vencimento) -> str:
-        return (
-            f"Parcela {venc.numero} · cobrança {venc.data_vencimento:%d/%m/%Y} · "
-            f"falta R$ {venc.saldo:.2f}".replace(".", ",")
-        )
+        # Curto para caber no campo sem cortar o valor.
+        return f"Nº {venc.numero}, {venc.data_vencimento:%d/%m/%Y}, falta R$ {_formata_moeda(venc.saldo)}"
 
     def clean_valor_pago(self):
         valor = moeda_para_decimal(self.cleaned_data.get("valor_pago"))
@@ -262,6 +250,42 @@ class AcordoPerdaoForm(forms.Form):
             valor = moeda_para_decimal(self.cleaned_data.get("juros"))
         except forms.ValidationError:
             raise forms.ValidationError("Informe um valor válido, ex.: 25,00.") from None
+        if valor is None or valor <= 0:
+            raise forms.ValidationError("Informe um valor maior que zero.")
+        return valor
+
+
+class DispensarJurosForm(forms.Form):
+    """Dispensar juros de várias parcelas. Sem ``valor``, zera os juros das marcadas."""
+
+    parcelas = forms.TypedMultipleChoiceField(
+        coerce=int, required=False, widget=forms.CheckboxSelectMultiple, label="Parcelas",
+    )
+    valor = forms.CharField(
+        label="Valor a dispensar (R$, opcional)", required=False,
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "todo o juros", "class": "money"}),
+        help_text="Em branco, dispensa todo o juros das parcelas marcadas. Com valor, abate das mais antigas.",
+    )
+    nota = forms.CharField(
+        label="Anotação (opcional)", required=False, max_length=200,
+        widget=forms.TextInput(attrs={"placeholder": "Ex.: acordo por telefone"}),
+    )
+
+    def __init__(self, *args, com_juros=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["parcelas"].choices = [
+            (v.numero, f"Parcela {v.numero} · {v.data_vencimento:%d/%m/%Y} · juros R$ {f'{juros:.2f}'.replace('.', ',')}")
+            for v, juros in com_juros
+        ]
+
+    def clean_valor(self):
+        texto = (self.cleaned_data.get("valor") or "").strip()
+        if not texto:
+            return None
+        try:
+            valor = moeda_para_decimal(texto)
+        except forms.ValidationError:
+            raise forms.ValidationError("Informe um valor válido, ex.: 15,00.") from None
         if valor is None or valor <= 0:
             raise forms.ValidationError("Informe um valor maior que zero.")
         return valor

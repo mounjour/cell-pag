@@ -8,6 +8,7 @@ texto livre, então não há mais templates aprovados: a mensagem montada em
 import json
 import logging
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -98,14 +99,14 @@ def _extrair_id_mensagem(dados: dict) -> str:
     return identificador
 
 
-def _chamar_evolution_get(caminho: str, consulta: dict | None = None):
+def _chamar_evolution_get(caminho: str, consulta: dict | None = None, timeout: int = 15):
     base_url, api_key, instancia = _config_evolution()
     url = f"{base_url}{caminho}/{urllib.parse.quote(instancia)}"
     if consulta:
         url += "?" + urllib.parse.urlencode(consulta)
     requisicao = urllib.request.Request(url, headers={"apikey": api_key})
     try:
-        with urllib.request.urlopen(requisicao, timeout=15) as resposta:
+        with urllib.request.urlopen(requisicao, timeout=timeout) as resposta:
             return json.loads(resposta.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detalhe = exc.read().decode("utf-8", errors="replace")[:500]
@@ -116,7 +117,7 @@ def _chamar_evolution_get(caminho: str, consulta: dict | None = None):
         raise WhatsAppErro("Falha de comunicação com a Evolution API.") from exc
 
 
-def consultar_grupos() -> dict:
+def consultar_grupos(timeout: int = 15) -> dict:
     """Pergunta à Evolution quais grupos o número conectado tem, sem cache e **levantando** o erro (usado no diagnóstico).
 
     Devolve ``{"grupos": [{"id", "nome", "participantes"}] por nome, "recebidos": quantos itens a Evolution mandou,
@@ -124,7 +125,8 @@ def consultar_grupos() -> dict:
     if settings.WHATSAPP_PROVIDER.lower().strip() != "evolution":
         raise WhatsAppErro("Modo simulação (WHATSAPP_PROVIDER != evolution): não há grupos para listar.")
     inicio = time.monotonic()
-    dados = _chamar_evolution_get("/group/fetchAllGroups", {"getParticipants": "false"})
+    argumentos = {"timeout": timeout} if timeout != 15 else {}
+    dados = _chamar_evolution_get("/group/fetchAllGroups", {"getParticipants": "false"}, **argumentos)
     itens = dados if isinstance(dados, list) else []
     grupos = sorted(
         (
@@ -155,14 +157,67 @@ def grupos_do_whatsapp(forcar: bool = False) -> list[dict] | None:
     guardado = cache.get("whatsapp_grupos")
     if guardado is not None:
         return guardado
+    if forcar:
+        return _buscar_e_guardar_grupos()
+    # A Evolution pode levar vários segundos (ou até o timeout): a página nunca espera. Com uma cópia antiga,
+    # usa ela na hora; sem nenhuma (só logo após subir, antes da pré-carga), espera uma vez. A lista é
+    # renovada em segundo plano (e já é pré-carregada quando o servidor sobe: ver aquecer_whatsapp).
+    antigo = cache.get("whatsapp_grupos_antigo")
+    if antigo is not None:
+        _renovar_grupos_em_segundo_plano()
+        return antigo
+    if cache.get("whatsapp_grupos_falhou"):
+        return None  # a Evolution acabou de falhar: não faz ninguém esperar de novo
+    return _buscar_e_guardar_grupos()
+
+
+def aquecer_whatsapp() -> None:
+    """Pré-carrega, em segundo plano, a lista de grupos e o estado do WhatsApp (chamado quando o servidor sobe)."""
+    from .badge import status_whatsapp
+
+    _renovar_grupos_em_segundo_plano()
+    status_whatsapp()
+
+
+def _buscar_e_guardar_grupos() -> list[dict] | None:
+    from django.core.cache import cache
+
     try:
         grupos = consultar_grupos()["grupos"]
     except WhatsAppErro as exc:
         logger.warning("Não consegui listar os grupos do WhatsApp: %s", exc)
+        cache.set("whatsapp_grupos_falhou", True, 30)
         return None
     grupos = grupos + _grupos_vistos_fora_da_lista({g["id"] for g in grupos})
     cache.set("whatsapp_grupos", grupos, 60)
+    cache.set("whatsapp_grupos_antigo", grupos, 60 * 60 * 24)
     return grupos
+
+
+_renovando_grupos = threading.Lock()
+
+
+def _renovar_grupos_em_segundo_plano() -> None:
+    """Renova a lista de grupos numa thread, sem segurar a página. Uma renovação por vez."""
+    if not _renovando_grupos.acquire(blocking=False):
+        return
+
+    def trabalho():
+        from django.core.cache import cache
+        from django.db import connection
+
+        try:
+            antigo = cache.get("whatsapp_grupos_antigo")
+            if antigo is not None:
+                cache.set("whatsapp_grupos", antigo, 20)  # evita novas tentativas em enxurrada
+            _buscar_e_guardar_grupos()
+        except Exception:
+            logger.warning("Falha ao renovar a lista de grupos do WhatsApp.", exc_info=True)
+        finally:
+            connection.close()
+            _renovando_grupos.release()
+
+    threading.Thread(target=trabalho, daemon=True).start()
 
 
 def _grupos_vistos_fora_da_lista(ja_listados: set) -> list[dict]:
@@ -191,7 +246,7 @@ def obter_status_conexao() -> str:
     """
     if settings.WHATSAPP_PROVIDER.lower().strip() != "evolution":
         return "simulado"
-    dados = _chamar_evolution_get("/instance/connectionState")
+    dados = _chamar_evolution_get("/instance/connectionState", timeout=6)
     return (dados.get("instance") or {}).get("state", "")
 
 

@@ -200,6 +200,39 @@
   .ic-list > [data-f]:not([hidden]), [data-ic-lista] .ic-mini[data-f]:not([hidden]) { animation: ic-troca .22s ease-out backwards; }
 }
 
+/* Ícones nos botões da tela inicial (nada de só texto); ligar e WhatsApp viram botões redondos só de ícone. */
+.ic-btn .icone { width: 18px; height: 18px; flex: none; }
+.ic-btn.sm .icone { width: 16px; height: 16px; }
+.ic-pr-actions .contato-vias, .ic-acts .contato-vias { display: inline-flex; gap: 8px; align-items: center; }
+.ic-pr-actions .icon-btn { width: 44px; height: 44px; }
+.ic-acts .icon-btn { width: 36px; height: 36px; }
+.ic-acts .icon-btn svg { width: 18px; height: 18px; }
+
+/* Botões redondos de ligar e WhatsApp nas cores desta tela: fundo branco, borda fina e ícone verde da marca. */
+.ic .icon-btn--phone, .ic .icon-btn--wa {
+  background: var(--ic-surface); border: 1px solid var(--ic-line); color: var(--ic-brand);
+}
+.ic .icon-btn--phone:hover, .ic .icon-btn--wa:hover { background: var(--ic-brand-soft); border-color: var(--ic-brand); color: var(--ic-brand); }
+.ic .ic-btn.primary .icone { color: inherit; }
+.ic-pr-row h2 a, .ic-device a, .ic-info b a { color: var(--ic-ink); }
+.ic-pr-row h2 a:hover, .ic-device a:hover, .ic-info b a:hover { color: var(--ic-brand); text-decoration: underline; }
+.ic-device a { color: var(--ic-muted); }
+
+/* Cartão inteiro clicável: o link do nome cobre o cartão; os botões de ação ficam por cima. */
+.ic-item { position: relative; cursor: pointer; }
+.ic-item .ic-info b a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ic-item .ic-acts { position: relative; z-index: 1; }
+.ic-item .ic-info b a:hover { text-decoration: none; }
+.ic-item:hover .ic-info b a { color: var(--ic-brand); }
+
+/* Parcela já paga: mesmo tamanho e formato do botão "Registrar pagamento", mas cinza, opaco e sem ação. */
+.ic-feito { background: var(--ic-line); color: var(--ic-muted); border-color: var(--ic-line); opacity: .7; cursor: default; pointer-events: none; }
+
+/* Status dos serviços: ícone do serviço, verde quando está bem e vermelho em alerta (no lugar da bolinha). */
+.ic-status .ic-dot { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 8px; background: var(--ic-ok-soft); color: var(--ic-ok); box-shadow: none; vertical-align: middle; }
+.ic-status .ic-dot .icone { width: 16px; height: 16px; }
+.ic-status.alerta .ic-dot { background: var(--ic-danger-soft); color: var(--ic-danger); box-shadow: none; }
+
 /* Ícones dentro de botões e etiquetas */
 .ic-btn .icone { width: 17px; height: 17px; }
 .ic-btn.sm .icone { width: 16px; height: 16px; }

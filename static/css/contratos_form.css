@@ -77,3 +77,4 @@
 .cf .resumo-espera .preenchido dd { color: var(--ink); font-weight: 650; }
 /* Os dois botões lado a lado, acima da barra de baixo do celular (o Cancelar ficava escondido atrás dela) */
 @media (max-width: 640px) { .cf .form-page .form-actions .btn { flex: 1.6; width: auto; } .cf .form-page .form-actions .btn.cancelar { flex: 1; } }
+.cf .contrato-resumo > .note { margin: 12px 0 0; }

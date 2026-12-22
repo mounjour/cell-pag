@@ -16,13 +16,14 @@
   <script src="{% static 'js/formularios.js' %}?v=5" defer></script>
   <script src="{% static 'js/mascaras.js' %}?v=1" defer></script>
   {% if user.is_authenticated %}<script src="{% static 'js/conexoes_vivo.js' %}?v=7" defer></script>{% endif %}
-  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261222-toque">
-  <link rel="stylesheet" href="{% static 'css/workspace.css' %}?v=20261104-sem-graficos">
-  <link rel="stylesheet" href="{% static 'css/shell.css' %}?v=20261222-titulos">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261222-junto">
+  <link rel="stylesheet" href="{% static 'css/carregando.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/workspace.css' %}?v=20261202-quadro-baixa">
+  <link rel="stylesheet" href="{% static 'css/shell.css' %}?v=20261222-junto">
   {% block extra_styles %}{% endblock %}
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/animacoes.css' %}?v=2">
-  <link rel="stylesheet" href="{% static 'css/componentes.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/componentes.css' %}?v=5">
 </head>
 <body class="{% block body_class %}{% if user.is_authenticated %}app-shell{% else %}auth-shell{% endif %}{% endblock %}"{% if user.is_authenticated %} data-conexoes-status-url="{% url 'pagamentos:conexoes_status' %}" data-conexoes-url="{% url 'pagamentos:conexoes' %}"{% endif %}>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -54,7 +55,6 @@
       {% if user.is_dono %}
       <p class="nav-grupo">Análise</p>
       <a href="{% url 'relatorios:financeiro' %}"{% if pagina == 'financeiro' %} class="active" aria-current="page"{% endif %}>{% include "_icone.html" with nome="financeiro" %}<span>Financeiro</span></a>
-      <a href="{% url 'relatorios:painel' %}"{% if secao == 'relatorios' and pagina != 'inicio' and pagina != 'juros' and pagina != 'financeiro' %} class="active" aria-current="page"{% endif %}>{% include "_icone.html" with nome="relatorios" %}<span>Relatórios</span></a>
       <a href="{% url 'relatorios:juros' %}"{% if pagina == 'juros' %} class="active" aria-current="page"{% endif %}>{% include "_icone.html" with nome="juros" %}<span>Juros</span></a>
       {% endif %}
     </nav>
@@ -68,6 +68,7 @@
         </summary>
         <div class="menu-painel">
           <div class="menu-quem"><strong>{{ user.nome_completo }}</strong><span>{{ user.email }}</span></div>
+          {% if user.is_dono %}<a class="menu-item" href="{% url 'usuarios:convites' %}">{% include "_icone.html" with nome="adicionar" %}<span>Convidar usuário</span></a>{% endif %}
           {% if user.is_staff %}<a class="menu-item" href="/admin/">{% include "_icone.html" with nome="admin" %}<span>Administração</span></a>{% endif %}
           <a class="menu-item" href="{% url 'usuarios:ajuda' %}">{% include "_icone.html" with nome="busca" %}<span>Ajuda</span></a>
           <a class="menu-item" href="{% url 'usuarios:termos' %}">{% include "_icone.html" with nome="termos" %}<span>Termos e privacidade</span></a>
@@ -123,6 +124,7 @@
         </summary>
         <div class="menu-painel">
           <div class="menu-quem"><strong>{{ user.nome_completo }}</strong><span>{{ user.email }}</span></div>
+          {% if user.is_dono %}<a class="menu-item" href="{% url 'usuarios:convites' %}">{% include "_icone.html" with nome="adicionar" %}<span>Convidar usuário</span></a>{% endif %}
           {% if user.is_staff %}<a class="menu-item" href="/admin/">{% include "_icone.html" with nome="admin" %}<span>Administração</span></a>{% endif %}
           <a class="menu-item" href="{% url 'usuarios:ajuda' %}">{% include "_icone.html" with nome="busca" %}<span>Ajuda</span></a>
           <a class="menu-item" href="{% url 'usuarios:termos' %}">{% include "_icone.html" with nome="termos" %}<span>Termos e privacidade</span></a>
@@ -152,7 +154,6 @@
         <a class="menu-item" href="{% url 'aparelhos:lista' %}">{% include "_icone.html" with nome="aparelhos" %}<span>Aparelhos</span></a>
         <a class="menu-item" href="{% url 'pagamentos:conexoes' %}">{% include "_icone.html" with nome="conexoes" %}<span>Conexões</span><span class="selo selo--alerta" data-whatsapp-selo{% if not whatsapp_desconectado %} hidden{% endif %}><span class="sr-only">WhatsApp desconectado</span><span aria-hidden="true">!</span></span></a>
         {% if user.is_dono %}<a class="menu-item" href="{% url 'relatorios:financeiro' %}">{% include "_icone.html" with nome="financeiro" %}<span>Financeiro</span></a>
-        <a class="menu-item" href="{% url 'relatorios:painel' %}">{% include "_icone.html" with nome="relatorios" %}<span>Relatórios</span></a>
         <a class="menu-item" href="{% url 'relatorios:juros' %}">{% include "_icone.html" with nome="juros" %}<span>Juros</span></a>{% endif %}
       </div>
     </details>
@@ -165,12 +166,14 @@
     {% include "_mensagens.html" %}
     {% block content %}{% endblock %}
   </main>
-  <script src="{% static 'js/voltar.js' %}" defer></script>
-  <script src="{% static 'js/confirmar_envio.js' %}?v=2" defer></script>
-  <script src="{% static 'js/linha_clicavel.js' %}?v=1" defer></script>
-  {% if user.is_authenticated %}  <script src="{% static 'js/menu.js' %}?v=6" defer></script>
-  <script src="{% static 'js/busca.js' %}" defer></script>
+  <script src="{% static 'js/voltar.js' %}?v=20261202" defer></script>
+  <script src="{% static 'js/confirmar_envio.js' %}?v=3" defer></script>
+  <script src="{% static 'js/linha_clicavel.js' %}?v=2" defer></script>
+  {% if user.is_authenticated %}  <script src="{% static 'js/menu.js' %}?v=7" defer></script>
+  <script src="{% static 'js/busca.js' %}?v=4" defer></script>
   <script src="{% static 'js/ao_vivo.js' %}?v=3" defer></script>{% endif %}
+  {# Depois do ao_vivo.js: quando a troca é sem recarregar, o esqueleto de carregamento não aparece. #}
+  <script src="{% static 'js/carregando.js' %}?v=2" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* Sugestões da busca enquanto se digita (campo do topo, no computador).
-   - Só busca a partir de 2 caracteres, com espera de 200 ms entre as teclas;
+   - Só busca a partir de 2 caracteres, sem espera entre as teclas;
      uma resposta antiga nunca sobrescreve uma mais nova.
    - Teclado: ↓/↑ escolhem, Enter abre o escolhido (sem escolha, vai para a
      página de resultados), Esc fecha.
@@ -98,11 +98,26 @@
     ativo = -1;
   }
 
+  /* Enquanto a resposta não chega, mostra linhas sombreadas no lugar das sugestões. */
+  function esqueleto() {
+    lista.textContent = "";
+    itens = [];
+    for (var i = 0; i < 3; i++) {
+      var linha = document.createElement("div");
+      linha.className = "sk";
+      linha.style.cssText = "height:38px;margin:6px 10px;";
+      lista.appendChild(linha);
+    }
+    lista.hidden = false;
+    campo.setAttribute("aria-expanded", "true");
+  }
+
   function buscar() {
     var q = campo.value.trim();
     if (q.length < MINIMO) { fechar(); return; }
     if (pedido) pedido.abort();
     pedido = new AbortController();
+    esqueleto();
     fetch(urlSugestoes + "?q=" + encodeURIComponent(q), {
       credentials: "same-origin",
       headers: { Accept: "application/json" },
@@ -112,12 +127,12 @@
       .then(function (dados) {
         if (dados.q === campo.value.trim()) desenhar(dados); // ignora resposta velha
       })
-      .catch(function () { /* cancelada ou sem rede: o Enter ainda leva à página de resultados */ });
+      .catch(function (e) { if (!e || e.name !== "AbortError") fechar(); /* sem rede: o Enter ainda leva à página de resultados */ });
   }
 
   campo.addEventListener("input", function () {
     clearTimeout(espera);
-    espera = setTimeout(buscar, 200);
+    buscar(); // sem espera: o sombreado aparece na hora e a resposta mais nova vence
   });
 
   campo.addEventListener("focus", function () {
@@ -141,7 +156,8 @@
       marcar(ativo <= 0 ? itens.length - 1 : ativo - 1);
     } else if (ev.key === "Enter" && ativo >= 0) {
       ev.preventDefault();
-      window.location.href = itens[ativo].href;
+      if (window.navegarCarregando) window.navegarCarregando(itens[ativo].href);
+      else window.location.href = itens[ativo].href;
     }
   });
 

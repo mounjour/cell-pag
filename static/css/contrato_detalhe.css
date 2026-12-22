@@ -94,6 +94,7 @@
 /* Título das parcelas com o botão ao lado */
 .ct .ct-secao { align-items: center; }
 .ct .ct-secao .count { margin-top: 2px; }
+.ct-secao-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .ct .ct-gerar { margin: 0; }
 /* Ações da parcela: um botão (em destaque só na próxima a pagar) e o resto no menu "mais" */
 .ct .parcelas-tabela td.parcela-acoes-celula .parcela-acoes { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; width: auto; max-width: none; margin: 0; }

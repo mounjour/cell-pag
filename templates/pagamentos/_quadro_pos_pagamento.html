@@ -1,0 +1,31 @@
+{% if depois %}
+<h3>Como ficará o contrato</h3>
+<table class="quadro-pos">
+  <thead><tr><th scope="col"><span class="sr-only">Item</span></th><th scope="col" class="num">Agora</th><th scope="col" class="num">Depois</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Parcelas pagas</th>
+      <td class="num">{{ antes.pagas }}{% if antes.total_parcelas %} de {{ antes.total_parcelas }}{% endif %}</td>
+      <td class="num">{{ depois.pagas }}{% if depois.total_parcelas %} de {{ depois.total_parcelas }}{% endif %}</td></tr>
+    <tr><th scope="row">Falta pagar no contrato</th>
+      <td class="num">R$ {{ antes.falta|floatformat:"2g" }}</td>
+      <td class="num">R$ {{ depois.falta|floatformat:"2g" }}</td></tr>
+    <tr><th scope="row">Parcelas em atraso</th>
+      <td class="num">{{ antes.atrasadas }}</td>
+      <td class="num">{{ depois.atrasadas }}</td></tr>
+    <tr><th scope="row">Juros a cobrar hoje</th>
+      <td class="num">R$ {{ antes.juros|floatformat:"2g" }}</td>
+      <td class="num">R$ {{ depois.juros|floatformat:"2g" }}</td></tr>
+    <tr><th scope="row">Total a cobrar hoje</th>
+      <td class="num">R$ {{ antes.a_cobrar|floatformat:"2g" }}</td>
+      <td class="num">R$ {{ depois.a_cobrar|floatformat:"2g" }}</td></tr>
+    <tr><th scope="row">Próxima parcela a pagar</th>
+      <td class="num">{% include "pagamentos/_quadro_proxima.html" with p=antes.proxima %}</td>
+      <td class="num">{% include "pagamentos/_quadro_proxima.html" with p=depois.proxima %}</td></tr>
+    <tr><th scope="row">Situação</th>
+      <td class="num">{% include "pagamentos/_quadro_situacao.html" with r=antes %}</td>
+      <td class="num">{% include "pagamentos/_quadro_situacao.html" with r=depois %}</td></tr>
+  </tbody>
+</table>
+{% else %}
+<p class="resumo-vazio">Preencha a parcela e os valores para ver como o contrato ficará.</p>
+{% endif %}
