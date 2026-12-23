@@ -1,14 +1,14 @@
 /* Tela de entrada (login) no formato "apresentação + cartão de acesso". Só vale com <body class="entrada">. */
 .entrada {
-  --en-fundo-1: #f3f7ff; --en-fundo-2: #e7efff; --en-ink: #0b1b3f; --en-azul: #1747c9;
-  --en-palco: linear-gradient(145deg, #e4edff, #d3e1ff); --en-anel: rgba(23, 71, 201, .22);
+  --en-fundo-1: #f3f7ff; --en-fundo-2: #e7efff; --en-ink: #0b1b3f; --en-azul: var(--accent);
+  --en-palco: linear-gradient(145deg, #e4edff, #d3e1ff); --en-anel: rgba(31, 95, 209, .22);
   --en-cartao: #fff; --en-sombra: 0 30px 60px -24px rgba(16, 42, 110, .35), 0 8px 20px -10px rgba(16, 42, 110, .18);
   background: radial-gradient(900px 520px at 85% 10%, var(--en-fundo-2), transparent 70%), var(--en-fundo-1);
   color: var(--en-ink);
 }
 :root[data-tema="escuro"] .entrada {
-  --en-fundo-1: #0b1020; --en-fundo-2: #131c36; --en-ink: #eaf0ff; --en-azul: #7fadf5;
-  --en-palco: linear-gradient(145deg, #15203d, #101a33); --en-anel: rgba(127, 173, 245, .28);
+  --en-fundo-1: #0b1020; --en-fundo-2: #131c36; --en-ink: #eaf0ff; --en-azul: var(--accent);
+  --en-palco: linear-gradient(145deg, #15203d, #101a33); --en-anel: rgba(142, 168, 207, .28);
   --en-cartao: #182240; --en-sombra: 0 30px 60px -24px rgba(0, 0, 0, .6), 0 8px 20px -10px rgba(0, 0, 0, .4);
 }
 
@@ -48,7 +48,7 @@
 .entrada-linha span { flex: 1; color: color-mix(in srgb, var(--en-ink) 72%, transparent); }
 .entrada-linha b { font-variant-numeric: tabular-nums; }
 .entrada-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-style: normal; background: color-mix(in srgb, var(--en-azul) 14%, transparent); color: var(--en-azul); }
-.entrada-ico--ok { background: color-mix(in srgb, #1a9b5c 16%, transparent); color: #1a9b5c; }
+.entrada-ico--ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
 .entrada-barra { height: 6px; margin-top: 8px; border-radius: 99px; background: color-mix(in srgb, var(--en-ink) 10%, transparent); overflow: hidden; }
 .entrada-barra i { display: block; width: 27%; height: 100%; border-radius: 99px; background: var(--en-azul); }
 .entrada-aviso {
@@ -67,8 +67,7 @@
 .entrada .login-field label { color: var(--en-ink); font-weight: 600; font-size: 13px; }
 .entrada .login-input input { border-radius: 14px; background: color-mix(in srgb, var(--en-azul) 5%, var(--en-cartao)); }
 .entrada .login-input--senha input { padding-right: 52px; }
-.entrada .login-submit { border-radius: 14px; background: var(--en-azul); color: #fff; box-shadow: 0 10px 22px -10px var(--en-azul); }
-:root[data-tema="escuro"] .entrada .login-submit { color: #0b1a30; }
+.entrada .login-submit { border-radius: 14px; background: var(--en-azul); color: var(--on-accent); box-shadow: 0 10px 22px -10px var(--en-azul); }
 .entrada .login-submit:hover { filter: brightness(1.08); background: var(--en-azul); }
 .entrada .login-check input { accent-color: var(--en-azul); }
 .entrada-olho {
@@ -103,16 +102,16 @@
   @keyframes en-enche { from { width: 0; } }
   @keyframes en-pop { from { opacity: 0; transform: rotate(-4deg) scale(.7); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
 
-  .entrada-topo { animation: en-sobe .5s ease-out backwards; }
-  .entrada-titulo { animation: en-sobe .7s cubic-bezier(.2, .8, .2, 1) .08s backwards; }
-  .entrada-sub { animation: en-sobe .7s cubic-bezier(.2, .8, .2, 1) .2s backwards; }
-  .entrada-palco { animation: en-sobe .8s cubic-bezier(.2, .8, .2, 1) .32s backwards; }
-  .entrada-form { animation: en-sobe .8s cubic-bezier(.2, .8, .2, 1) .22s backwards; }
+  .entrada-topo { animation: en-sobe .28s ease-out backwards; }
+  .entrada-titulo { animation: en-sobe .28s cubic-bezier(.2, .8, .2, 1) .03s backwards; }
+  .entrada-sub { animation: en-sobe .28s cubic-bezier(.2, .8, .2, 1) .06s backwards; }
+  .entrada-palco { animation: en-sobe .28s cubic-bezier(.2, .8, .2, 1) .1s backwards; }
+  .entrada-form { animation: en-sobe .28s cubic-bezier(.2, .8, .2, 1) .08s backwards; }
   .entrada-cartao { animation: en-flutua 6s ease-in-out 1s infinite; }
-  .entrada-aviso { animation: en-pop .5s cubic-bezier(.3, 1.6, .5, 1) 1.2s backwards, en-flutua-aviso 5s ease-in-out 1.8s infinite; }
+  .entrada-aviso { animation: en-pop .28s cubic-bezier(.3, 1.6, .5, 1) .12s backwards, en-flutua-aviso 5s ease-in-out 1.8s infinite; }
   .entrada-anel--1 { animation: en-gira 90s linear infinite; }
   .entrada-anel--2 { animation: en-gira-volta 120s linear infinite; }
-  .entrada-barra i { animation: en-enche 1.2s cubic-bezier(.2, .8, .2, 1) 1s backwards; }
+  .entrada-barra i { animation: en-enche .28s cubic-bezier(.2, .8, .2, 1) .12s backwards; }
   .entrada-ico, .entrada-olho, .entrada .login-submit { transition: transform .18s ease, background-color .18s ease, filter .18s ease, box-shadow .18s ease; }
   .entrada .login-submit:hover { transform: translateY(-2px); }
   .entrada .login-submit:active { transform: translateY(0) scale(.99); }

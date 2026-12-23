@@ -1,7 +1,5 @@
 {# Renderiza um form inteiro como grade de campos. Espera a variável `form`. #}
-{% if form.non_field_errors %}
-  <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
-{% endif %}
+{% include "_form_erros.html" %}
 {# Campo oculto vai sem a linha: senão aparece um rótulo solto, ocupando um espaço da grade. #}
 {% for field in form.hidden_fields %}{{ field }}{% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}{% endfor %}
 {% for field in form.visible_fields %}{% include "_field.html" %}{% endfor %}

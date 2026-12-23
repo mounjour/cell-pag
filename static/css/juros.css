@@ -43,7 +43,7 @@ a.jur-nome:hover { color: var(--accent-ink); text-decoration: underline; }
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes jur-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .jur-topo, .jur-kpi, .jur-secao { animation: jur-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .jur-topo, .jur-kpi, .jur-secao { animation: jur-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .jur-kpi:nth-child(2) { animation-delay: 50ms; }
   .jur-secao:nth-of-type(1) { animation-delay: 90ms; }
   .jur-secao:nth-of-type(2) { animation-delay: 140ms; }

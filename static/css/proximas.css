@@ -14,7 +14,7 @@
 /* Janela de dias e pendência discreta, na mesma linha */
 .prox-controles { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin: 0 0 16px; }
 .prox-controles .filtro-pills { margin: 0; }
-.prox-pendencia { position: relative; font-size: 13px; }
+.prox-pendencia { position: relative; margin-left: auto; font-size: 13px; } /* sempre à direita, também quando desce de linha: o quadro abre para dentro da tela */
 .prox-pendencia summary {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; cursor: pointer; list-style: none;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); font-weight: 500;
@@ -36,7 +36,6 @@
 .prox-kpi { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--prox-raio); background: var(--surface); box-shadow: var(--raise); }
 .prox-kpi dt { margin: 0; color: var(--ink-soft); font-size: 13px; }
 .prox-kpi dd { margin: 4px 0 0; font-size: clamp(24px, 2.6vw, 32px); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
-.prox-dinheiro { color: var(--money); }
 
 /* Faixa de dias no azul do sistema */
 .prox .faixa { gap: 8px; margin-bottom: 14px; }
@@ -80,7 +79,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes prox-sobe { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  .prox-topo, .prox-controles, .prox-kpi, .prox .faixa { animation: prox-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .prox-topo, .prox-controles, .prox-kpi, .prox .faixa { animation: prox-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .prox-kpi:nth-child(2) { animation-delay: 50ms; }
   .prox-kpi:nth-child(3) { animation-delay: 100ms; }
   .prox .prox-item { transition: background-color .15s ease; }
@@ -102,6 +101,7 @@
   .prox-kpi:last-child { grid-column: 1 / -1; }
   .prox-dia-topo { flex-wrap: wrap; padding: 12px 14px; }
   .prox .prox-item { padding: 12px 14px; }
+  .prox-pendencia { margin-left: 0; }
   .prox-pendencia-painel { right: auto; left: 0; }
 }
 

@@ -53,7 +53,7 @@
   <form method="post" action="{% url 'usuarios:termos_aceitar' %}" class="login-form termos-aceite">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ proximo }}">
-    <label class="login-check"><input type="checkbox" name="aceito" value="1" required> <span>Li e aceito os termos de uso e o aviso de privacidade (versão {{ versao }}).</span></label>
+    <label class="login-check"><input type="checkbox" name="aceito" id="id_aceito" value="1" required data-erro-vazio="Marque que leu e aceita os termos para continuar."> <span>Li e aceito os termos de uso e o aviso de privacidade (versão {{ versao }}).</span></label>
     <button type="submit" class="login-submit">Aceitar e continuar <span aria-hidden="true">→</span></button>
   </form>
   <form method="post" action="{% url 'usuarios:logout' %}" class="login-voltar">{% csrf_token %}<button type="submit" class="login-link-botao">Sair sem aceitar</button></form>

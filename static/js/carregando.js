@@ -103,6 +103,8 @@
     window.location.assign(url.href);
   }
   window.navegarCarregando = navegar;
+  window.pararCarregando = desligar; // desistiu de sair da página (static/js/sair_sem_salvar.js)
+  window.baixaArquivo = function (url) { return ARQUIVO.test(url.pathname); };
 
   document.addEventListener("click", function (ev) {
     if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;

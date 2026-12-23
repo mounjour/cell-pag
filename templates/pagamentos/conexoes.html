@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Conexões{% endblock %}
 
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/conexoes.css' %}?v=9">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/conexoes.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <h1>{% include "_icone.html" with nome="conexoes" %}Conexões</h1>
@@ -26,7 +26,9 @@
         <p class="helptext">Use se as mensagens falham com “Connection Closed” mesmo aparecendo Conectado. Não precisa de QR.</p>
       </form>
       <form method="post" action="{% url 'pagamentos:conexoes_desconectar' %}" class="conexao-acao"
-            data-confirmar-envio="Desconectar o WhatsApp e gerar um QR code novo? As cobranças param de sair até você ler o QR de novo com o celular da empresa.">
+            data-confirmar="Desconectar o WhatsApp e gerar um QR code novo?"
+                data-confirmar-texto="As cobranças ficarão suspensas até a leitura do QR code com o celular da empresa."
+                data-confirmar-botao="Desconectar e gerar QR" data-confirmar-perigo>
         {% csrf_token %}
         <button type="submit" class="btn-mini">{% include "_icone.html" with nome="cancelar" %}Desconectar e ler o QR de novo</button>
         <p class="helptext">Último recurso, se reiniciar a conexão não resolver.</p>

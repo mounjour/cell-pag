@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Editar pagamento{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=2">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="form-centered nf">
 {% url 'contratos:detalhe' contrato.pk as volta_url %}{% include "_voltar.html" with url=volta_url %}
-<header class="nf-topo"><h1>{% include "_icone.html" with nome="dinheiro" %}Editar pagamento</h1></header>
-<p class="note">{{ contrato.cliente.nome }}, {{ contrato.apelido }}. Aqui você corrige a data, o juros, a forma e a observação. O valor da parcela recebido não muda por aqui: se ele estiver errado, estorne a baixa e lance de novo.</p>
+<header class="nf-topo"><h1>{% include "_icone.html" with nome="dinheiro" %}Editar pagamento</h1><p class="nf-sub">{{ contrato.cliente.nome }}, {{ contrato.apelido }}.</p></header>
+<p class="note">Aqui você corrige a data, o juros, a forma e a observação. O valor da parcela recebido não muda por aqui: se ele estiver errado, estorne a baixa e lance de novo.</p>
 
 <dl class="meta meta--4col">
   <div><dt>Parcela</dt><dd class="num">{% if pagamento.vencimento %}nº {{ pagamento.vencimento.numero }}{% else %}Entrada{% endif %}</dd></div>
@@ -18,7 +18,7 @@
 
 <form method="post" class="form-grid form-page">
   {% csrf_token %}
-  {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "_form_erros.html" %}
   <div class="form-section">
     <p class="form-section-title">{% include "_icone.html" with nome="editar" %}Dados do pagamento</p>
     {% include "_field.html" with field=form.data_pagamento %}

@@ -11,7 +11,7 @@
     var i = parcelas.findIndex(function (p) { return String(p.id) === venc.value; });
     return i < 0 ? 0 : i;
   }
-  function formatar(n) { return n.toFixed(2).replace('.', ','); }
+  function formatar(n) { return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   // Realça de leve só o campo que mudou, para a pessoa notar o valor novo.
   function preencher(campo, texto) {
     if (campo.value === texto) return;

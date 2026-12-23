@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Confirmar cadastro e cobrança{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_confirmar.css' %}?v=1">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_confirmar.css' %}?v=20261223-erros">{% endblock %}
 {% block content %}
 <div class="form-centered resumo-confirmacao cc" data-passos data-passo-inicial="{{ passo_inicial|default:1 }}">
   <header class="cc-topo">
@@ -76,7 +76,7 @@
     <div class="confirmacao-responsabilidade" role="group" aria-labelledby="responsabilidade-titulo">
       <p class="confirmacao-titulo" id="responsabilidade-titulo">{% include "_icone.html" with nome="alerta" %}Antes de confirmar: a responsabilidade é sua</p>
       <p>O sistema cobra o cliente <strong>exatamente com o que está nesta tela</strong>: nome, WhatsApp, valores, parcelas e datas. Ele não adivinha nem corrige dado errado. Erro de digitação ou de conferência é de quem cadastra, e uma cobrança enviada para o número ou o valor errado não é falha do sistema.</p>
-      <label class="check-linha"><input type="checkbox" name="conferido" value="1" required> <span>Declaro que conferi o cliente, o WhatsApp, os valores e as datas, e <strong>assumo a responsabilidade</strong> pelos dados informados.</span></label>
+      <label class="check-linha"><input type="checkbox" name="conferido" id="id_conferido" value="1" required data-erro-vazio="Marque que conferiu os dados para poder confirmar."> <span>Declaro que conferi o cliente, o WhatsApp, os valores e as datas, e <strong>assumo a responsabilidade</strong> pelos dados informados.</span></label>
     </div>
     </div>
 

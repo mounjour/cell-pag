@@ -19,6 +19,11 @@ _COLUNAS = {
     "observacoes": "observacoes",
     "diadecobranca": "dia_cobranca", "diacobranca": "dia_cobranca", "diasdecobranca": "dia_cobranca",
 }
+_NOMES_DAS_COLUNAS = {
+    "cliente": "Cliente", "modelo": "Modelo", "data_inicio": "Data da compra", "estrutura": "Frequência de pagamento",
+    "num_parcelas": "Total de parcelas", "valor_parcela": "Valor da parcela", "proximo_vencimento": "Vencimento da parcela",
+    "juros_diario": "Juros diário",
+}
 _FREQUENCIA = re.compile(r"^(di[aá]ri[oa]|semanal|quinzenal|mensal)(?:\s*[-–]\s*(\d{1,2}))?$")
 _DOIS_DIAS = re.compile(r"dias?\s*(\d{1,2})\s*(?:e|/|,|&)\s*(\d{1,2})")
 # Frequências que deixaram de existir: a linha é recusada com um motivo claro.
@@ -87,6 +92,19 @@ def _data(valor):
     raise ValueError("data inválida")
 
 
+def _erro_da_coluna(coluna, valor, dica):
+    texto = _texto(valor)
+    return f"{_NOMES_DAS_COLUNAS[coluna]}: " + (f"“{texto[:30]}” não serve, {dica}." if texto else f"está vazia, {dica}.")
+
+
+def _ler(coluna, bruto, converter, dica):
+    """Converte o valor da coluna; se não der, o erro diz qual coluna, o que veio e como corrigir."""
+    try:
+        return converter(bruto.get(coluna))
+    except (ValueError, InvalidOperation, TypeError):
+        raise ValueError(_erro_da_coluna(coluna, bruto.get(coluna), dica)) from None
+
+
 def _linhas(arquivo):
     nome = arquivo.name.lower()
     if nome.endswith(".csv"):
@@ -116,7 +134,7 @@ def analisar(arquivo):
     cabecalho = [_COLUNAS.get(_cabecalho(c), "") for c in linhas[0]]
     faltam = {"cliente", "modelo", "data_inicio", "estrutura", "num_parcelas", "valor_parcela", "proximo_vencimento"} - set(cabecalho)
     if faltam:
-        return [], ["Colunas obrigatórias ausentes: " + ", ".join(sorted(faltam)) + "."]
+        return [], ["Faltam colunas na planilha: " + ", ".join(sorted(_NOMES_DAS_COLUNAS[c] for c in faltam)) + "."]
     resultado = []
     for numero, valores in enumerate(linhas[1:], start=2):
         if not any(valor not in (None, "") for valor in valores):
@@ -130,7 +148,8 @@ def analisar(arquivo):
                     resultado.append({"linha": numero, "erros": [
                         "Frequência não aceita: o sistema trabalha com diária, semanal, quinzenal e mensal."]})
                     continue
-                raise ValueError("frequência não reconhecida")
+                raise ValueError(_erro_da_coluna(
+                    "estrutura", bruto.get("estrutura"), "use Diária, Semanal, Quinzenal ou Mensal"))
             imei_bruto = re.sub(r"\D", "", _texto(bruto.get("imei")))
             imei = imei_bruto if len(imei_bruto) == 15 else ""
             alerta_imei = (
@@ -138,7 +157,7 @@ def analisar(arquivo):
                 ["IMEI inválido (devem ser 15 dígitos): o contrato ficará sem vínculo com o estoque."] if imei_bruto else
                 ["IMEI ausente: o contrato ficará sem vínculo com o estoque."]
             )
-            vencimento = _data(bruto.get("proximo_vencimento"))
+            vencimento = _ler("proximo_vencimento", bruto, _data, "use uma data como 25/12/2026")
             dias_mes, avisos_dia = _dia_de_cobranca(
                 estrutura, sufixo_mensal, vencimento,
                 f"{_texto(bruto.get('dia_cobranca'))} {_texto(bruto.get('observacoes'))}",
@@ -151,17 +170,17 @@ def analisar(arquivo):
                 "linha": numero, "cliente": _texto(bruto.get("cliente")), "modelo": _texto(bruto.get("modelo")),
                 "imei": imei,
                 "cpf": re.sub(r"\D", "", _texto(bruto.get("cpf"))), "telefone": re.sub(r"\D", "", _texto(bruto.get("telefone"))),
-                "estrutura": estrutura, "inicio": _data(bruto.get("data_inicio")),
+                "estrutura": estrutura, "inicio": _ler("data_inicio", bruto, _data, "use uma data como 25/12/2026"),
                 "vencimento": vencimento, "dias_mes": dias_mes, "parcela_atual": parcela_atual,
-                "parcelas": int(bruto.get("num_parcelas")), "valor": _decimal(bruto.get("valor_parcela")),
-                "juros": _decimal(bruto.get("juros_diario")) if bruto.get("juros_diario") not in (None, "") else Decimal("5.00"),
+                "parcelas": _ler("num_parcelas", bruto, int, "use um número inteiro"), "valor": _ler("valor_parcela", bruto, _decimal, "use um valor como 150,00"),
+                "juros": _ler("juros_diario", bruto, _decimal, "use um valor como 5,00") if bruto.get("juros_diario") not in (None, "") else Decimal("5.00"),
                 "observacoes": _texto(bruto.get("observacoes")),
                 "alertas": (["CPF ou telefone ausente nesta linha."] if not _texto(bruto.get("cpf")) or not _texto(bruto.get("telefone")) else []) + alerta_imei + ["Confirme o valor total financiado antes de importar."] +
                     avisos_dia +
                     (["Confira a quantidade de parcelas já pagas (a planilha informa a última parcela paga)."] if bruto.get("parcela_atual") not in (None, "") else []),
             })
-        except (ValueError, InvalidOperation, TypeError):
-            erros.append("Revise data, frequência, quantidade de parcelas e valores.")
+        except ValueError as exc:
+            erros.append(str(exc))
             resultado.append({"linha": numero, "erros": erros})
     return resultado, []
 

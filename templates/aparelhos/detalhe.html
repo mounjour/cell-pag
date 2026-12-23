@@ -38,7 +38,9 @@
     num contrato novo (campo "Aparelho do estoque").
     <div class="form-actions" style="margin-top:0.6rem">
       <form method="post" action="{% url 'aparelhos:excluir' aparelho.pk %}"
-            onsubmit="return confirm('Excluir {{ aparelho.modelo|escapejs }} do estoque? Essa ação não pode ser desfeita.')">
+            data-confirmar="Excluir {{ aparelho.modelo }} do estoque?"
+                data-confirmar-texto="Este aparelho será removido do estoque e suas informações serão perdidas. Esta ação não pode ser desfeita."
+                data-confirmar-botao="Excluir do estoque" data-confirmar-perigo>
         {% csrf_token %}
         <button type="submit" class="btn-cancelar-pix">{% include "_icone.html" with nome="excluir" %}Excluir do estoque</button>
       </form>

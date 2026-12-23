@@ -49,7 +49,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes apa-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .apa-topo, .apa-controles, .apa-lista { animation: apa-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .apa-topo, .apa-controles, .apa-lista { animation: apa-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .apa-controles { animation-delay: 40ms; }
   .apa-lista { animation-delay: 90ms; }
   .apa-abas .segmentos-fundo { transition: transform .32s cubic-bezier(.3, 1.1, .4, 1), width .32s cubic-bezier(.3, 1.1, .4, 1); }

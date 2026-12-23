@@ -13,17 +13,18 @@
   <script src="{% static 'js/lateral.js' %}?v=1"></script>
   <script src="{% static 'js/tema.js' %}"></script>{# no <head>, antes da pintura: evita o flash do tema errado #}
   <script src="{% static 'js/notificacoes.js' %}?v=20261222-1" defer></script>
-  <script src="{% static 'js/formularios.js' %}?v=5" defer></script>
-  <script src="{% static 'js/mascaras.js' %}?v=1" defer></script>
+  <script src="{% static 'js/formularios.js' %}?v=20261223-janela" defer></script>
+  <script src="{% static 'js/erros_formulario.js' %}?v=20261223-janela" defer></script>
+  <script src="{% static 'js/mascaras.js' %}?v=20261223-erros2" defer></script>
   {% if user.is_authenticated %}<script src="{% static 'js/conexoes_vivo.js' %}?v=7" defer></script>{% endif %}
-  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261222-junto">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261223-janela">
   <link rel="stylesheet" href="{% static 'css/carregando.css' %}?v=2">
-  <link rel="stylesheet" href="{% static 'css/workspace.css' %}?v=20261202-quadro-baixa">
-  <link rel="stylesheet" href="{% static 'css/shell.css' %}?v=20261222-junto">
+  <link rel="stylesheet" href="{% static 'css/workspace.css' %}?v=20261223-forms">
+  <link rel="stylesheet" href="{% static 'css/shell.css' %}?v=20261223-padrao">
   {% block extra_styles %}{% endblock %}
   {% block extra_head %}{% endblock %}
-  <link rel="stylesheet" href="{% static 'css/animacoes.css' %}?v=2">
-  <link rel="stylesheet" href="{% static 'css/componentes.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'css/animacoes.css' %}?v=20261223-janela">
+  <link rel="stylesheet" href="{% static 'css/componentes.css' %}?v=20261223-janela2">
 </head>
 <body class="{% block body_class %}{% if user.is_authenticated %}app-shell{% else %}auth-shell{% endif %}{% endblock %}"{% if user.is_authenticated %} data-conexoes-status-url="{% url 'pagamentos:conexoes_status' %}" data-conexoes-url="{% url 'pagamentos:conexoes' %}"{% endif %}>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -167,13 +168,14 @@
     {% block content %}{% endblock %}
   </main>
   <script src="{% static 'js/voltar.js' %}?v=20261202" defer></script>
-  <script src="{% static 'js/confirmar_envio.js' %}?v=3" defer></script>
+  <script src="{% static 'js/confirmar.js' %}?v=3" defer></script>
+  <script src="{% static 'js/sair_sem_salvar.js' %}?v=3" defer></script>
   <script src="{% static 'js/linha_clicavel.js' %}?v=2" defer></script>
-  {% if user.is_authenticated %}  <script src="{% static 'js/menu.js' %}?v=7" defer></script>
-  <script src="{% static 'js/busca.js' %}?v=4" defer></script>
+  {% if user.is_authenticated %}  <script src="{% static 'js/menu.js' %}?v=20261223-padrao" defer></script>
+  <script src="{% static 'js/busca.js' %}?v=20261223-janela" defer></script>
   <script src="{% static 'js/ao_vivo.js' %}?v=3" defer></script>{% endif %}
   {# Depois do ao_vivo.js: quando a troca é sem recarregar, o esqueleto de carregamento não aparece. #}
-  <script src="{% static 'js/carregando.js' %}?v=2" defer></script>
+  <script src="{% static 'js/carregando.js' %}?v=20261223-janela" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

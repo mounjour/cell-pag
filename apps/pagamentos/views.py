@@ -131,7 +131,7 @@ class AcordoView(LoginRequiredMixin, View):
                     nova_data=form.cleaned_data.get("nova_data"), juros_perdoar=form.cleaned_data.get("juros"),
                 )
             except acordos.AcordoInvalido as exc:
-                form.add_error(None, str(exc))
+                form.add_error(exc.campo if exc.campo in form.fields else None, str(exc))
             else:
                 if usa_data:
                     messages.success(
@@ -185,7 +185,7 @@ class DispensarJurosView(LoginRequiredMixin, View):
                     autor=request.user, nota=form.cleaned_data["nota"],
                 )
             except acordos.AcordoInvalido as exc:
-                form.add_error(None, str(exc))
+                form.add_error(exc.campo if exc.campo in form.fields else None, str(exc))
             else:
                 total = f"{sum(a.juros_perdoados for a in feitos):.2f}".replace(".", ",")
                 numeros = ", ".join(str(a.vencimento.numero) for a in feitos)
@@ -232,7 +232,7 @@ class ParcelaEditarView(LoginRequiredMixin, View):
                     motivo=form.cleaned_data["motivo"], autor=request.user,
                 )
             except parcelas.ParcelaInvalida as exc:
-                form.add_error(None, str(exc))
+                form.add_error(exc.campo if exc.campo in form.fields else None, str(exc))
             else:
                 texto = f"Parcela {vencimento.numero} atualizada."
                 if (
@@ -624,8 +624,13 @@ class PagamentoPrevisaoView(LoginRequiredMixin, View):
         contrato = get_object_or_404(Contrato, pk=contrato_pk)
         form = PagamentoForm(request.POST, contrato=contrato)
         if contrato.quitado or not form.is_valid() or not form.cleaned_data.get("vencimento"):
+            texto = "Confira a parcela, a data e os valores para visualizar o resultado da baixa."
+            if form.errors and "vencimento" not in form.errors:  # diz qual campo impede a prévia, e por quê
+                texto = "Para ver o resultado, corrija: " + " ".join(
+                    f"{form.fields[campo].label}: {erros[0]}" for campo, erros in form.errors.items() if campo in form.fields
+                )
             return JsonResponse({
-                "texto": "Confira a parcela, a data e os valores para visualizar o resultado da baixa.",
+                "texto": texto,
                 "html": render_to_string("pagamentos/_quadro_pos_pagamento.html"),
             })
         dados = form.cleaned_data

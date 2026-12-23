@@ -21,7 +21,7 @@
 .segmentos-pronto .cli-aba.ativo { background: transparent; }
 .cli-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--surface-2); color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .cli-aba.ativo .cli-n { background: color-mix(in srgb, var(--on-accent) 22%, transparent); color: var(--on-accent); }
-.cli-aba--alerta:not(.ativo) .cli-n { background: var(--critical); color: #fff; }
+.cli-aba--alerta:not(.ativo) .cli-n { background: var(--critical); color: var(--on-status); }
 .cli-abas .segmentos-fundo { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 9px; background: var(--accent); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 60%, transparent); pointer-events: none; }
 .cli-abas .segmentos-fundo.sem-transicao { transition: none !important; }
 .cli-resultado { margin: 0 0 10px; font-size: 14px; color: var(--ink-soft); }
@@ -53,7 +53,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes cli-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .cli-topo, .cli-controles, .cli-lista { animation: cli-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .cli-topo, .cli-controles, .cli-lista { animation: cli-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .cli-controles { animation-delay: 40ms; }
   .cli-lista { animation-delay: 90ms; }
   .cli-abas .segmentos-fundo { transition: transform .32s cubic-bezier(.3, 1.1, .4, 1), width .32s cubic-bezier(.3, 1.1, .4, 1); }

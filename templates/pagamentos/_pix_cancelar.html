@@ -5,7 +5,9 @@
 {% endcomment %}
 {% if pix.status == 'aberto' or pix.status == 'vencido' or pix.status == 'erro' or pix.status == 'pendente' %}
   <form method="post" action="{% url 'pagamentos:pix_cancelar' pix.pk %}" class="form-cancelar-pix"
-        onsubmit="return confirm('Cancelar o Pix da parcela {{ pix.vencimento.numero }} de {{ pix.vencimento.contrato.cliente.nome|escapejs }}? O QR code enviado deixa de valer e a cobrança automática dessa parcela fica suspensa.')">
+        data-confirmar="Cancelar o Pix da parcela {{ pix.vencimento.numero }} de {{ pix.vencimento.contrato.cliente.nome }}?"
+                data-confirmar-texto="O QR code enviado perderá a validade e a cobrança automática desta parcela será suspensa."
+                data-confirmar-botao="Cancelar Pix" data-confirmar-perigo>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <button type="submit" class="btn-cancelar-pix">

@@ -28,6 +28,7 @@
 .fin-resumo dd { margin: 0; font-size: 1.28rem; font-weight: 650; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .fin-destaque dd.num { font-size: 1.8rem; }
 .fin-resumo dd.fin-sub { font-size: 0.8rem; font-weight: 400; }
+.fin-resumo dd.kpi-dinheiro { color: var(--money); }
 .fin-var { font-weight: 600; font-variant-numeric: tabular-nums; }
 .fin-var--bom { color: var(--money); }
 .fin-var--ruim { color: var(--critical-ink); }
@@ -78,7 +79,7 @@
 .fin-previsao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin: 0 0 1.5rem; }
 @media (min-width: 900px) { .fin-previsao { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .fin-previsao > div { display: grid; align-content: start; gap: 0.25rem; min-width: 0; padding: 0.95rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
-.fin-previsao .fin-destaque { border-color: color-mix(in srgb, var(--money) 28%, var(--line)); background: var(--money-wash); }
+.fin-previsao .fin-destaque { border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); background: var(--accent-wash); }
 .fin-previsao dt { color: var(--ink-soft); font-size: 0.82rem; font-weight: 500; }
 .fin-previsao dd { margin: 0; font-size: 1.25rem; font-weight: 650; letter-spacing: -0.02em; }
 .fin-previsao dd.fin-sub { font-size: 0.8rem; font-weight: 400; }

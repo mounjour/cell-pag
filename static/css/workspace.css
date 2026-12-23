@@ -82,7 +82,7 @@ tbody tr:hover td { background: var(--accent-wash); }
 }
 .painel-contrato__dados dd { font-size: 1.05rem; overflow-wrap: anywhere; }
 .painel-contrato__dados > div:last-child { background: var(--accent-wash); border-color: color-mix(in srgb, var(--accent) 25%, var(--line)); }
-.painel-contrato__dados > div:last-child dd { color: var(--accent-ink); font-size: 1.6rem; font-weight: 600; letter-spacing: -0.025em; }
+.painel-contrato__dados > div:last-child dd { color: var(--ink); font-size: 1.6rem; font-weight: 600; letter-spacing: -0.025em; }
 .painel-contrato__dados .helptext { letter-spacing: 0; margin-top: 0.25rem; }
 .painel-contrato__acoes { gap: 0.75rem; margin-bottom: 1.25rem; }
 .cobranca-auto { padding: 1rem 1.15rem; gap: 1rem; }
@@ -203,6 +203,7 @@ tbody tr:hover td { background: var(--accent-wash); }
 }
 .cobrar-ajuda { margin-block: .75rem; }
 .previsao-form { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.previsao-form > :not(.form-section-title) { grid-column: 1 / -1; }
 .previsao-form p { margin: .5rem 0; white-space: pre-line; }
 .previsao-form [data-previsao-card] { transition: opacity .2s ease; }
 .previsao-form [data-previsao-card].carregando { opacity: .55; }

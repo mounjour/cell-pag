@@ -352,7 +352,8 @@ class ClienteImportarView(LoginRequiredMixin, TemplateView):
         linhas, erro = importacao.analisar(form.cleaned_data["arquivo"].read())
         if erro:
             request.session.pop(CHAVE_SESSAO_IMPORTACAO, None)
-            return self.render_to_response(self.get_context_data(form=form, erro=erro))
+            form.add_error("arquivo", erro)
+            return self.render_to_response(self.get_context_data(form=form))
         request.session[CHAVE_SESSAO_IMPORTACAO] = linhas
         return self.render_to_response(
             self.get_context_data(form=ImportarClientesForm(), linhas=linhas, resumo=importacao.resumir(linhas))

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Entrar - CellPage{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/login.css' %}?v=20261006-check"><link rel="stylesheet" href="{% static 'css/entrada.css' %}?v=6">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/login.css' %}?v=20261006-check"><link rel="stylesheet" href="{% static 'css/entrada.css' %}?v=20261223-erros2">{% endblock %}
 {% block body_class %}login-page entrada{% endblock %}
 {% block header %}{% endblock %}
 {% block wrap_class %}login-wrap{% endblock %}
@@ -44,7 +44,7 @@
         {% csrf_token %}
         {% for field in form %}
           {% if field.name != 'manter_conectado' %}
-          <div class="login-field">
+          <div class="login-field" data-erro-vazio="{% if field.name == 'password' %}Digite a sua senha.{% else %}Digite o seu usuário ou e-mail.{% endif %}">
             {{ field.label_tag }}
             <div class="login-input{% if field.name == 'password' %} login-input--senha{% endif %}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false">

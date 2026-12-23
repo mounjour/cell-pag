@@ -17,7 +17,9 @@
             <td data-label="Anotação" class="wrap-cell">{{ a.nota|default:"—" }}</td>
             <td>
               {% if a.pode_desfazer %}
-                <form method="post" action="{% url 'pagamentos:acordo_desfazer' a.pk %}" data-confirmar="Desfazer este acordo? A parcela volta ao que era antes.">
+                <form method="post" action="{% url 'pagamentos:acordo_desfazer' a.pk %}" data-confirmar="Desfazer este acordo?"
+                data-confirmar-texto="A parcela voltará ao valor e à data anteriores."
+                data-confirmar-botao="Desfazer acordo" data-confirmar-perigo>
                   {% csrf_token %}<button type="submit" class="btn-cancelar-pix">Desfazer</button>
                 </form>
               {% endif %}

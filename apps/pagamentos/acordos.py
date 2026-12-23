@@ -28,6 +28,10 @@ Aviso = tuple[str, str]  # (nível da mensagem, texto)
 class AcordoInvalido(Exception):
     """Pedido de acordo que não pode ser aplicado (a mensagem já é para o usuário)."""
 
+    def __init__(self, mensagem: str, campo: str | None = None):
+        super().__init__(mensagem)
+        self.campo = campo  # campo do formulário que causou o erro: é ele que fica vermelho
+
 
 def juros_do_atraso(vencimento: Vencimento, hoje: datetime.date) -> Decimal:
     """Juros do atraso até hoje, antes de qualquer perdão."""
@@ -99,20 +103,23 @@ def aplicar_acordo(
             raise AcordoInvalido("Esta parcela não tem juros para perdoar.")
         perdoados = (juros_perdoar if juros_perdoar is not None else cobrado).quantize(Decimal("0.01"))
         if perdoados <= 0 or perdoados > cobrado:
-            raise AcordoInvalido(f"Informe um valor de juros entre R$ 0,01 e R$ {cobrado:.2f}.".replace(".", ","))
+            raise AcordoInvalido(f"O valor precisa ficar entre R$ 0,01 e R$ {cobrado:.2f}".replace(".", ",") + ", que é o juros de hoje.", "juros")
         vencimento.juros_abonado = abono_anterior + perdoados
         campos = ["juros_abonado", "atualizado_em"]
     elif tipo == Acordo.Tipo.NOVA_DATA:
         if nova_data is None:
-            raise AcordoInvalido("Informe a nova data de cobrança.")
+            raise AcordoInvalido("Informe a nova data de cobrança.", "nova_data")
         if nova_data <= vencimento.data_vencimento:
-            raise AcordoInvalido("A nova data precisa ser depois da data de cobrança atual da parcela.")
+            raise AcordoInvalido(
+                f"A nova data precisa ser depois da data de cobrança atual da parcela ({vencimento.data_vencimento:%d/%m/%Y}).", "nova_data"
+            )
         if nova_data < hoje:
-            raise AcordoInvalido("A nova data não pode estar no passado.")
+            raise AcordoInvalido(f"A nova data não pode estar no passado. Hoje é {hoje:%d/%m/%Y}.", "nova_data")
         seguinte = vencimento.contrato.vencimentos.filter(numero__gt=vencimento.numero).order_by("numero").first()
         if seguinte and nova_data > seguinte.data_vencimento:
             raise AcordoInvalido(
-                f"A nova data não pode passar do data de cobrança da parcela seguinte ({seguinte.data_vencimento:%d/%m/%Y})."
+                f"A nova data não pode passar da data de cobrança da parcela seguinte ({seguinte.data_vencimento:%d/%m/%Y}).",
+                "nova_data",
             )
         vencimento.data_original = vencimento.data_original or data_anterior
         vencimento.data_vencimento = nova_data
@@ -151,10 +158,10 @@ def planejar_dispensa(
     com_juros = parcelas_com_juros(contrato, hoje)
     if numeros is not None:
         if not numeros:
-            raise AcordoInvalido("Escolha ao menos uma parcela.")
+            raise AcordoInvalido("Escolha ao menos uma parcela.", "parcelas")
         sem = sorted(set(numeros) - {v.numero for v, _ in com_juros})
         if sem:
-            raise AcordoInvalido(f"Sem juros para dispensar na(s) parcela(s) {', '.join(map(str, sem))}.")
+            raise AcordoInvalido(f"Sem juros para dispensar na(s) parcela(s) {', '.join(map(str, sem))}.", "parcelas")
         com_juros = [(v, juros) for v, juros in com_juros if v.numero in numeros]
     if not com_juros:
         raise AcordoInvalido("Este contrato não tem juros para dispensar hoje.")
@@ -163,7 +170,9 @@ def planejar_dispensa(
     valor = valor.quantize(Decimal("0.01"))
     total = sum((juros for _, juros in com_juros), Decimal("0.00"))
     if valor <= 0 or valor > total:
-        raise AcordoInvalido(f"Informe um valor de juros entre R$ 0,01 e R$ {f'{total:.2f}'.replace('.', ',')}.")
+        raise AcordoInvalido(
+            f"O valor precisa ficar entre R$ 0,01 e R$ {f'{total:.2f}'.replace('.', ',')}, que é o juros das parcelas marcadas.", "valor"
+        )
     plano = []
     for vencimento, juros in com_juros:
         if valor <= 0:

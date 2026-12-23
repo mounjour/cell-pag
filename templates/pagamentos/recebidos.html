@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load static %}
 {% block title %}Pix recebidos sem baixa{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
 
@@ -26,7 +25,7 @@
           <div><strong>{{ s.cliente.nome }}</strong> <small>({{ s.motivo }})</small></div>
           <div class="proximas-item__acoes proximas-item__acoes--solto">
           {% for contrato, parcela in s.contratos %}
-            <a class="btn-mini btn-mini--pagar" href="{% url 'pagamentos:novo' contrato.pk %}?recebido={{ r.pk }}&next={{ request.get_full_path|urlencode:"" }}">{% include "_icone.html" with nome="quitar" %}{{ contrato.apelido }}, parcela {{ parcela.numero }}</a>
+            <a class="btn-mini btn-mini--primario" href="{% url 'pagamentos:novo' contrato.pk %}?recebido={{ r.pk }}&next={{ request.get_full_path|urlencode:"" }}">{% include "_icone.html" with nome="quitar" %}{{ contrato.apelido }}, parcela {{ parcela.numero }}</a>
           {% empty %}<small>Sem parcela em aberto.</small>{% endfor %}
           </div>
         {% empty %}
@@ -34,7 +33,9 @@
         {% endfor %}
       </div>
       <strong class="proximas-item__valor num">R$ {{ r.valor|floatformat:"2g" }}</strong>
-      <form method="post" action="{% url 'pagamentos:recebido_ignorar' r.pk %}" class="proximas-item__acoes" data-confirmar="Ignorar esta entrada? Ela some da lista.">
+      <form method="post" action="{% url 'pagamentos:recebido_ignorar' r.pk %}" class="proximas-item__acoes" data-confirmar="Ignorar o Pix de R$ {{ r.valor|floatformat:'2g' }}?"
+                data-confirmar-texto="Ele será removido da lista e não será registrado como pagamento."
+                data-confirmar-botao="Ignorar Pix" data-confirmar-perigo>
         {% csrf_token %}<button type="submit" class="btn-mini">{% include "_icone.html" with nome="cancelar" %}Ignorar</button>
       </form>
     </div>
@@ -58,4 +59,3 @@
 </section>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/contato_cobranca.js' %}" defer></script>{% endblock %}

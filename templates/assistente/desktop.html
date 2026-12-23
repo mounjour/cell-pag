@@ -146,7 +146,9 @@
           <span>termina em …{{ a.final_da_chave }}, criada em {{ a.criado_em|date:"d/m/Y" }}{% if a.ultimo_uso %}, último uso {{ a.ultimo_uso|date:"d/m H:i" }}{% else %}, ainda não usada{% endif %}</span>
         </div>
         {% if a.ativo %}<span class="pill pago">ativa</span>
-          <form method="post" action="{% url 'assistente:revogar' a.pk %}" data-confirmar="Revogar esta chave? O Claude Desktop que a usa deixa de funcionar.">{% csrf_token %}<button type="submit" class="btn-mini">{% include "_icone.html" with nome="cancelar" %}Revogar</button></form>
+          <form method="post" action="{% url 'assistente:revogar' a.pk %}" data-confirmar="Revogar esta chave?"
+                data-confirmar-texto="O Claude Desktop que utiliza esta chave deixará de funcionar."
+                data-confirmar-botao="Revogar chave" data-confirmar-perigo>{% csrf_token %}<button type="submit" class="btn-mini">{% include "_icone.html" with nome="cancelar" %}Revogar</button></form>
         {% else %}<span class="pill cancelado">revogada</span>{% endif %}
       </li>
     {% empty %}<li class="lt-lista__vazio">Você ainda não criou nenhuma chave.</li>{% endfor %}
@@ -167,7 +169,9 @@
         <div class="lt-lista__texto"><strong>{{ o.resumo|default:o.ferramenta }}</strong><span>{{ o.usuario.nome_curto|default:"—" }}, {{ o.criada_em|date:"d/m/Y H:i" }}</span></div>
         {% if o.desfeita_em %}<span class="pill cancelado">desfeito</span>
         {% elif o.ok %}<span class="pill pago">gravado</span>
-          {% if o.referencias.pagamento_id and o.usuario_id == request.user.pk %}<form method="post" action="{% url 'assistente:desfazer' o.pk %}" data-confirmar="Desfazer este pagamento? A baixa é estornada e a parcela volta a ficar em aberto.">{% csrf_token %}<button type="submit" class="btn-mini">{% include "_icone.html" with nome="cancelar" %}Desfazer</button></form>{% endif %}
+          {% if o.referencias.pagamento_id and o.usuario_id == request.user.pk %}<form method="post" action="{% url 'assistente:desfazer' o.pk %}" data-confirmar="Desfazer este pagamento?"
+                data-confirmar-texto="A baixa será estornada e a parcela voltará a ficar em aberto."
+                data-confirmar-botao="Desfazer pagamento" data-confirmar-perigo>{% csrf_token %}<button type="submit" class="btn-mini">{% include "_icone.html" with nome="cancelar" %}Desfazer</button></form>{% endif %}
         {% else %}<span class="pill inadimplente">recusado</span>{% endif %}
       </li>
     {% empty %}<li class="lt-lista__vazio">Ainda não houve registros feitos pelo Claude Desktop.</li>{% endfor %}

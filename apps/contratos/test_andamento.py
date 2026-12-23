@@ -17,7 +17,7 @@ def test_contrato_mostra_o_andamento_das_parcelas(auth_client, num_parcelas, tot
     cliente = Cliente.objects.create(nome="Ana Beatriz Nogueira", cpf="52998224725", telefone_whatsapp="+5583988887777")
     contrato = Contrato.objects.create(
         cliente=cliente, apelido="iPhone", valor_total=Decimal("1000"), valor_parcela=Decimal("100"),
-        num_parcelas=num_parcelas, data_inicio=date(2026, 1, 1),
+        num_parcelas=num_parcelas, data_inicio=date(2026, 1, 1), estrutura="mensal",
     )
     for n, status in ((1, Vencimento.Status.PAGO), (2, Vencimento.Status.ABERTO)):
         Vencimento.objects.create(

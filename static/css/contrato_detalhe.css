@@ -56,7 +56,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ct-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .ct-topo, .ct-kpis, .ct-situacao, .ct-dados { animation: ct-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .ct-topo, .ct-kpis, .ct-situacao, .ct-dados { animation: ct-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .ct-kpis { animation-delay: 40ms; }
   .ct-situacao { animation-delay: 80ms; }
   .ct-dados { animation-delay: 110ms; }
@@ -126,7 +126,7 @@
 .andamento-barra i { display: block; height: 100%; border-radius: 99px; background: var(--ok); }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ct-enche { from { transform: scaleX(0); } }
-  .andamento-barra i { transform-origin: left; animation: ct-enche .7s cubic-bezier(.2, .8, .2, 1) .2s backwards; }
+  .andamento-barra i { transform-origin: left; animation: ct-enche .28s cubic-bezier(.2, .8, .2, 1) .1s backwards; }
 }
 /* Mesma distância entre todos os blocos da tela */
 .ct-kpis, .ct-situacao, .ct-dados, .ct-obs { margin-bottom: 18px; }

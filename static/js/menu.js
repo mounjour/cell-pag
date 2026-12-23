@@ -74,10 +74,6 @@
       var h = Math.round(link.offsetHeight * 0.56);
       return { y: link.offsetTop + Math.round((link.offsetHeight - h) / 2), h: h };
     };
-    var corDaSecao = function (link) {
-      var icone = link && link.querySelector(".icone");
-      return icone ? getComputedStyle(icone).color : "";
-    };
     var colocar = function (pos, animar) {
       if (!animar) marcador.classList.add("sem-transicao");
       marcador.style.height = pos.h + "px";
@@ -91,7 +87,6 @@
 
     var ativo = nav.querySelector("a.active");
     if (ativo) {
-      marcador.style.backgroundColor = corDaSecao(ativo);
       var destino = posicao(ativo);
       var antes = parseFloat(guardado());
       if (!isNaN(antes) && Math.abs(antes - destino.y) > 1) {
@@ -102,15 +97,19 @@
         colocar(destino, false);
       }
       guardar(destino.y);
-      // Quando o menu recolhe ou abre, os itens mudam de lugar: a barrinha acompanha sem animar à parte.
+      // Tela muito baixa, com a lista rolando: a página atual aparece sem precisar procurar.
+      if (nav.scrollHeight > nav.clientHeight) nav.scrollTop = ativo.offsetTop - nav.clientHeight / 2;
+      // O menu recolhe, abre ou a janela muda de altura, e os itens mudam de lugar: a barrinha acompanha sem animar à parte.
       if (window.ResizeObserver) {
-        var altura = nav.offsetHeight;
-        new ResizeObserver(function () {
-          if (nav.offsetHeight === altura) return; // a primeira chamada não muda nada: deixa a barrinha deslizar
-          altura = nav.offsetHeight;
-          var atual = nav.querySelector("a.active");
-          if (atual) colocar(posicao(atual), false);
-        }).observe(nav);
+        var ultima = destino;
+        var observador = new ResizeObserver(function () {
+          var atual = posicao(ativo);
+          if (atual.y === ultima.y && atual.h === ultima.h) return; // a primeira chamada não muda nada: deixa a barrinha deslizar
+          ultima = atual;
+          colocar(atual, false);
+        });
+        observador.observe(nav);
+        nav.querySelectorAll("a, .nav-grupo").forEach(function (item) { observador.observe(item); });
       }
     }
 
@@ -118,7 +117,6 @@
       var link = ev.target.closest && ev.target.closest("a");
       if (!link || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
       var pos = posicao(link);
-      marcador.style.backgroundColor = corDaSecao(link);
       colocar(pos, true);
       guardar(pos.y);
     });

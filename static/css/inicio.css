@@ -6,7 +6,7 @@
   --ic-danger: var(--critical-ink); --ic-danger-soft: var(--critical-wash);
   --ic-warn: var(--amber-ink); --ic-warn-soft: var(--amber-wash);
   --ic-ok: var(--ok-ink); --ic-ok-soft: var(--ok-wash);
-  --ic-rec: var(--accent); --ic-prev: var(--accent-wash);
+  --ic-rec: var(--money); --ic-prev: var(--accent-wash);
   --ic-prev2: color-mix(in srgb, var(--accent) 28%, var(--surface)); --ic-prev-edge: var(--accent);
   --ic-shadow: var(--raise);
   color: var(--ic-ink);
@@ -36,9 +36,9 @@
 .ic-kpi b { display: block; font-size: clamp(20px, 2.3vw, 28px); letter-spacing: -.03em; line-height: 1.15; margin-top: 10px; overflow-wrap: anywhere; }
 .ic-kpi > span { font-size: 12.5px; color: var(--ic-muted); }
 .ic-kpi.bad b { color: var(--ic-danger); }
-.ic-kpi.good b { color: var(--ic-ok); }
+.ic-kpi.good b { color: var(--money); }
 .ic-goal { display: block; height: 6px; background: var(--ic-line); border-radius: 99px; margin-top: 8px; overflow: hidden; }
-.ic-goal i { display: block; height: 100%; background: var(--ic-ok); border-radius: 99px; }
+.ic-goal i { display: block; height: 100%; background: var(--money); border-radius: 99px; }
 
 .ic-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
 .ic-card { background: var(--ic-surface); border: 1px solid var(--ic-line); border-radius: 16px; box-shadow: var(--ic-shadow); min-width: 0; }
@@ -131,7 +131,7 @@
 .ic-mini .ic-info b { font-size: 14px; }
 .ic-mini .ic-info span { font-size: 12.5px; }
 .ic-v { font-weight: 700; font-size: 14px; white-space: nowrap; }
-.ic-v.ok { color: var(--ic-ok); }
+.ic-v.ok { color: var(--money); }
 
 .ic-summary { margin-top: 22px; padding: 20px 22px; }
 .ic-summary h3 { margin: 0 0 14px; font-size: 17px; }
@@ -169,25 +169,25 @@
 
   /* Os blocos entram em sequência, de cima para baixo. */
   .ic-top, .ic-kpi, .ic-priority, .ic-sec-head, .ic-item, .ic-side > *, .ic-lado > * {
-    animation: ic-sobe .42s cubic-bezier(.2, .8, .2, 1) backwards;
+    animation: ic-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards;
   }
   .ic-top { animation-delay: 0ms; }
-  .ic-kpi:nth-child(1) { animation-delay: 40ms; }
-  .ic-kpi:nth-child(2) { animation-delay: 80ms; }
-  .ic-kpi:nth-child(3) { animation-delay: 120ms; }
-  .ic-kpi:nth-child(4) { animation-delay: 160ms; }
-  .ic-priority, .ic-side > :nth-child(1) { animation-delay: 200ms; }
-  .ic-sec-head, .ic-side > :nth-child(2) { animation-delay: 320ms; }
-  .ic-item:nth-child(1), .ic-side > :nth-child(3) { animation-delay: 360ms; }
-  .ic-item:nth-child(2) { animation-delay: 400ms; }
-  .ic-item:nth-child(n+3) { animation-delay: 440ms; }
-  .ic-lado > :nth-child(1) { animation-delay: 400ms; }
-  .ic-lado > :nth-child(2) { animation-delay: 480ms; }
+  .ic-kpi:nth-child(1) { animation-delay: 20ms; }
+  .ic-kpi:nth-child(2) { animation-delay: 40ms; }
+  .ic-kpi:nth-child(3) { animation-delay: 60ms; }
+  .ic-kpi:nth-child(4) { animation-delay: 80ms; }
+  .ic-priority, .ic-side > :nth-child(1) { animation-delay: 90ms; }
+  .ic-sec-head, .ic-side > :nth-child(2) { animation-delay: 105ms; }
+  .ic-item:nth-child(1), .ic-side > :nth-child(3) { animation-delay: 115ms; }
+  .ic-item:nth-child(2) { animation-delay: 125ms; }
+  .ic-item:nth-child(n+3) { animation-delay: 135ms; }
+  .ic-lado > :nth-child(1) { animation-delay: 125ms; }
+  .ic-lado > :nth-child(2) { animation-delay: 135ms; }
 
   /* Barras do gráfico crescem do eixo; barras de progresso e situação enchem. */
-  .ic-stk { transform-origin: bottom; animation: ic-cresce .6s cubic-bezier(.2, .8, .2, 1) 520ms backwards; }
-  .ic-lbl { animation: ic-troca .4s ease-out 900ms backwards; }
-  .ic-goal i, .ic-stack i { transform-origin: left; animation: ic-enche .7s cubic-bezier(.2, .8, .2, 1) 500ms backwards; }
+  .ic-stk { transform-origin: bottom; animation: ic-cresce .28s cubic-bezier(.2, .8, .2, 1) 110ms backwards; }
+  .ic-lbl { animation: ic-troca .16s ease-out 230ms backwards; }
+  .ic-goal i, .ic-stack i { transform-origin: left; animation: ic-enche .28s cubic-bezier(.2, .8, .2, 1) 110ms backwards; }
 
   /* Reação ao passar o mouse e ao trocar de aba. */
   .ic-kpi, .ic-item, .ic-card, .ic-btn, .ic-tab, .ic-status {
@@ -208,11 +208,6 @@
 .ic-acts .icon-btn { width: 36px; height: 36px; }
 .ic-acts .icon-btn svg { width: 18px; height: 18px; }
 
-/* Botões redondos de ligar e WhatsApp nas cores desta tela: fundo branco, borda fina e ícone verde da marca. */
-.ic .icon-btn--phone, .ic .icon-btn--wa {
-  background: var(--ic-surface); border: 1px solid var(--ic-line); color: var(--ic-brand);
-}
-.ic .icon-btn--phone:hover, .ic .icon-btn--wa:hover { background: var(--ic-brand-soft); border-color: var(--ic-brand); color: var(--ic-brand); }
 .ic .ic-btn.primary .icone { color: inherit; }
 .ic-pr-row h2 a, .ic-device a, .ic-info b a { color: var(--ic-ink); }
 .ic-pr-row h2 a:hover, .ic-device a:hover, .ic-info b a:hover { color: var(--ic-brand); text-decoration: underline; }

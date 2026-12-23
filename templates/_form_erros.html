@@ -1,0 +1,10 @@
+{# Aviso no topo do formulário que voltou com erro: diz cada campo e o que está errado nele. Espera `form`. O mesmo aviso é montado por static/js/erros_formulario.js quando o erro aparece antes de enviar. #}
+{% if form.errors %}
+<div class="form-erros" role="alert">
+  <p><strong>Corrija para continuar:</strong></p>
+  <ul>
+    {% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}
+    {% for field in form %}{% for e in field.errors %}<li data-campo><a href="#{{ field.auto_id }}">{{ field.label|cut:" (opcional)" }}</a>: {{ e }}</li>{% endfor %}{% endfor %}
+  </ul>
+</div>
+{% endif %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{% if form.instance.pk %}Editar aparelho{% else %}Novo aparelho{% endif %}{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=1">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="form-centered nf">
@@ -13,9 +13,7 @@
 
   <form method="post" class="form-grid form-page">
     {% csrf_token %}
-    {% if form.non_field_errors %}
-      <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
-    {% endif %}
+    {% include "_form_erros.html" %}
 
     <div class="form-section">
       <p class="form-section-title">{% include "_icone.html" with nome="aparelhos" %}Identificação</p>
@@ -24,14 +22,10 @@
     </div>
 
     <div class="form-section">
-      <p class="form-section-title">{% include "_icone.html" with nome="dinheiro" %}Compra</p>
+      <p class="form-section-title">{% include "_icone.html" with nome="dinheiro" %}Compra e observações</p>
       {% include "_field.html" with field=form.custo %}
       {% include "_field.html" with field=form.data_compra %}
       <div class="form-row--cheio">{% include "_field.html" with field=form.fornecedor %}</div>
-    </div>
-
-    <div class="form-section">
-      <p class="form-section-title">{% include "_icone.html" with nome="editar" %}Observações</p>
       <div class="form-row--cheio">{% include "_field.html" with field=form.observacoes %}</div>
     </div>
 

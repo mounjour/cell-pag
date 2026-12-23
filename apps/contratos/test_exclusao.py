@@ -25,31 +25,19 @@ def test_get_nao_exclui_contrato(auth_client, contrato):
     assert Contrato.objects.filter(pk=contrato.pk).exists()
 
 
-def test_exclusao_json_redireciona_para_cliente(auth_client, contrato):
-    destino = reverse("clientes:detalhe", args=[contrato.cliente_id])
-    resposta = auth_client.post(
-        reverse("contratos:excluir", args=[contrato.pk]), HTTP_ACCEPT="application/json"
-    )
-    assert resposta.status_code == 200
-    assert resposta.json() == {"redirect_url": destino}
+def test_exclusao_redireciona_para_cliente(auth_client, contrato):
+    resposta = auth_client.post(reverse("contratos:excluir", args=[contrato.pk]))
+    assert resposta.status_code == 302
+    assert resposta.url == reverse("clientes:detalhe", args=[contrato.cliente_id])
     assert not Contrato.objects.filter(pk=contrato.pk).exists()
 
 
-@pytest.mark.parametrize("json", [True, False])
-def test_falha_exclusao_preserva_contrato(auth_client, contrato, json):
+def test_falha_exclusao_preserva_contrato(auth_client, contrato):
     with patch("apps.contratos.views.excluir_contrato", side_effect=RuntimeError("falha interna")):
-        resposta = auth_client.post(
-            reverse("contratos:excluir", args=[contrato.pk]),
-            HTTP_ACCEPT="application/json" if json else "text/html",
-        )
+        resposta = auth_client.post(reverse("contratos:excluir", args=[contrato.pk]), follow=True)
     assert Contrato.objects.filter(pk=contrato.pk).exists()
-    if json:
-        assert resposta.status_code == 500
-        assert "erro" in resposta.json()
-        assert "falha interna" not in resposta.content.decode()
-    else:
-        assert resposta.status_code == 302
-        assert resposta.url == reverse("contratos:detalhe", args=[contrato.pk])
+    assert resposta.redirect_chain[0][0] == reverse("contratos:detalhe", args=[contrato.pk])
+    assert "continua cadastrado" in resposta.content.decode() and "falha interna" not in resposta.content.decode()
 
 
 def test_exclusao_exige_login(client, contrato):

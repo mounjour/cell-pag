@@ -1,5 +1,6 @@
 /* Resposta visual das ações: clicar, enviar, filtrar, receber um aviso.
-   Regra da casa: curto (até 0,25 s) e discreto, sem atrasar quem está trabalhando.
+   Regra da casa: curto e discreto, sem atrasar quem está trabalhando. Toda resposta começa na hora e
+   termina em menos de 400 ms. O que se repete o dia todo (filtros, abas) mexe menos do que o que é raro.
    Carregado por último. Quem pediu menos movimento no aparelho não vê nada disto. */
 
 /* Botão enviando: a rodinha gira e o botão mantém a largura. */
@@ -16,7 +17,13 @@
 .toast-feito { position: absolute; left: 1rem; top: 1.05rem; width: 1.25rem; height: 1.25rem; color: var(--ok-ink); }
 .toast-feito path { stroke-dasharray: 24; }
 
+:root { --mola: cubic-bezier(.34, 1.56, .64, 1); } /* passa um pouco do ponto e volta */
+
 @media (prefers-reduced-motion: no-preference) {
+  @keyframes acao-treme { 20%, 60% { translate: -5px; } 40%, 80% { translate: 5px; } }
+  @keyframes acao-revela { from { clip-path: inset(0 0 100% 0); opacity: 0; } to { clip-path: inset(0); opacity: 1; } }
+  @keyframes acao-pulsa { from { scale: .5; opacity: 0; } 60% { scale: 1.22; opacity: 1; } to { scale: 1; } }
+  @keyframes acao-troca { from { scale: .7; opacity: 0; filter: blur(4px); } }
   @keyframes acao-aparece { from { opacity: 0; transform: translateY(4px); } }
   @keyframes acao-surge { from { opacity: 0; transform: translateY(8px) scale(.98); } }
   @keyframes acao-fundo { from { opacity: 0; } }
@@ -28,11 +35,32 @@
   .icon-btn, .btn-mini, .btn-copiar-pix, .filtro-pill {
     transition: transform .14s ease, background-color .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease;
   }
+  /* Botão principal: encolhe ao apertar (antecipa a ação) e volta com efeito elástico ao soltar. */
+  .btn { transition: transform .26s var(--mola), background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease; }
+  .btn:active { transform: scale(.97); transition-duration: .06s; }
   .icon-btn:active, .btn-mini:active, .btn-copiar-pix:active, .filtro-pill:active { transform: scale(.96); }
   .tabbar a .icone { transition: transform .14s ease; }
   .tabbar a:active .icone { transform: scale(.88); }
 
-  .enviando .giro { animation: acao-gira .7s linear infinite; }
+  .enviando .giro { animation: acao-gira .7s linear infinite, acao-troca .2s ease-out; }
+  .copiado .icone { animation: acao-troca .2s ease-out; }
+  /* Pulsar para confirmar: o "feito" do aviso de sucesso. */
+  .toast-feito { animation: acao-pulsa .36s ease-out; }
+
+  /* Erro: o campo treme uma vez e a mensagem se revela de cima para baixo. */
+  .form-row--erro > :is(input, select, textarea, .money-wrap, .login-input), .check-linha.form-row--erro { animation: acao-treme .3s ease-out; }
+  .errorlist, .form-erros { animation: acao-revela .22s ease-out; }
+  /* Campo que só existe conforme a escolha anterior: aparece no lugar, sem pular. */
+  [data-cobranca-grupo]:not([hidden]), [data-contato-promessa]:not([hidden]) { animation: acao-revela .22s ease-out; }
+
+  /* Bloco recolhido abre e fecha crescendo no próprio lugar (Chrome/Edge; nos outros, abre direto). */
+  :is(.cf-mais, .form-mais, .fin-detalhes, .prox-pendencia, .desktop-avancado, .lt-instrucoes) { interpolate-size: allow-keywords; }
+  :is(.cf-mais, .form-mais, .fin-detalhes, .prox-pendencia, .desktop-avancado, .lt-instrucoes)::details-content {
+    block-size: 0; overflow: clip; overflow-clip-margin: 8px;
+    transition: block-size .24s cubic-bezier(.2, .8, .2, 1), content-visibility .24s allow-discrete;
+  }
+  :is(.cf-mais, .form-mais, .fin-detalhes, .prox-pendencia, .desktop-avancado, .lt-instrucoes)[open]::details-content { block-size: auto; }
+  .tabbar .menu-mais[open] > summary::before { animation: acao-fundo .18s ease-out; }
   .toast-feito path { animation: acao-desenha .25s ease-out .1s backwards; }
 
   /* Janela de confirmação. */
@@ -51,6 +79,11 @@
   [data-ao-vivo].ja-trocou :is(.fin-grade, .fin-bloco, .semana, .proximas-lista) :is(.tbl-wrap, .empty, .fin-grade, .proximas-lista) { animation: none; }
 
   /* Valor preenchido pelo sistema (parcela, juros) e prévia que mudou. */
-  input.valor-atualizado { animation: acao-realca .8s ease-out; }
+  input.valor-atualizado { animation: acao-realca .4s ease-out; }
   .previa-atualizada { animation: acao-aparece .18s ease-out; }
+}
+
+/* Menu "Mais" do celular: escurece o fundo, e tocar nele fecha o menu. */
+.tabbar .menu-mais[open] > summary::before {
+  content: ""; position: fixed; z-index: -1; inset: 0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); background: rgb(17 24 39 / 45%);
 }

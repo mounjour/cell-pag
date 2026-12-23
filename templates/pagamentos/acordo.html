@@ -1,10 +1,13 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Negociar parcela {{ vencimento.numero }}{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
+<div class="form-centered nf">
 {% url 'contratos:detalhe' contrato.pk as volta_url %}{% include "_voltar.html" with url=volta_url %}
-<h1>Negociar parcela {{ vencimento.numero }}</h1>
-<p class="note">{{ contrato.cliente.nome }}, {{ contrato.apelido }}. O acordo muda o que é cobrado desta parcela (mensagem, Pix e telas já passam a usar o valor combinado) e pode ser desfeito enquanto ela não for paga. Se houver Pix aberto, ele é cancelado (a Cora cobra R$ 0,30 por cancelamento).</p>
+<header class="nf-topo"><h1>{% include "_icone.html" with nome="negociar" %}Negociar parcela {{ vencimento.numero }}</h1><p class="nf-sub">{{ contrato.cliente.nome }}, {{ contrato.apelido }}.</p></header>
+<p class="note">O acordo muda o que é cobrado desta parcela (mensagem, Pix e telas já passam a usar o valor combinado) e pode ser desfeito enquanto ela não for paga. Se houver Pix aberto, ele é cancelado (a Cora cobra R$ 0,30 por cancelamento).</p>
 
 <dl class="meta meta--4col acordo-resumo">
   <div><dt>Data de cobrança</dt><dd class="num">{{ vencimento.data_vencimento|date:"d/m/Y" }}{% if vencimento.data_original %} <small>(era {{ vencimento.data_original|date:"d/m/Y" }})</small>{% endif %}</dd></div>
@@ -24,10 +27,10 @@
     {% if juros_hoje > 0 %}
       <form method="post" class="form-grid">
         {% csrf_token %}<input type="hidden" name="tipo" value="perdao_juros">
-        {% if form_perdao.non_field_errors %}<ul class="errorlist">{% for e in form_perdao.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        {% include "_form_erros.html" with form=form_perdao %}
         {% include "_field.html" with field=form_perdao.juros %}
         {% include "_field.html" with field=form_perdao.nota %}
-        <div class="form-actions"><button type="submit" class="btn">{% include "_icone.html" with nome="salvar" %}Registrar acordo</button></div>
+        <div class="form-actions"><button type="submit" class="btn">{% include "_icone.html" with nome="salvar" %}Perdoar juros</button></div>
       </form>
     {% else %}
       <p class="empty">Esta parcela não tem juros para perdoar agora.</p>
@@ -39,12 +42,13 @@
     <p class="helptext">A parcela passa a vencer na nova data e o juros recomeça a contar a partir dela. Só pode ir até a data de cobrança da parcela seguinte.</p>
     <form method="post" class="form-grid">
       {% csrf_token %}<input type="hidden" name="tipo" value="nova_data">
-      {% if form_data.non_field_errors %}<ul class="errorlist">{% for e in form_data.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      {% include "_form_erros.html" with form=form_data %}
       {% include "_field.html" with field=form_data.nova_data %}
       {% include "_field.html" with field=form_data.nota %}
-      <div class="form-actions"><button type="submit" class="btn">{% include "_icone.html" with nome="salvar" %}Registrar acordo</button></div>
+      <div class="form-actions"><button type="submit" class="btn">{% include "_icone.html" with nome="salvar" %}Salvar nova data</button></div>
     </form>
   </section>
 </div>
 {% endif %}
+</div>
 {% endblock %}

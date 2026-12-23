@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Próximas cobranças{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/proximas.css' %}?v=4">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/proximas.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="prox" data-ao-vivo>
@@ -40,8 +40,8 @@
 {% if grupos %}
   <dl class="prox-kpis">
     <div class="prox-kpi"><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="proximas" %}</span>Cobranças previstas</dt><dd class="num">{{ quantidade }}</dd></div>
-    <div class="prox-kpi"><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span>Valor total</dt><dd class="num prox-dinheiro">R$ {{ total|floatformat:"2g" }}</dd></div>
-    <div class="prox-kpi"><dt><span class="kpi-chip kpi-chip--aviso" aria-hidden="true">{% include "_icone.html" with nome="relogio" %}</span>Dias com cobrança</dt><dd class="num">{{ grupos|length }}</dd></div>
+    <div class="prox-kpi"><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span>Valor total</dt><dd class="num">R$ {{ total|floatformat:"2g" }}</dd></div>
+    <div class="prox-kpi"><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="relogio" %}</span>Dias com cobrança</dt><dd class="num">{{ grupos|length }}</dd></div>
   </dl>
 
   <div class="semana" id="semana">
