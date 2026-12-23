@@ -156,8 +156,7 @@
       marcar(ativo <= 0 ? itens.length - 1 : ativo - 1);
     } else if (ev.key === "Enter" && ativo >= 0) {
       ev.preventDefault();
-      if (window.navegarCarregando) window.navegarCarregando(itens[ativo].href);
-      else window.location.href = itens[ativo].href;
+      itens[ativo].click(); // como um clique no link: passa pela pergunta de sair sem salvar
     }
   });
 

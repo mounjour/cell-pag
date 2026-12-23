@@ -186,7 +186,7 @@ class RelatorioExcelView(DonoRequeridoMixin, View):
             planilha.freeze_panes = "A2"
             for cell in planilha[1]:
                 cell.font = Font(bold=True, color="FFFFFF")
-                cell.fill = PatternFill("solid", fgColor="1E6E5A")
+                cell.fill = PatternFill("solid", fgColor="1F5FD1")
                 cell.alignment = Alignment(vertical="center")
             for coluna in planilha.columns:
                 largura = min(max(len(str(c.value or "")) for c in coluna) + 2, 40)

@@ -1,7 +1,10 @@
 /* Mobile-first. Estilos base valem para celular; @media (min-width: 640px) amplia.
    Linguagem visual: branco, neutros frios e um único acento azul. A cor só carrega
    significado (ação, foco e a situação do pagamento: em dia / atraso /
-   inadimplente) — nada decorativo. Sem gradientes; bordas finas, sombras quase
+   inadimplente) — nada decorativo. Cada função tem uma cor só, em todas as telas:
+   azul = ação, navegação e previsto nos gráficos; verde = dinheiro recebido e "em dia"
+   (valor ainda a cobrar fica na cor do texto);
+   âmbar = atrasado ou pede atenção; vermelho = inadimplente, bloqueio e erro. Sem gradientes; bordas finas, sombras quase
    nulas e cantos moderados. Fonte única: DM Sans (variável, embutida), com
    números tabulares nos valores. */
 
@@ -43,11 +46,12 @@
   --critical: #c92a3a;     /* erro, inadimplência */
   --critical-ink: #b4232f;
   --critical-wash: #fdecee;
-  --money: #12a150;        /* verde vívido — dinheiro entrando (a receber, recebido) */
-  --money-wash: #e8f7ee;
   --ok: #1a7f4b;           /* sucesso, "em dia" */
   --ok-ink: #146c3e;
   --ok-wash: #e5f5ec;
+  --money: var(--ok);      /* dinheiro que já entrou: o mesmo verde do "em dia" */
+  --money-wash: var(--ok-wash);
+  --on-status: #ffffff;    /* texto sobre verde, âmbar ou vermelho cheio */
 
   --wa-ink: #1fa855;       /* verde WhatsApp — selo "Msg" e ícone de contato */
   --wa-wash: rgba(37, 211, 102, 0.14);
@@ -86,11 +90,10 @@
     --critical: #d88f84;
     --critical-ink: #e0a095;
     --critical-wash: #3b2927;
-    --money: #82b5b2;
-    --money-wash: #203238;
     --ok: #a0bdb2;
     --ok-ink: #a9c7bb;
     --ok-wash: #263630;
+    --on-status: #101722;
 
     --wa-ink: #82b5a9;
     --wa-wash: rgba(130, 181, 169, 0.16);
@@ -206,7 +209,7 @@ h2 {
 .toast-link { font-weight: 600; color: var(--accent-ink); white-space: nowrap; }
 /* Celular: sobe o aviso pra não ficar escondido atrás da barra inferior. */
 @media (max-width: 1023px) {
-  .messages.toast-area { bottom: calc(var(--tabbar-h, 62px) + 0.75rem + env(safe-area-inset-bottom, 0px)); right: 0.75rem; width: calc(100vw - 1.5rem); }
+  .messages.toast-area { bottom: calc(var(--tabbar-h, 62px) + 0.75rem + env(safe-area-inset-bottom, 0px)); left: 0.75rem; right: 0.75rem; width: auto; }
 }
 /* `hidden` perde pra display:flex/grid dessas classes — aqui ele volta a valer. */
 .selo[hidden], .menu-item[hidden], .menu-quem[hidden] { display: none; }
@@ -232,7 +235,7 @@ h2 {
 .dialog-confirmacao__conteudo p { margin: 0; color: var(--ink-soft); line-height: 1.5; }
 .dialog-confirmacao__conteudo .form-actions { margin-top: 1.25rem; justify-content: flex-end; }
 .importacao-resumo { margin: 0 0 1rem; }
-.linha-pagamento-confirmado td { background: var(--ok-wash); animation: pagamento-confirmado 1.4s ease-out both; }
+.linha-pagamento-confirmado td { background: var(--ok-wash); animation: pagamento-confirmado .4s ease-out both; }
 @keyframes pagamento-confirmado { from { background: color-mix(in srgb, var(--ok) 32%, var(--surface)); } to { background: var(--ok-wash); } }
 
 /* Movimento sutil: dá retorno visual sem atrasar o trabalho. */
@@ -360,6 +363,12 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--raise-hover); }
   border-color: var(--critical-ink); box-shadow: none;
 }
 .btn.cancelar:focus-visible { outline-color: var(--critical-ink); }
+
+/* Bloquear e liberar aparelho: as mesmas cores na tela de Bloqueios e no contrato. "perigo": o botão que apaga ou desfaz, nas confirmações. */
+:is(.btn.bloquear, .btn.perigo) { background: var(--critical); border-color: var(--critical); color: var(--on-status); }
+:is(.btn.bloquear, .btn.perigo):hover { background: var(--critical-ink); border-color: var(--critical-ink); color: var(--on-status); }
+.btn.liberar { background: var(--ok); border-color: var(--ok); color: var(--on-status); }
+.btn.liberar:hover { background: var(--ok-ink); border-color: var(--ok-ink); color: var(--on-status); }
 
 /* Botão "Copiar código" (Pix): compacto pra caber numa célula de tabela. */
 .btn-copiar-pix {
@@ -686,7 +695,7 @@ details.note > p { margin: 0; padding: 0 1.05rem 0.9rem; }
 }
 .passo.anima-frente { animation: passo-frente .3s cubic-bezier(.2, .7, .3, 1) both; }
 .passo.anima-tras { animation: passo-tras .3s cubic-bezier(.2, .7, .3, 1) both; }
-.confirmacao-responsabilidade.anima-destaque { animation: passo-destaque .9s ease-out .25s 2; }
+.confirmacao-responsabilidade.anima-destaque { animation: passo-destaque .38s ease-out 2; }
 .passos-trilha button { transition: color .25s ease, border-color .25s ease, background-color .25s ease; }
 .passos-trilha .n { transition: background-color .25s ease, border-color .25s ease, color .25s ease; }
 .passos-trilha .feito .n, .passos-trilha .atual .n { animation: passo-pulso .35s ease-out; }
@@ -843,7 +852,7 @@ details.note > p { margin: 0; padding: 0 1.05rem 0.9rem; }
 .envio-vias .pill { white-space: nowrap; cursor: help; min-width: 3.25rem; justify-content: center; }
 /* Valor a cobrar = dinheiro a entrar: verde. Negrito e 1.2rem para o contraste valer como texto grande. */
 .valor-cobrar { font-weight: 700; font-size: 1.2rem; white-space: nowrap; }
-.valor-cobrar.num { color: var(--money); }
+.valor-cobrar.num { color: var(--ink); }
 .cobrar-cell { white-space: normal; }
 .cobrar-cell .helptext { display: block; }
 .contrato-cell .estrutura { color: var(--ink-faint); }
@@ -1319,6 +1328,8 @@ a.pill { text-decoration: none; }
 /* Acordos */
 .acordo-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; align-items: start; }
 .acordo-resumo { margin: 1rem 0; }
+@media (min-width: 900px) { .meta.acordo-resumo { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .meta.acordo-resumo > :last-child { grid-column: 1 / -1; } }
 .acordos-contrato { scroll-margin-top: calc(var(--topo-h, 60px) + 1rem); }
 .acordo-desfeito td { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink-soft) 40%, transparent); }
 .acordo-desfeito td .pill, .acordo-desfeito td small { text-decoration: none; }
@@ -1377,15 +1388,6 @@ tr[data-href]:hover td, section.painel-contrato[data-href]:hover { background: v
 .pill--icone .icone { width: 14px; height: 14px; }
 .btn-mini { gap: .35rem; }
 .btn-mini .icone { width: 14px; height: 14px; flex: none; }
-/* Cor por ação: pagar (verde), editar (azul suave), negociar (âmbar). */
-.btn-mini--pagar { background: var(--ok-wash); border-color: color-mix(in srgb, var(--ok-ink) 35%, transparent); color: var(--ok-ink); }
-.btn-mini--pagar:hover { background: color-mix(in srgb, var(--ok-ink) 16%, var(--ok-wash)); border-color: var(--ok-ink); color: var(--ok-ink); }
-.btn-mini--pagar.btn-mini--primario { background: var(--ok-ink); border-color: var(--ok-ink); color: #fff; }
-.btn-mini--pagar.btn-mini--primario:hover { background: color-mix(in srgb, var(--ok-ink) 85%, #000); border-color: var(--ok-ink); color: #fff; }
-.btn-mini--editar { background: var(--accent-wash); border-color: color-mix(in srgb, var(--accent-ink) 30%, transparent); color: var(--accent-ink); }
-.btn-mini--editar:hover { background: color-mix(in srgb, var(--accent-ink) 14%, var(--accent-wash)); border-color: var(--accent-ink); color: var(--accent-ink); }
-.btn-mini--negociar { background: var(--amber-wash); border-color: color-mix(in srgb, var(--amber-ink) 35%, transparent); color: var(--amber-ink); }
-.btn-mini--negociar:hover { background: color-mix(in srgb, var(--amber-ink) 16%, var(--amber-wash)); border-color: var(--amber-ink); color: var(--amber-ink); }
 /* Ícone no lugar da bolinha do selo (máscara; a cor vem do texto). */
 .pill { --ic-alerta: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3 2.5 20h19z'/><path d='M12 10v4.5M12 17.5v.01'/></svg>"); --ic-ok: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='m8.5 12.5 2.5 2.5 5-5'/></svg>"); --ic-relogio: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>"); --ic-parcial: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 3a9 9 0 0 1 0 18z' fill='black'/></svg>"); --ic-cancel: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='m9 9 6 6m0-6-6 6'/></svg>"); --ic-aparelho: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><rect x='7' y='2' width='10' height='20' rx='2'/><path d='M11 18h2'/></svg>"); }
 .pill.atrasado:not(.pill--icone)::before, .pill.inadimplente:not(.pill--icone)::before, .pill.vencido:not(.pill--icone)::before, .pill.erro:not(.pill--icone)::before, .pill.alerta-bloqueio:not(.pill--icone)::before { --ic: var(--ic-alerta); }
@@ -1504,8 +1506,8 @@ button.btn-mini { cursor: pointer; font-family: inherit; }
 
 /* Claude Desktop: aviso "Permitir uma vez" bem visível */
 .desktop-alerta { display: flex; gap: 1rem; margin: 1rem 0; padding: 1.1rem 1.25rem; border: 2px solid var(--critical-ink); border-radius: 14px; background: var(--critical-wash); }
-.desktop-alerta__icone { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--critical-ink); color: #fff; }
-.desktop-alerta__icone .icone { width: 1.5rem; height: 1.5rem; color: #fff !important; }
+.desktop-alerta__icone { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--critical-ink); color: var(--on-status); }
+.desktop-alerta__icone .icone { width: 1.5rem; height: 1.5rem; color: var(--on-status) !important; }
 .desktop-alerta__corpo { min-width: 0; }
 .desktop-alerta__corpo h2 { margin: 0 0 .4rem; font-size: 1.25rem; color: var(--critical-ink); }
 .desktop-alerta__corpo p { margin: 0 0 .6rem; font-size: 1rem; line-height: 1.5; color: var(--ink); }
@@ -1513,10 +1515,10 @@ button.btn-mini { cursor: pointer; font-family: inherit; }
 .desktop-alerta__botao { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-radius: var(--radius); font-weight: 700; font-size: 1rem; }
 .desktop-alerta__botao small { margin-left: .3rem; padding: .1rem .5rem; border-radius: 999px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .desktop-alerta__botao .icone { width: 1.2rem; height: 1.2rem; color: inherit !important; }
-.desktop-alerta__botao--certo { background: var(--ok-ink); color: #fff; }
-.desktop-alerta__botao--certo small { background: #fff; color: var(--ok-ink); }
+.desktop-alerta__botao--certo { background: var(--ok-ink); color: var(--on-status); }
+.desktop-alerta__botao--certo small { background: var(--on-status); color: var(--ok-ink); }
 .desktop-alerta__botao--errado { background: var(--surface); color: var(--critical-ink); border: 2px solid var(--critical-ink); }
-.desktop-alerta__botao--errado small { background: var(--critical-ink); color: #fff; }
+.desktop-alerta__botao--errado small { background: var(--critical-ink); color: var(--on-status); }
 
 /* Claude Desktop: linha do tempo, sem caixas */
 .lt-estado { margin: .25rem 0 1rem; color: var(--ink-soft); }
@@ -1529,7 +1531,7 @@ button.btn-mini { cursor: pointer; font-family: inherit; }
 .lt-marcador { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--ink-faint); font-weight: 600; font-size: .9rem; }
 .lt-marcador .icone { width: 1.05rem; height: 1.05rem; color: inherit !important; }
 .lt-passo--atual .lt-marcador { border-color: var(--ink); color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 10%, transparent); }
-.lt-passo--feito .lt-marcador { border-color: var(--ok-ink); background: var(--ok-ink); color: #fff; }
+.lt-passo--feito .lt-marcador { border-color: var(--ok-ink); background: var(--ok-ink); color: var(--on-status); }
 .lt-corpo h2 { margin: .2rem 0 .3rem; font-size: 1.1rem; }
 .lt-passo--espera .lt-corpo h2, .lt-passo--espera .lt-detalhe { color: var(--ink-faint); }
 .lt-detalhe { margin: 0 0 .75rem; max-width: 46rem; line-height: 1.55; }

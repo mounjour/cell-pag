@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Financeiro{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/financeiro.css' %}?v=11">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/financeiro.css' %}?v=20261223-padrao2">{% endblock %}
 
 {% block content %}
 <div class="fin">
@@ -55,7 +55,7 @@
     <div><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="contratos" %}</span>Contratos ativos</dt><dd class="num">{{ d.carteira.ativos }}</dd><dd class="fin-sub">Valor médio: R$ {{ d.carteira.ticket_medio|floatformat:"2g" }}</dd></div>
     <div><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="quitar" %}</span>Em dia</dt><dd class="num">{{ d.carteira.em_dia }}</dd><dd class="fin-sub">Adimplência: {% if d.carteira.adimplencia is not None %}{{ d.carteira.adimplencia|floatformat:0 }}%{% else %}—{% endif %}</dd></div>
     <div><dt><span class="kpi-chip kpi-chip--{% if d.carteira.atrasados or d.carteira.inadimplentes %}ruim{% else %}ok{% endif %}" aria-hidden="true">{% include "_icone.html" with nome="relogio" %}</span>Em atraso</dt><dd class="num{% if d.carteira.atrasados or d.carteira.inadimplentes %} critical-text{% endif %}">{{ d.carteira.atrasados|add:d.carteira.inadimplentes }}</dd><dd class="fin-sub">{{ d.carteira.atrasados }} atrasado{{ d.carteira.atrasados|pluralize }}, {{ d.carteira.inadimplentes }} inadimplente{{ d.carteira.inadimplentes|pluralize }}. Inadimplência: {% if d.carteira.inadimplencia is not None %}{{ d.carteira.inadimplencia|floatformat:0 }}%{% else %}—{% endif %}</dd></div>
-    <div><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="carteira" %}</span>Carteira a receber</dt><dd class="num kpi-dinheiro">R$ {{ d.carteira.a_receber_total|floatformat:"2g" }}</dd><dd class="fin-sub">R$ {{ d.carteira.a_receber_gerado|floatformat:"2g" }} já geradas e R$ {{ d.carteira.a_receber_futuro|floatformat:"2g" }} por gerar</dd></div>
+    <div><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="carteira" %}</span>Carteira a receber</dt><dd class="num">R$ {{ d.carteira.a_receber_total|floatformat:"2g" }}</dd><dd class="fin-sub">R$ {{ d.carteira.a_receber_gerado|floatformat:"2g" }} já geradas e R$ {{ d.carteira.a_receber_futuro|floatformat:"2g" }} por gerar</dd></div>
   </dl>
   <dl class="fin-metricas-secundarias">
     <div><dt>Receita por dia</dt><dd class="num">R$ {{ d.carteira.receita_por_dia|floatformat:"2g" }}</dd><dd class="fin-sub">{{ d.carteira.n_diarios }} contrato{{ d.carteira.n_diarios|pluralize }} diário{{ d.carteira.n_diarios|pluralize }}</dd></div>
@@ -187,7 +187,7 @@
     <div><dt>Próximos 7 dias</dt><dd class="num">R$ {{ d.agenda.total_7|floatformat:"2g" }}</dd></div>
     <div><dt>Próximos {{ d.agenda.dias }} dias</dt><dd class="num">R$ {{ d.agenda.total|floatformat:"2g" }}</dd><dd class="fin-sub">{{ d.agenda.quantidade }} cobrança{{ d.agenda.quantidade|pluralize }}</dd></div>
     <div><dt>Em atraso, a recuperar</dt><dd class="num{% if d.atraso.total %} critical-text{% endif %}">R$ {{ d.atraso.total|floatformat:"2g" }}</dd></div>
-    <div class="fin-destaque"><dt>Potencial total em {{ d.agenda.dias }} dias</dt><dd class="num kpi-dinheiro">R$ {{ d.potencial_30_dias|floatformat:"2g" }}</dd><dd class="fin-sub">a vencer mais o atraso</dd></div>
+    <div class="fin-destaque"><dt>Potencial total em {{ d.agenda.dias }} dias</dt><dd class="num">R$ {{ d.potencial_30_dias|floatformat:"2g" }}</dd><dd class="fin-sub">a vencer mais o atraso</dd></div>
   </dl>
   <div class="fin-grade">
     <div>
@@ -264,5 +264,5 @@
 {% block scripts %}
   <script src="{% static 'js/relatorio_calendario.js' %}?v=2" defer></script>
   <script src="{% static 'js/chart.umd.min.js' %}"></script>
-  <script src="{% static 'js/financeiro.js' %}?v=3"></script>
+  <script src="{% static 'js/financeiro.js' %}?v=20261223-padrao"></script>
 {% endblock %}

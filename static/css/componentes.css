@@ -66,3 +66,75 @@ input[type=file]::file-selector-button:hover { border-color: var(--accent); colo
   :is(.msg-abas, .cli-abas) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); box-sizing: border-box; width: 100%; overflow: visible; }
   :is(.msg-aba, .cli-aba) { flex-direction: column; justify-content: center; gap: 4px; padding: 7px 2px; font-size: 12.5px; line-height: 1.15; text-align: center; }
 }
+
+/* ── Formulários: as mesmas regras em todas as telas de cadastro e edição ── */
+.form-erros { grid-column: 1 / -1; display: grid; gap: 4px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--critical) 35%, var(--line)); border-radius: 12px; background: var(--critical-wash); color: var(--ink); font-size: 14px; }
+.form-erros :is(p, ul) { margin: 0; }
+.form-erros ul { padding-left: 1.1rem; }
+.cf .form-erros { margin-bottom: 20px; }
+/* Campo com erro: vermelho por inteiro (nome, borda e fundo), também quando está em foco. */
+.form-row--erro :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-color: var(--critical); background-color: color-mix(in srgb, var(--critical-wash) 55%, var(--surface)); }
+.form-row--erro :is(input, select, textarea):is(:focus, :focus-visible) { border-color: var(--critical); outline-color: var(--critical); box-shadow: 0 0 0 3px color-mix(in srgb, var(--critical) 22%, transparent); }
+.form-row--erro.form-row :is(label:not(.check-linha), legend) { color: var(--critical-ink); }
+:is(.form-row--erro .check-linha, .check-linha.form-row--erro) { border-color: var(--critical); }
+.check-linha.form-row--erro { color: var(--critical-ink); }
+.check-linha.form-row--erro input { outline: 2px solid var(--critical); outline-offset: 2px; }
+.errorlist { list-style: none; margin: 4px 0 0; padding: 0; color: var(--critical-ink); font-size: 13px; font-weight: 600; }
+.form-row .errorlist { margin: 0; padding: 0; font-size: 13px; }
+.form-erros a { color: var(--critical-ink); font-weight: 600; text-decoration: underline; }
+/* As mesmas marcas nas telas de entrada, convite e termos */
+.form-row--erro.login-field.login-field > label, .login-check.form-row--erro { color: var(--critical-ink); }
+.login-check.form-row--erro input { outline: 2px solid var(--critical); outline-offset: 2px; }
+/* Confirmação: no celular a ação fica em cima e os dois botões ocupam a largura toda */
+.dialog-confirmacao__conteudo h2 { font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+.dialog-confirmacao__conteudo .form-actions { gap: 10px; }
+.confirmar-digitar { margin-top: 16px; }
+.confirmar-digitar strong { color: var(--ink); overflow-wrap: anywhere; }
+@media (max-width: 639px) { .dialog-confirmacao__conteudo .form-actions { flex-direction: column-reverse; } }
+.form-link { margin: 0; font-size: 13px; color: var(--ink-faint); }
+
+/* Opção pouco usada, fechada até precisar */
+.form-mais { grid-column: 1 / -1; }
+.form-mais > summary { width: fit-content; color: var(--accent-ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.form-mais[open] > summary { margin-bottom: 12px; }
+.form-mais-campos { display: grid; gap: 14px; }
+
+/* Um destaque por tela: o botão de salvar. Cancelar fica em segundo plano, e o vermelho sobra só para erro. */
+:is(.form-page, .dialog-confirmacao) .btn.cancelar { border-color: var(--line-strong); color: var(--ink-soft); }
+:is(.form-page, .dialog-confirmacao) .btn.cancelar:hover { border-color: var(--ink-faint); background: var(--surface-2); color: var(--ink); }
+:is(.form-page, .dialog-confirmacao) .btn.cancelar:focus-visible { outline-color: var(--focus); }
+
+/* Salvar e Cancelar sempre à vista: param no pé da tela em formulário longo e, no celular, acima da barra de baixo */
+:is(.nf, .cf) .form-page .form-actions { position: sticky; bottom: 0; z-index: 5; margin-top: 0; padding-top: 12px; padding-bottom: 12px; background: var(--paper); box-shadow: 0 -10px 10px -4px var(--paper); }
+@media (max-width: 1023.98px) { :is(.nf, .cf) .form-page .form-actions { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 640px) {
+  :is(.nf, .cf) .form-page .form-actions { flex-direction: row-reverse; margin: 8px -16px 0; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--surface); box-shadow: none; }
+  :is(.nf, .cf) .form-page .form-actions .btn { flex: 1.6; width: auto; }
+  :is(.nf, .cf) .form-page .form-actions .btn.cancelar { flex: 1; }
+}
+
+/* Lista de marcar (dispensar juros) */
+.nf fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.nf legend { margin-bottom: 6px; padding: 0; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.nf .check-linha { align-items: center; margin: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.nf .check-linha:has(:checked) { border-color: var(--accent); background: var(--accent-wash); }
+.nf .check-linha input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+@media (max-width: 360px) { :is(.nf, .cf) .form-page .form-actions .btn { min-width: 0; padding-inline: 8px; } }
+
+/* Lei de Fitts: no celular, o que se toca tem pelo menos 44 px de altura.
+   Botões e abas crescem; nos links dentro de listas cresce só a área de toque, sem mexer no desenho. */
+@media (max-width: 1023px) {
+  :is(.voltar, .cl-aba, .apa-aba, .blq-aba, .ic-tab, .ajd-abrir, .cli-link, .msg-estado, .prox-estado, .fin-baixar, .brand--topo, .btn.btn-registrar, .btn.blq-btn),
+  .filtro-pills .filtro-pill, .cob-filtros .filtro-pill, main .btn:not(.btn-mini) { min-height: 44px; box-sizing: border-box; }
+  :is(.voltar, .ajd-abrir, .fin-baixar) { display: inline-flex; align-items: center; }
+  .msg-seta { width: 44px; height: 44px; }
+  .toast-fechar { top: 0; right: 0; width: 44px; height: 44px; }
+  :is(details.balao, .form-mais, .fin-detalhes, .lt-instrucoes, .prox-pendencia, .cf-mais) > summary { padding-block: 12px; margin-block: -6px; }
+  :is(.cl-nome, .jur-nome, .msg-cliente, .blq-cliente, .hst-cliente, .prox-cliente, .proximas-item__cliente) { padding-block: 12px 4px; margin-block: -12px -4px; }
+  :is(.cl-cliente, .cob-contrato, .msg-detalhe, .hst-detalhe, .jur-detalhe, .blq-detalhe, .prox-detalhe, .ct-sub, .proximas-dia__soma) > a { padding-block: 4px 12px; margin-block: -4px -12px; }
+  main td a:not(.btn, .btn-mini, .icon-btn, .pill) { padding-block: 10px; margin-block: -10px; }
+  .login-link-botao { padding-block: 12px; }
+  /* Botão pequeno das tabelas e selo que abre a tela: a área de toque passa da borda. */
+  :is(.btn-mini, a.pill) { position: relative; }
+  :is(.btn-mini, a.pill)::after { content: ""; position: absolute; inset: -8px 0; }
+}

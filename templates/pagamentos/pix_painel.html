@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Acompanhamento Pix{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/pix.css' %}?v=11">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/pix.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="pix">
@@ -108,7 +108,7 @@
 <dl class="pix-kpis">
   <div class="pix-kpi pix-kpi--ok"><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="quitar" %}</span>Pagos hoje</dt><dd class="num">{{ pagas }}</dd></div>
   <div class="pix-kpi"><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="relogio" %}</span>Aguardando pagamento</dt><dd class="num">{{ aguardando }}</dd></div>
-  <div class="pix-kpi{% if nao_pagas %} pix-kpi--ruim{% endif %}"><dt><span class="kpi-chip kpi-chip--aviso" aria-hidden="true">{% include "_icone.html" with nome="cancelar" %}</span>Não pagos</dt><dd class="num">{{ nao_pagas }}</dd></div>
+  <div class="pix-kpi{% if nao_pagas %} pix-kpi--ruim{% endif %}"><dt><span class="kpi-chip kpi-chip--ruim" aria-hidden="true">{% include "_icone.html" with nome="cancelar" %}</span>Não pagos</dt><dd class="num">{{ nao_pagas }}</dd></div>
   <div class="pix-kpi{% if erros %} pix-kpi--ruim{% endif %}"><dt><span class="kpi-chip kpi-chip--{% if erros %}ruim{% else %}ok{% endif %}" aria-hidden="true">{% include "_icone.html" with nome="alerta" %}</span>Com erro</dt><dd class="num">{{ erros }}</dd></div>
 </dl>
 

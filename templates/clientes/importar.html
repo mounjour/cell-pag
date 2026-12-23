@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Importar clientes{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=2">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=20261223-erros">{% endblock %}
 {% block content %}
 {% url 'clientes:lista' as clientes_url %}{% include "_voltar.html" with url=clientes_url %}
 <div class="nf nf--cheio">
@@ -16,7 +16,6 @@
   <div class="form-actions"><button class="btn" type="submit">{% include "_icone.html" with nome="baixar" %}Analisar arquivo</button></div>
 </form>
 </div>
-{% if erro %}<p class="msg error">{{ erro }}</p>{% endif %}
 {% if linhas is not None %}
   <h2>Prévia</h2>
   <dl class="meta importacao-resumo">

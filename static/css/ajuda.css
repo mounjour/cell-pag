@@ -44,7 +44,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ajd-sobe { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  .ajd-topo, .ajd-indice, .ajd-secao { animation: ajd-sobe .45s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .ajd-topo, .ajd-indice, .ajd-secao { animation: ajd-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .ajd-secao:nth-of-type(2) { animation-delay: 60ms; }
   .ajd-secao:nth-of-type(3) { animation-delay: 110ms; }
   .ajd-secao:nth-of-type(n+4) { animation-delay: 160ms; }
@@ -80,9 +80,9 @@
 .ajd-suporte span { font-size: 13px; color: var(--ink-soft); }
 .ajd-indice .ajd-suporte-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; padding: 9px 12px;
-  border-radius: 10px; background: #1fa855; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none;
+  border-radius: 10px; background: var(--ok); color: var(--on-status); font-weight: 600; font-size: 14px; text-decoration: none;
 }
-.ajd-indice .ajd-suporte-btn:hover { background: #178f47; color: #fff; text-decoration: none; }
+.ajd-indice .ajd-suporte-btn:hover { background: var(--ok-ink); color: var(--on-status); text-decoration: none; }
 @media (prefers-reduced-motion: no-preference) {
   .ajd-indice .ajd-suporte-btn { transition: background-color .15s ease, transform .15s ease; }
   .ajd-indice .ajd-suporte-btn:hover { transform: translateY(-1px); }

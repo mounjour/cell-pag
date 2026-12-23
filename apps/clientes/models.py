@@ -8,8 +8,11 @@ from validate_docbr import CPF as CPFValidator
 
 def valida_cpf(valor: str) -> None:
     """Valida dígitos verificadores do CPF (via validate-docbr)."""
-    if not CPFValidator().validate(valor or ""):
-        raise ValidationError("CPF inválido.", code="cpf_invalido")
+    digitos = so_digitos(valor)
+    if len(digitos) != 11:
+        raise ValidationError(f"O CPF tem 11 números e você digitou {len(digitos)}.", code="cpf_invalido")
+    if not CPFValidator().validate(digitos):
+        raise ValidationError("Este CPF não existe. Confira se algum número foi trocado.", code="cpf_invalido")
 
 
 def so_digitos(valor: str) -> str:
@@ -19,7 +22,7 @@ def so_digitos(valor: str) -> str:
 def valida_grupo_whatsapp(valor: str) -> None:
     """O identificador de um grupo do WhatsApp termina em ``@g.us`` (ex.: ``120363012345678901@g.us``)."""
     if valor and not re.fullmatch(r"\d{8,20}(-\d{5,15})?@g\.us", valor):
-        raise ValidationError("Identificador de grupo inválido. Ele termina em @g.us.", code="grupo_invalido")
+        raise ValidationError("Este identificador de grupo não está certo. Ele tem só números e termina em @g.us.", code="grupo_invalido")
 
 
 class Cliente(models.Model):

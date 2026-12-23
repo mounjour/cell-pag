@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Cobrar hoje{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/cobrar_hoje.css' %}?v=13">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/cobrar_hoje.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="cob" data-ao-vivo>
@@ -23,7 +23,7 @@
       <div class="cob-auto-texto">
         <span class="pill aberto cob-auto-selo">Ainda não começaram</span>
         <p>As cobranças automáticas estão paradas: a rotina não manda mensagem nem gera Pix para os clientes. Comece só quando tudo estiver conferido (WhatsApp conectado, clientes e contratos importados, Pix testado).</p>
-        <label class="check-linha"><input type="checkbox" name="conferido" value="1" required> Conferi que está tudo certo para começar a cobrar os clientes.</label>
+        <label class="check-linha"><input type="checkbox" name="conferido" id="id_conferido" value="1" required data-erro-vazio="Marque que conferiu tudo para poder começar as cobranças."> Conferi que está tudo certo para começar a cobrar os clientes.</label>
       </div>
       <button type="submit" name="acao" value="comecar" class="btn">{% include "_icone.html" with nome="retomar" %}Começar cobranças</button>
     {% elif config_cobranca.pausada %}

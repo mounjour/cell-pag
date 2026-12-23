@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Início{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/inicio.css' %}?v=10">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/inicio.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="ic">
@@ -36,7 +36,7 @@
       <span>{{ painel.qtd_atrasados }} parcela{{ painel.qtd_atrasados|pluralize }}, {{ ic.n_clientes_atraso }} cliente{{ ic.n_clientes_atraso|pluralize }}</span>
     </a>
     <a class="ic-kpi" href="{% url 'pagamentos:proximas_cobrancas' %}">
-      <span class="ic-kpi-topo"><span class="kpi-chip kpi-chip--aviso" aria-hidden="true">{% include "_icone.html" with nome="proximas" %}</span><small>Próximos 7 dias</small></span>
+      <span class="ic-kpi-topo"><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="proximas" %}</span><small>Próximos 7 dias</small></span>
       <b class="num">R$ {{ ic.total_proximos|floatformat:"2g" }}</b>
       <span>{{ ic.proximas_n }} parcela{{ ic.proximas_n|pluralize }} a receber</span>
     </a>

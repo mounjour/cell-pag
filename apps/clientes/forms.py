@@ -12,6 +12,7 @@ class ClienteForm(forms.ModelForm):
     cpf = forms.CharField(
         label="CPF",
         max_length=14,
+        error_messages={"required": "Digite o CPF do cliente."},
         widget=forms.TextInput(
             attrs={"inputmode": "numeric", "placeholder": "000.000.000-00", "data-mascara": "cpf", "autocomplete": "off"}
         ),
@@ -21,22 +22,35 @@ class ClienteForm(forms.ModelForm):
         model = Cliente
         fields = ["nome", "cpf", "telefone_whatsapp", "grupo_whatsapp", "endereco"]
         widgets = {
-            "nome": forms.TextInput(attrs={"autofocus": True}),
+            "nome": forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "words"}),
             "telefone_whatsapp": forms.TextInput(
-                attrs={"inputmode": "tel", "placeholder": "(83) 99999-0000", "data-mascara": "telefone", "autocomplete": "off"}
+                attrs={"type": "tel", "inputmode": "tel", "placeholder": "(83) 99999-0000", "data-mascara": "telefone", "autocomplete": "off"}
             ),
-            "endereco": forms.TextInput(attrs={"placeholder": "Opcional"}),
+            "endereco": forms.TextInput(attrs={"placeholder": "Rua, número, bairro e cidade", "autocomplete": "off"}),
+        }
+        labels = {"endereco": "Endereço (opcional)"}
+        error_messages = {
+            "nome": {"required": "Digite o nome completo do cliente."},
+            "telefone_whatsapp": {
+                "required": "Digite o telefone do cliente, com o DDD.",
+                "invalid": "Este telefone não está certo. Digite o DDD e o número, como (83) 99999-0000.",
+            },
         }
 
     def __init__(self, *args, **kwargs):
         self.grupos_assincronos = kwargs.pop("grupos_assincronos", False)
         super().__init__(*args, **kwargs)
+        if not self.instance.pk:  # na edição não: no celular o teclado abriria por cima do cadastro
+            self.fields["nome"].widget.attrs["autofocus"] = True
         self._nome_grupo_atual = self.instance.grupo_whatsapp_nome
         self._nomes_dos_grupos = {}
         if self.grupos_assincronos:
             from django.core.cache import cache
 
             self.fields["grupo_whatsapp_token"] = forms.CharField(required=False, widget=forms.HiddenInput)
+            # O grupo é escolhido na lista (static/js/cliente_grupos.js); este campo é o caminho manual.
+            self.fields["grupo_whatsapp"].label = "Identificador do grupo"
+            self.fields["grupo_whatsapp"].help_text = "Termina em @g.us. Aparece em Conexões, em Grupos do WhatsApp."
             grupos = cache.get("whatsapp_grupos_antigo") or []
             self._nomes_dos_grupos = {g["id"]: g["nome"] for g in grupos}
             return  # GET e POST do cliente nunca esperam pela API.
@@ -65,7 +79,11 @@ class ClienteForm(forms.ModelForm):
         self.order_fields(["nome", "cpf", "telefone_whatsapp", "grupo_whatsapp", "grupo_whatsapp_manual", "endereco"])
 
     def clean_cpf(self) -> str:
-        return so_digitos(self.cleaned_data.get("cpf", ""))
+        cpf = so_digitos(self.cleaned_data.get("cpf", ""))
+        dono = Cliente.objects.filter(cpf=cpf).exclude(pk=self.instance.pk).first() if cpf else None
+        if dono:
+            raise forms.ValidationError(f"Este CPF já está cadastrado para {dono.nome}.")
+        return cpf
 
     def clean(self):
         dados = super().clean()
@@ -111,13 +129,18 @@ class ClienteForm(forms.ModelForm):
 class ImportarClientesForm(forms.Form):
     arquivo = forms.FileField(
         label="Arquivo CSV de clientes",
+        widget=forms.ClearableFileInput(attrs={
+            "accept": ".csv", "data-max-mb": "1",
+            "data-erro-tipo": "Este arquivo não é CSV. Na planilha, use “Salvar como” e escolha CSV.",
+        }),
+        error_messages={"required": "Escolha o arquivo CSV.", "empty": "Este arquivo está vazio. Escolha outro."},
         help_text="Colunas: nome, cpf e telefone (endereço é opcional). A prévia não cadastra nada.",
     )
 
     def clean_arquivo(self):
         arquivo = self.cleaned_data["arquivo"]
         if not arquivo.name.lower().endswith(".csv"):
-            raise forms.ValidationError("Envie um arquivo .csv.")
+            raise forms.ValidationError("Este arquivo não é CSV. Na planilha, use “Salvar como” e escolha CSV.")
         if arquivo.size > TAMANHO_MAX_CSV:
-            raise forms.ValidationError("O arquivo deve ter no máximo 1 MB.")
+            raise forms.ValidationError(f"Este arquivo tem {arquivo.size / 1048576:.1f} MB e o limite é 1 MB.".replace(".", ",", 1))
         return arquivo

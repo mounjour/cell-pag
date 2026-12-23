@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{% if form.instance.pk %}Editar cliente{% else %}Novo cliente{% endif %}{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=1">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="form-centered nf">
@@ -13,19 +13,19 @@
 
   <form method="post" class="form-grid form-page">
     {% csrf_token %}
-    {% if form.non_field_errors %}
-      <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
-    {% endif %}
+    {% include "_form_erros.html" %}
 
     <div class="form-section">
       <p class="form-section-title">{% include "_icone.html" with nome="clientes" %}Dados do cliente</p>
       <div class="form-row--cheio">{% include "_field.html" with field=form.nome %}</div>
       {% include "_field.html" with field=form.cpf %}
       {% include "_field.html" with field=form.telefone_whatsapp %}
+      <div class="form-row--cheio">{% include "_field.html" with field=form.endereco %}</div>
     </div>
 
     <div class="form-section">
-      <p class="form-section-title">{% include "_icone.html" with nome="whatsapp" %}Mensagens no WhatsApp</p>
+      <p class="form-section-title">{% include "_icone.html" with nome="whatsapp" %}Cobrança no WhatsApp</p>
+      <p class="form-section-nota">Sem grupo, a cobrança vai para o telefone do cliente. Escolha um grupo só se ele tiver apenas o cliente e a equipe: a mensagem mostra valores e juros.</p>
       {% if form.grupos_assincronos %}
       {{ form.grupo_whatsapp_token }}
       <div class="form-row--cheio" data-grupos-url="{% url 'clientes:grupos_whatsapp' %}" data-grupo-nome="{{ form.instance.grupo_whatsapp_nome }}">
@@ -33,9 +33,8 @@
           <label for="grupo_whatsapp_selecao">Grupo do WhatsApp</label>
           <select id="grupo_whatsapp_selecao" aria-describedby="grupos-status" disabled><option value="">Carregando grupos…</option></select>
         </div>
-        <p id="grupos-status" role="status" aria-live="polite"></p>
-        <button type="button" class="btn secundario" data-grupos-tentar hidden>Tentar novamente</button>
-        <noscript>Informe abaixo o identificador do grupo (termina em @g.us).</noscript>
+        <p id="grupos-status" class="helptext grupos-status" role="status" aria-live="polite"></p>
+        <button type="button" class="btn secondary" data-grupos-tentar hidden>Tentar novamente</button>
       </div>
       {% endif %}
       {% if form.grupos_indisponiveis %}
@@ -44,13 +43,15 @@
         <a href="{% url 'pagamentos:grupos_whatsapp' %}" target="_blank" rel="noopener">Consultar grupos e conexão em outra aba</a>.
       </div>
       {% endif %}
+      {% if form.grupos_assincronos %}
+      <details class="form-mais" data-grupos-manual{% if form.grupo_whatsapp.errors %} open{% endif %}>
+        <summary>Não achou o grupo na lista? Cole o identificador</summary>
+        {% include "_field.html" with field=form.grupo_whatsapp %}
+      </details>
+      {% else %}
       <div class="form-row--cheio">{% include "_field.html" with field=form.grupo_whatsapp %}</div>
       {% if form.grupo_whatsapp_manual %}<div class="form-row--cheio">{% include "_field.html" with field=form.grupo_whatsapp_manual %}</div>{% endif %}
-    </div>
-
-    <div class="form-section">
-      <p class="form-section-title">{% include "_icone.html" with nome="proximas" %}Endereço</p>
-      <div class="form-row--cheio">{% include "_field.html" with field=form.endereco %}</div>
+      {% endif %}
     </div>
 
     <div class="form-actions">
@@ -60,4 +61,4 @@
   </form>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/cliente_grupos.js' %}?v=1" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/cliente_grupos.js' %}?v=20261223-forms" defer></script>{% endblock %}

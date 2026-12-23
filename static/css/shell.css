@@ -160,7 +160,7 @@
   .app-shell { padding-left: var(--lateral); padding-bottom: 0; }
   .sidebar {
     position: fixed; inset: 0 auto 0 0; z-index: 25; display: flex; flex-direction: column; gap: 1.75rem;
-    width: var(--lateral); padding: 1.25rem 1rem; overflow-y: auto; scrollbar-width: none;
+    width: var(--lateral); padding: 1.25rem 1rem;
     background: var(--surface); border-right: 1px solid var(--line);
   }
   .sidebar .brand { padding: 0.25rem 0.5rem; }
@@ -199,7 +199,7 @@
 .busca-todos { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-sm) var(--radius-sm); color: var(--accent-ink); font-size: 0.88rem; font-weight: 600; }
 .busca-vazio { padding: 0.9rem 0.7rem; color: var(--ink-faint); font-size: 0.9rem; }
 
-.selo--alerta, .selo--bloqueio { background: var(--critical); color: #fff; }
+.selo--alerta, .selo--bloqueio { background: var(--critical); color: var(--on-status); }
 .report-filter .form-row[hidden] { display: none; }
 .report-filter-erro { border-left-width: 1px; margin: 0.75rem 0 1.25rem; }
 
@@ -312,49 +312,41 @@
   .periodo-resumo { grid-column: 1 / -1; }
 }
 
-/* ---------- Ícones em cores, uma cor por seção ----------
-   Dia a dia = azul · Cadastros = roxo · Conexões = verde · Análise = laranja.
-   Todos os ícones de uma seção têm a mesma cor, na mesma intensidade (nível
-   600 no tema claro, 400 no escuro). Vale no menu (lateral, barra de baixo e
-   "Mais") e no título das páginas; botões e o resto do sistema seguem com a
-   cor do texto. Vermelho fica reservado a alertas. */
-.app-shell {
-  --ic-assistente: #2563eb; --ic-inicio: #2563eb; --ic-cobrar: #2563eb; --ic-proximas: #2563eb; --ic-bloqueio: #2563eb; --ic-pix: #2563eb; --ic-historico: #2563eb; --ic-whatsapp: #2563eb;
-  --ic-clientes: #7c3aed; --ic-contratos: #7c3aed; --ic-aparelhos: #7c3aed;
-  --ic-conexoes: #059669;
-  --ic-relatorios: #ea580c; --ic-juros: #ea580c; --ic-financeiro: #ea580c;
-}
-:root[data-tema="escuro"] .app-shell {
-  --ic-assistente: #8fa9cf; --ic-inicio: #8fa9cf; --ic-cobrar: #8fa9cf; --ic-proximas: #8fa9cf; --ic-bloqueio: #8fa9cf; --ic-pix: #8fa9cf; --ic-historico: #8fa9cf; --ic-whatsapp: #8fa9cf;
-  --ic-clientes: #b0a1c8; --ic-contratos: #b0a1c8; --ic-aparelhos: #b0a1c8;
-  --ic-conexoes: #82b5a9;
-  --ic-relatorios: #c9a27e; --ic-juros: #c9a27e; --ic-financeiro: #c9a27e;
-}
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="inicio"] { color: var(--ic-inicio); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="cobrar"] { color: var(--ic-cobrar); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="assistente"] { color: var(--ic-assistente); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="proximas"] { color: var(--ic-proximas); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="bloqueio"] { color: var(--ic-bloqueio); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="pix"] { color: var(--ic-pix); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="historico"] { color: var(--ic-historico); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="whatsapp"] { color: var(--ic-whatsapp); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="clientes"] { color: var(--ic-clientes); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="contratos"] { color: var(--ic-contratos); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="aparelhos"] { color: var(--ic-aparelhos); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="conexoes"] { color: var(--ic-conexoes); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="relatorios"] { color: var(--ic-relatorios); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="juros"] { color: var(--ic-juros); }
-:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone[data-icone="financeiro"] { color: var(--ic-financeiro); }
+/* Ícones do menu (lateral, barra de baixo e "Mais") e do título das páginas: sempre no
+   azul do sistema. Vermelho fica reservado a alertas. */
+:is(.sidebar .nav, .tabbar, .menu-mais .menu-painel, h1) .icone { color: var(--accent); }
 .sidebar .nav a.active .icone, .tabbar a.active .icone { stroke-width: 2.2; }
-/* Menu lateral: ícones maiores, para ocupar melhor a barra. */
-.sidebar .nav a { gap: 0.85rem; min-height: 44px; }
+/* Menu lateral em qualquer altura de tela: a marca (em cima) e a conta com o "Sair"
+   (embaixo) ficam sempre visíveis. Só a lista do meio cede: os itens encolhem de 44 px
+   até 30 px conforme a altura; se ainda faltar espaço, só ela rola. */
+.sidebar { gap: clamp(0.5rem, 1.6vh, 1.75rem); padding-block: clamp(0.6rem, 1.6vh, 1.25rem); }
+.sidebar > .brand, .sidebar-rodape { flex: none; }
+/* A margem negativa com o mesmo recuo dá espaço para a barrinha e o contorno de foco não serem cortados. */
+.sidebar .nav {
+  flex: 0 1 auto; min-height: 0; margin: 0 -0.5rem; padding: 3px 0.5rem;
+  overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+}
+.sidebar .nav a { flex: 0 1 44px; gap: 0.85rem; min-height: 30px; padding-block: 0; }
 .sidebar .nav a .icone { width: 24px; height: 24px; }
-/* Sem barra de rolagem no menu lateral: em telas baixas ele se compacta para caber; se ainda faltar, rola com a roda do mouse. */
-.sidebar::-webkit-scrollbar { display: none; }
-@media (min-width: 1024px) and (max-height: 1040px) {
-  .sidebar { gap: 1rem; padding-block: 1rem; }
-  .sidebar .nav a { min-height: 40px; }
-  .sidebar .nav-grupo { margin-top: 0.9rem; }
+.sidebar .nav-grupo { flex: none; margin-top: clamp(0.35rem, 1.5vh, 1.25rem); }
+.sidebar .nav-grupo:first-of-type { margin-top: 0; }
+.sidebar-rodape .menu-painel { max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+@media (min-width: 1024px) and (max-height: 680px) {
+  /* Bem baixa: o nome de cada grupo vira só um filete, e sobra altura para os itens. */
+  .sidebar .nav-grupo { height: 1px; margin: 0.25rem 0.75rem; background: var(--line); font-size: 0; }
+  .sidebar .nav-grupo:first-of-type { display: none; }
+  .sidebar-rodape { padding-top: 0.4rem; }
+}
+/* No toque (tablet deitado), o item não fica menor que o dedo: a lista rola e a conta segue fixa. */
+@media (min-width: 1024px) and (pointer: coarse) { .sidebar .nav a { min-height: 40px; } }
+/* Celular deitado: os menus "Mais" e da conta rolam por dentro em vez de sair da tela. */
+@media (max-width: 1023px) {
+  .menu-usuario--topo .menu-painel, .menu-mais .menu-painel {
+    max-height: calc(100vh - var(--topo-h) - var(--tabbar-h) - 1rem); overflow-y: auto; overscroll-behavior: contain;
+  }
+  @supports (height: 100dvh) {
+    .menu-usuario--topo .menu-painel, .menu-mais .menu-painel { max-height: calc(100dvh - var(--topo-h) - var(--tabbar-h) - 1rem - env(safe-area-inset-bottom, 0px)); }
+  }
 }
 
 /* Ícone antes do título da página */
@@ -398,7 +390,7 @@ h1 > .icone { width: 1.05em; height: 1.05em; margin-right: 0.45rem; vertical-ali
   :root[data-lateral="recolhida"] .sidebar:not(:hover):not(:has(details[open])) .nav-grupo {
     font-size: 0; height: 1px; margin: .7rem .6rem; padding: 0; background: var(--line); opacity: 1;
   }
-  :root[data-lateral="recolhida"] .sidebar:not(:hover):not(:has(details[open])) .nav-grupo:first-child { display: none; }
+  :root[data-lateral="recolhida"] .sidebar:not(:hover):not(:has(details[open])) .nav-grupo:first-of-type { display: none; }
   :root[data-lateral="recolhida"] .sidebar:not(:hover):not(:has(details[open])) .selo {
     position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; margin: 0; padding: 0 4px; font-size: .6rem;
   }
@@ -449,14 +441,14 @@ h1 > .icone { width: 1.05em; height: 1.05em; margin-right: 0.45rem; vertical-ali
 
 .nav { position: relative; }
 .nav-marcador {
-  position: absolute; left: -.5rem; top: 0; width: 3px; height: 20px; border-radius: 3px;
+  position: absolute; left: 0; top: 0; width: 3px; height: 20px; border-radius: 3px;
   background: var(--accent); opacity: 0; pointer-events: none; will-change: transform;
 }
 @media (min-width: 1024px) { .nav-marcador.visivel { opacity: 1; } }
 
 /* ── Marca CellPage ── */
-:root { --marca-1: #0a2a6b; --marca-2: #0a66ff; }
-:root[data-tema="escuro"] { --marca-1: #b8c6dc; --marca-2: #8ea8cf; }
+:root { --marca-1: #0a2a6b; --marca-2: var(--accent); }
+:root[data-tema="escuro"] { --marca-1: #b8c6dc; }
 .brand-nome { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
 .brand-nome b { color: var(--marca-1); font-weight: inherit; }
 .brand-nome i { color: var(--marca-2); font-style: normal; }

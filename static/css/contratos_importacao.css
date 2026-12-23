@@ -49,7 +49,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ci-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .ci-topo, .ci-envio, .ci-kpis { animation: ci-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .ci-topo, .ci-envio, .ci-kpis { animation: ci-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .ci-envio { animation-delay: 40ms; }
 }
 

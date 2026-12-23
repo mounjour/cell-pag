@@ -102,6 +102,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes conexao-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .card.conexao-bloco { animation: conexao-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .card.conexao-bloco { animation: conexao-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .card.conexao-bloco + .card.conexao-bloco { animation-delay: 70ms; }
 }

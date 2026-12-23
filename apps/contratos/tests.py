@@ -484,6 +484,12 @@ def test_detalhe_sem_valor_parcela_manda_editar_o_contrato(auth_client, cliente)
         ("1.234,56", Decimal("1234.56")),
         ("1234,56", Decimal("1234.56")),
         ("1234.56", Decimal("1234.56")),
+        ("1.500", Decimal("1500")),  # ponto de milhar sem centavos: não é R$ 1,50
+        ("12.000", Decimal("12000")),
+        ("1.234.567", Decimal("1234567")),
+        ("-1.500", Decimal("-1500")),
+        ("0.500", Decimal("0.500")),
+        ("150.5", Decimal("150.5")),
         ("2400", Decimal("2400")),
         ("", None),
     ],
@@ -682,7 +688,7 @@ def test_parcelas_ja_pagas_nao_pode_passar_do_num_parcelas(auth_client, cliente)
     )
     assert resp.status_code == 200  # form volta com erro, não redireciona
     assert not Contrato.objects.filter(cliente=cliente).exists()
-    assert "Não pode ser maior que a quantidade de parcelas" in resp.content.decode()
+    assert "parcelas pagas, mas o contrato só tem" in resp.content.decode()
 
 
 @pytest.mark.django_db

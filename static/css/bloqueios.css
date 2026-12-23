@@ -16,8 +16,8 @@
 .blq-aba:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .blq-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--surface-2); color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .blq-aba[aria-selected="true"] .blq-n { background: color-mix(in srgb, var(--on-accent) 22%, transparent); color: var(--on-accent); }
-.blq-aba--alerta:not([aria-selected="true"]) .blq-n { background: var(--critical); color: #fff; }
-.blq-aba--ok:not([aria-selected="true"]) .blq-n { background: var(--ok); color: #fff; }
+.blq-aba--alerta:not([aria-selected="true"]) .blq-n { background: var(--critical); color: var(--on-status); }
+.blq-aba--ok:not([aria-selected="true"]) .blq-n { background: var(--ok); color: var(--on-status); }
 
 /* Sem JavaScript as listas aparecem uma embaixo da outra, com título; com as abas o título some. */
 .blq-painel { margin: 0 0 14px; }
@@ -46,16 +46,12 @@ a.blq-cliente:hover { color: var(--accent-ink); text-decoration: underline; }
 .blq-form input { width: 215px; min-height: 38px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font: inherit; font-size: 13px; color: var(--ink); }
 .blq-form input:focus { outline: none; border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-wash); }
 .blq-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 7px 14px; font-size: 13px; white-space: nowrap; }
-.blq-btn--bloquear { background: var(--critical); border-color: var(--critical); color: #fff; }
-.blq-btn--bloquear:hover { background: var(--critical-ink); border-color: var(--critical-ink); color: #fff; }
-.blq-btn--liberar { background: var(--ok); border-color: var(--ok); color: #fff; }
-.blq-btn--liberar:hover { background: var(--ok-ink); border-color: var(--ok-ink); color: #fff; }
 
 .blq-vazio { margin: 0; padding: 22px 16px; border: 1px dashed var(--line-strong); border-radius: 16px; text-align: center; color: var(--ink-faint); background: var(--surface); }
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes blq-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .blq-topo, .blq-abas { animation: blq-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .blq-topo, .blq-abas { animation: blq-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .blq-painel:not([hidden]) { animation: blq-sobe .3s cubic-bezier(.2, .8, .2, 1); }
   .blq-aba { transition: background-color .18s ease, color .18s ease; }
   .blq-item { transition: background-color .15s ease; }

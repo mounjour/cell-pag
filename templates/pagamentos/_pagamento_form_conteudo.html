@@ -26,10 +26,16 @@
     {% if origem %}<input type="hidden" name="next" value="{{ origem }}">{% endif %}
     <div class="form-section">
       <p class="form-section-title">{% include "_icone.html" with nome="editar" %}Dados do pagamento</p>
-      {% include "_form.html" %}
+      {% include "_form_erros.html" %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+      {% for field in form.visible_fields %}{% if field.name != "comprovante" and field.name != "observacao" %}{% include "_field.html" %}{% endif %}{% endfor %}
+      <details class="form-mais"{% if form.comprovante.errors or form.observacao.errors or form.observacao.value %} open{% endif %}>
+        <summary>Anexar comprovante ou escrever observação</summary>
+        <div class="form-mais-campos">{% include "_field.html" with field=form.comprovante %}{% include "_field.html" with field=form.observacao %}</div>
+      </details>
     </div>
-    <section class="note previsao-form" aria-labelledby="previsao-titulo">
-      <h2 id="previsao-titulo">Como ficará este pagamento</h2>
+    <section class="form-section previsao-form" aria-labelledby="previsao-titulo">
+      <h2 class="form-section-title" id="previsao-titulo">{% include "_icone.html" with nome="quitar" %}Como ficará este pagamento</h2>
       <p data-previsao-texto role="status" aria-live="polite">Preencha a parcela e os valores para conferir a baixa antes de registrar.</p>
       <div data-previsao-card></div>
       <noscript>A prévia precisa de JavaScript. Pagamentos menores levam a diferença à próxima parcela; pagamentos maiores abatem as seguintes.</noscript>

@@ -98,8 +98,15 @@ class ContratoPrevisaoView(LoginRequiredMixin, View):
 
         form = PrevisaoContratoForm(request.POST)
         if not form.is_valid():
-            erros = form.non_field_errors()
-            return JsonResponse({"texto": erros[0] if erros else
+            # O que foi preenchido errado vem com o nome do campo; o que falta preencher ainda não é erro.
+            errados = [
+                f"{ContratoForm.base_fields[campo].label}: {erros[0]}" for campo, erros in form.errors.items()
+                if campo in ContratoForm.base_fields and request.POST.get(campo)
+            ]
+            if errados:
+                return JsonResponse({"texto": "Para ver o resumo, corrija: " + " ".join(errados)})
+            gerais = form.non_field_errors()
+            return JsonResponse({"texto": gerais[0] if gerais else
                                  "Informe os valores, a frequência, a data da compra e o dia de cobrança para visualizar o plano."})
         dados = dict(form.cleaned_data)
         pagas = dados.pop("parcelas_ja_pagas") or 0
@@ -112,7 +119,7 @@ class ContratoPrevisaoView(LoginRequiredMixin, View):
             primeira = contrato.data_da_parcela(1)
             ultima = contrato.data_da_parcela(contrato.num_parcelas)
         except (ValueError, OverflowError):
-            return JsonResponse({"texto": "Confira a data e a quantidade de parcelas: o período informado é muito longo."})
+            return JsonResponse({"texto": "São parcelas demais: a última cobrança cairia longe demais no calendário. Diminua a quantidade."})
         texto = (
             f"{contrato.num_parcelas} parcelas de {moeda(contrato.valor_parcela)} · {contrato.get_estrutura_display()} ({contrato.dia_de_cobranca.lower()}).\n"
             f"Primeira cobrança: {primeira:%d/%m/%Y}. Última: {ultima:%d/%m/%Y}.\n"
@@ -147,7 +154,7 @@ class PlanilhaPreviaView(LoginRequiredMixin, View):
             try:
                 linhas, avisos = analisar(form.cleaned_data["arquivo"])
             except Exception:
-                form.add_error("arquivo", "Não foi possível ler a planilha. Confira o arquivo e o cabeçalho.")
+                form.add_error("arquivo", "Não consegui abrir esta planilha. Abra no Excel, salve de novo como .xlsx e envie outra vez.")
             else:
                 request.session["previsao_importacao"] = [
                     {**linha, "inicio": linha.get("inicio").isoformat() if linha.get("inicio") else None,
@@ -252,17 +259,15 @@ class ResolverImportacaoView(LoginRequiredMixin, View):
             with transaction.atomic():
                 cliente = Cliente.objects.filter(cpf=form.cleaned_data["cpf"]).first()
                 if cliente and cliente.nome != dados["cliente"]:
-                    raise ValueError("Já existe outro cliente com este CPF.")
+                    raise ValidationError({"cpf": f"Este CPF já está cadastrado para {cliente.nome}."})
                 if cliente is None:
                     cliente = Cliente(nome=dados["cliente"], cpf=form.cleaned_data["cpf"], telefone_whatsapp=form.cleaned_data["telefone"])
                     cliente.full_clean()
                     cliente.save()
-                total = moeda_para_decimal(form.cleaned_data["valor_total"])
-                if total is None or total <= 0:
-                    raise ValueError("Informe o valor total financiado.")
+                total = form.cleaned_data["valor_total"]
                 pagas = form.cleaned_data.get("parcelas_ja_pagas") or 0
                 if pagas > int(dados["parcelas"]):
-                    raise ValueError("Parcelas já pagas não pode ser maior que o total.")
+                    raise ValidationError({"parcelas_ja_pagas": f"Você digitou {pagas} parcelas pagas, mas o contrato só tem {dados['parcelas']}."})
                 aparelho = self._aparelho_do_estoque(dados)
                 from apps.pagamentos.recorrencia import primeira_cobranca_para_vencimento
 
@@ -274,14 +279,18 @@ class ResolverImportacaoView(LoginRequiredMixin, View):
                     primeira_cobranca=primeira, dias_cobranca_mes=dias_mes,
                 )
                 if erro := erro_de_parcela_paga_no_futuro(calendario, pagas):
-                    raise ValueError(erro)
+                    raise ValidationError({"parcelas_ja_pagas": erro})
                 contrato = Contrato.objects.create(primeira_cobranca=primeira, dias_cobranca_mes=dias_mes, cliente=cliente, aparelho=aparelho, imei=(dados.get("imei") or ""), apelido=dados["modelo"], aparelho_modelo=dados["modelo"], valor_total=total, valor_parcela=moeda_para_decimal(dados["valor"]), juros_diario=moeda_para_decimal(dados["juros"]), num_parcelas=int(dados["parcelas"]), estrutura=dados["estrutura"], data_inicio=datetime.date.fromisoformat(dados["inicio"]), proximo_vencimento=datetime.date.fromisoformat(dados["vencimento"]), observacoes=dados.get("observacoes", ""))
                 _gerar_parcelas_ao_salvar(request, contrato)
                 _registrar_parcelas_ja_pagas(request, contrato, pagas)
                 self.pendencia.resolvida_em = timezone.now()
                 self.pendencia.save(update_fields=["resolvida_em"])
         except (ValueError, ValidationError) as exc:
-            form.add_error(None, str(exc))
+            # Cada erro vai para o campo que o causou; o que não é de um campo fica no aviso do topo.
+            por_campo = exc.message_dict if hasattr(exc, "error_dict") else {None: getattr(exc, "messages", [str(exc)])}
+            for campo, erros in por_campo.items():
+                campo = {"telefone_whatsapp": "telefone"}.get(campo, campo)
+                form.add_error(campo if campo in form.fields else None, erros)
             return render(request, self.template_name, {"pendencia": self.pendencia, "form": form})
         messages.success(request, f"Contrato de {cliente.nome} criado e liberado para cobrança automática.")
         return redirect("contratos:detalhe", pk=contrato.pk)
@@ -534,11 +543,11 @@ class ContratoCreateView(LoginRequiredMixin, CreateView):
             contrato.atualizar_data_prevista_quitacao(salvar=False)
             primeira = contrato.data_da_parcela((form.cleaned_data.get("parcelas_ja_pagas") or 0) + 1)
         except (ValueError, OverflowError):
-            form.add_error("num_parcelas", "Confira a quantidade e as datas: o período informado é muito longo.")
+            form.add_error("num_parcelas", "São parcelas demais: a última cobrança cairia longe demais no calendário. Diminua a quantidade.")
             return self.form_invalid(form)
         quantidade = form.cleaned_data.get("parcelas_ja_pagas") or 0
         if contrato.num_parcelas and quantidade > contrato.num_parcelas:
-            form.add_error("parcelas_ja_pagas", "A quantidade paga não pode exceder o total de parcelas.")
+            form.add_error("parcelas_ja_pagas", f"Você digitou {quantidade} parcelas pagas, mas o contrato só tem {contrato.num_parcelas}.")
             return self.form_invalid(form)
         dados = self.revisao["dados"] if self.revisao else {
             nome: self.request.POST.get(nome, "") for nome in form.fields
@@ -589,7 +598,11 @@ class ContratoCreateView(LoginRequiredMixin, CreateView):
             confirmado = Contrato.objects.filter(cadastro_confirmacao=self.revisao["id"]).first()
             if confirmado:
                 return redirect("contratos:detalhe", pk=confirmado.pk)
-            form.add_error(None, "O cadastro mudou durante a confirmação. Confira o aparelho e tente novamente.")
+            aparelho = form.cleaned_data.get("aparelho")
+            if aparelho and Contrato.objects.filter(aparelho=aparelho).exists():
+                form.add_error("aparelho", "Este aparelho acabou de entrar em outro contrato. Escolha outro.")
+            else:
+                form.add_error(None, "Outro cadastro foi salvo ao mesmo tempo que este, e este não foi gravado. Revise e confirme de novo.")
             return self.form_invalid(form)
 
     def _confirmar(self, form):
@@ -597,7 +610,7 @@ class ContratoCreateView(LoginRequiredMixin, CreateView):
             form.instance.cadastro_confirmacao = self.revisao["id"]
             quantidade = form.cleaned_data.get("parcelas_ja_pagas") or 0
             if form.instance.num_parcelas and quantidade > form.instance.num_parcelas:
-                form.add_error("parcelas_ja_pagas", "A quantidade paga não pode exceder o total de parcelas.")
+                form.add_error("parcelas_ja_pagas", f"Você digitou {quantidade} parcelas pagas, mas o contrato só tem {form.instance.num_parcelas}.")
                 return self.form_invalid(form)
             response = super().form_valid(form)
             _avisar_se_parcela_nao_bate(self.request, self.object)
@@ -692,14 +705,11 @@ class ContratoExcluirView(LoginRequiredMixin, View):
             excluir_contrato(contrato)
         except Exception:
             logging.getLogger(__name__).exception("Falha ao excluir contrato %s", pk)
-            mensagem = "Não foi possível excluir o contrato. Tente novamente."
-            if request.headers.get("Accept") == "application/json":
-                return JsonResponse({"erro": mensagem}, status=500)
-            messages.error(request, mensagem)
+            messages.error(
+                request, "O contrato não foi excluído por uma falha no sistema e continua cadastrado. Aguarde um minuto e tente novamente."
+            )
             return redirect("contratos:detalhe", pk=pk)
         messages.success(request, f"Contrato {nome} excluído.")
-        if request.headers.get("Accept") == "application/json":
-            return JsonResponse({"redirect_url": reverse("clientes:detalhe", args=[cliente_pk])})
         return redirect("clientes:detalhe", pk=cliente_pk)
 
 
@@ -756,7 +766,9 @@ class DocumentoCreateView(LoginRequiredMixin, CreateView):
         return redirect("contratos:detalhe", pk=self.contrato.pk)
 
     def form_invalid(self, form):
-        messages.error(self.request, "Não foi possível anexar o documento. Verifique o arquivo.")
+        for campo, erros in form.errors.items():
+            rotulo = form.fields[campo].label if campo in form.fields else "Documento"
+            messages.error(self.request, f"O documento não foi anexado. {rotulo}: {' '.join(erros)}")
         return redirect("contratos:detalhe", pk=self.contrato.pk)
 
 

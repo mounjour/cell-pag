@@ -1,9 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ cliente.nome }}{% endblock %}
-{% block extra_head %}<script src="{% static 'js/confirmar_exclusao.js' %}?v=1" defer></script>{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/cliente_detalhe.css' %}?v=5">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/cliente_detalhe.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="cd">
@@ -50,21 +49,6 @@
   </div>
 {% endif %}
 
-<dialog class="dialog-confirmacao" id="dialog-excluir-cliente" aria-labelledby="titulo-excluir-cliente">
-  <div class="dialog-confirmacao__conteudo">
-    <h2 id="titulo-excluir-cliente">Excluir {{ cliente.nome }}?</h2>
-    {% if cliente.pode_ser_excluido %}
-      <p>Este cliente não possui contratos. Ao confirmar, o cadastro será removido permanentemente.</p>
-    {% else %}
-      <p>Serão apagados para sempre o cadastro, todos os contratos, parcelas e pagamentos deste cliente. Os aparelhos voltam ao estoque. Não dá para desfazer. Para só tirá-lo da lista, use “Arquivar”.</p>
-    {% endif %}
-    <div class="form-actions">
-      <button type="button" class="btn cancelar" data-cancelar-exclusao>Cancelar</button>
-      <button type="button" class="btn-cancelar-pix" data-confirmar-exclusao-final>Excluir permanentemente</button>
-    </div>
-  </div>
-</dialog>
-
 {% if avisos %}
   <ul class="avisos" aria-label="Avisos deste cliente">
     {% for nivel, texto in avisos %}
@@ -78,7 +62,7 @@
     <a class="num" href="tel:{{ cliente.telefone_whatsapp.as_e164 }}">{{ cliente.telefone_exibicao }}</a>
   </dd></div>
   <div><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="whatsapp" %}</span>Grupo do WhatsApp</dt><dd>{% if cliente.grupo_whatsapp %}{{ cliente.grupo_whatsapp_nome|default:"grupo cadastrado" }}<span class="helptext">As mensagens do sistema vão para este grupo.</span>{% else %}—{% endif %}</dd></div>
-  <div><dt><span class="kpi-chip kpi-chip--aviso" aria-hidden="true">{% include "_icone.html" with nome="local" %}</span>Endereço</dt><dd>{{ cliente.endereco|default:"—" }}</dd></div>
+  <div><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="local" %}</span>Endereço</dt><dd>{{ cliente.endereco|default:"—" }}</dd></div>
 </dl>
 
 <div class="cd-secao"><h2>Contratos</h2></div>
@@ -168,9 +152,13 @@
     <strong>Excluir cliente</strong>
     <span>Remove o cadastro de {{ cliente.nome }} para sempre. Para só tirá-lo da lista, use Arquivar.</span>
   </div>
-  <form id="form-excluir-cliente" method="post" action="{% url 'clientes:excluir' cliente.pk %}">
+  <form method="post" action="{% url 'clientes:excluir' cliente.pk %}"
+        data-confirmar="Excluir {{ cliente.nome }}?"
+        data-confirmar-texto="{% if cliente.pode_ser_excluido %}Este cliente não possui contratos. Ele será excluído e suas informações serão perdidas. Esta ação não pode ser desfeita.{% else %}Este cliente será excluído e todos os seus contratos, parcelas e pagamentos serão perdidos. Os aparelhos voltarão ao estoque. Esta ação não pode ser desfeita. Para apenas removê-lo da lista, use “Arquivar”.{% endif %}"
+        data-confirmar-botao="Excluir permanentemente" data-confirmar-perigo
+        data-confirmar-digitar="{{ cliente.nome }}">
     {% csrf_token %}
-    <button type="button" class="btn-cancelar-pix" data-confirmar-exclusao>{% include "_icone.html" with nome="excluir" %}Excluir cliente</button>
+    <button type="submit" class="btn-cancelar-pix">{% include "_icone.html" with nome="excluir" %}Excluir cliente</button>
   </form>
 </section>
 </div>

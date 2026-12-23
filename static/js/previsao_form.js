@@ -8,7 +8,7 @@
     var espera = card && card.querySelector('[data-resumo-campo]') ? card.firstElementChild.cloneNode(true) : null;
     function valorDigitado(nome) {
       var campo = form.elements[nome];
-      if (!campo || !campo.value) return '';
+      if (!campo || !campo.value || !campo.validity.valid) return '';
       if (campo.tagName === 'SELECT') return campo.options[campo.selectedIndex].text;
       if (campo.type === 'date') return campo.value.split('-').reverse().join('/');
       return (campo.classList.contains('money') ? 'R$ ' : '') + campo.value;
@@ -65,9 +65,10 @@
         }
       } catch (erro) {
         if (erro.name !== 'AbortError' && atual === versao) {
-          var aviso = 'Não foi possível atualizar a prévia. Confira os valores antes de salvar.';
+          var aviso = 'O resumo não carregou por falta de conexão com o sistema. O que você digitou continua aqui.';
           if (destino) destino.textContent = aviso;
-          if (card) mostrarMensagem(aviso);
+          if (card && destino) { card.classList.remove('carregando'); card.replaceChildren(); } // o aviso já está no texto acima
+          else if (card) mostrarMensagem(aviso);
         }
       }
     }

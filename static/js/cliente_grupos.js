@@ -8,8 +8,8 @@
   const token = document.getElementById('id_grupo_whatsapp_token');
   let tokens = new Map();
   painel.querySelector('[data-grupos-selecao]').hidden = false;
-  // O campo original continua sendo enviado, inclusive durante a carga e sem JS.
-  campo.labels[0].textContent = 'Ou cole o identificador do grupo';
+  // O campo original (dentro de "Cole o identificador") continua sendo enviado, inclusive durante a carga e sem JS.
+  const manual = painel.parentElement.querySelector('[data-grupos-manual]');
   seletor.addEventListener('change', () => {
     campo.value = seletor.value;
     token.value = tokens.get(campo.value) || '';
@@ -23,7 +23,7 @@
     tentar.hidden = true;
     seletor.disabled = true;
     seletor.setAttribute('aria-busy', 'true');
-    status.textContent = 'Carregando grupos… Você pode preencher os outros dados enquanto aguarda.';
+    status.textContent = 'Você pode preencher os outros dados enquanto a lista carrega.';
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 55000);
     try {
@@ -43,10 +43,12 @@
       }
       seletor.value = atual;
       seletor.disabled = false;
-      status.textContent = dados.grupos.length ? 'Grupos carregados. Escolha um grupo na lista.' : 'Nenhum grupo encontrado. Você pode informar o identificador abaixo ou tentar novamente.';
+      status.textContent = dados.grupos.length ? '' : 'Nenhum grupo encontrado. Tente novamente ou cole o identificador abaixo.';
       tentar.hidden = dados.grupos.length > 0;
+      if (manual && !dados.grupos.length) manual.open = true;
     } catch (_) {
-      status.textContent = 'Não foi possível carregar os grupos. Tente novamente ou cole o identificador abaixo (termina em @g.us). Seus dados foram mantidos.';
+      if (seletor.options[0]) seletor.options[0].textContent = campo.value ? painel.dataset.grupoNome || campo.value : 'Lista indisponível agora';
+      status.textContent = 'Não foi possível carregar a lista de grupos. Você pode salvar assim mesmo e escolher o grupo depois.';
       tentar.hidden = false;
     } finally {
       clearTimeout(timer);

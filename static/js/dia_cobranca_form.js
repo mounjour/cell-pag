@@ -46,7 +46,7 @@
     if (grupos.mes) grupos.mes.hidden = !m.mes;
     if (grupos.mes2) grupos.mes2.hidden = !m.doisDias;
     var rotulo = form.querySelector('label[for="' + el.dia_mes.id + '"]');
-    if (rotulo) rotulo.textContent = m.doisDias ? 'Primeiro dia do mês:' : 'Dia do mês da cobrança:';
+    if (rotulo) rotulo.textContent = m.doisDias ? 'Primeiro dia do mês' : 'Dia do mês da cobrança';
   }
 
   function sugerir() {
@@ -124,12 +124,6 @@
   el.primeira_cobranca.addEventListener('change', function (evento) {
     if (evento.isTrusted) aoEditarData();
   });
-
-  // Campo com erro dentro de "Mais opções" fechado: abre para o aviso do navegador aparecer.
-  form.addEventListener('invalid', function (evento) {
-    var fechado = evento.target.closest('details:not([open])');
-    if (fechado) fechado.open = true;
-  }, true);
 
   mostrarGrupos();
   if (!manual) aoMudarEscolha();

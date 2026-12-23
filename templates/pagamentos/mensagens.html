@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Mensagens de cobrança{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/mensagens.css' %}?v=3">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/mensagens.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 {# Área ao vivo: filtros e dias trocam só este trecho, sem recarregar a página (static/js/ao_vivo.js). #}
@@ -78,13 +78,17 @@
         </div>
         <div class="msg-acoes">
           {% if eh_hoje and c.status == 'erro' or eh_hoje and c.status == 'pendente' %}
-            <form method="post" action="{% url 'pagamentos:cobranca_enviar' c.contrato.pk %}" data-confirmar-envio="Enviar agora a cobrança de {{ c.contrato.cliente.nome|escapejs }} no WhatsApp? A mensagem sai de verdade para o cliente.">
+            <form method="post" action="{% url 'pagamentos:cobranca_enviar' c.contrato.pk %}" data-confirmar="Enviar a cobrança de {{ c.contrato.cliente.nome }} agora?"
+                data-confirmar-texto="A mensagem será enviada imediatamente ao WhatsApp do cliente."
+                data-confirmar-botao="Enviar cobrança">
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <button type="submit" class="btn secondary msg-btn">{% include "_icone.html" with nome="gerar" %}{% if c.status == 'erro' %}Tentar de novo{% else %}Enviar agora{% endif %}</button>
             </form>
           {% elif eh_hoje and c.status == 'enviado' or eh_hoje and c.status == 'entregue' or eh_hoje and c.status == 'lido' %}
-            <form method="post" action="{% url 'pagamentos:cobranca_enviar' c.contrato.pk %}" data-confirmar-envio="Reenviar agora a cobrança de {{ c.contrato.cliente.nome|escapejs }} no WhatsApp? Ela já foi enviada hoje; a mensagem sai de novo de verdade para o cliente.">
+            <form method="post" action="{% url 'pagamentos:cobranca_enviar' c.contrato.pk %}" data-confirmar="Reenviar a cobrança de {{ c.contrato.cliente.nome }} agora?"
+                data-confirmar-texto="Esta cobrança já foi enviada hoje. O cliente receberá a mensagem novamente no WhatsApp."
+                data-confirmar-botao="Reenviar cobrança">
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <input type="hidden" name="reenviar" value="1">
@@ -109,7 +113,9 @@
         </div>
         <div class="msg-quando"><b>—</b><small>0 tentativas</small></div>
         <div class="msg-acoes">
-          <form method="post" action="{% url 'pagamentos:cobranca_enviar' l.contrato.pk %}" data-confirmar-envio="Enviar agora a cobrança de {{ l.contrato.cliente.nome|escapejs }} no WhatsApp? A mensagem sai de verdade para o cliente.">
+          <form method="post" action="{% url 'pagamentos:cobranca_enviar' l.contrato.pk %}" data-confirmar="Enviar a cobrança de {{ l.contrato.cliente.nome }} agora?"
+                data-confirmar-texto="A mensagem será enviada imediatamente ao WhatsApp do cliente."
+                data-confirmar-botao="Enviar cobrança">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
             <button type="submit" class="btn secondary msg-btn">{% include "_icone.html" with nome="whatsapp" %}Enviar agora</button>

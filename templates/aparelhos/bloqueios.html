@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Bloqueios{% endblock %}
 {% block wrap_class %}wrap--wide{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/bloqueios.css' %}?v=6">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/bloqueios.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="blq">
@@ -46,7 +46,7 @@
         <form method="post" action="{% url 'aparelhos:bloquear' l.contrato.pk %}" class="blq-form bloqueio-form">
           {% csrf_token %}
           <input type="text" name="observacao" maxlength="200" placeholder="Como bloqueou? (opcional)" title="Opcional: como o aparelho foi bloqueado" aria-label="Como foi bloqueado">
-          <button type="submit" class="btn blq-btn blq-btn--bloquear">{% include "_icone.html" with nome="bloqueio" %}Bloqueei</button>
+          <button type="submit" class="btn blq-btn bloquear">{% include "_icone.html" with nome="bloqueio" %}Bloqueei</button>
         </form>
       </li>
     {% endfor %}
@@ -70,7 +70,7 @@
         <span class="blq-selos">{% if item.quitado %}<span class="pill quitado">quitado</span>{% endif %}<span class="blq-nota">Bloqueado desde {{ b.bloqueado_em|date:"d/m/Y" }}</span></span>
         <span></span>
         <form method="post" action="{% url 'aparelhos:desbloquear' b.pk %}" class="blq-form">{% csrf_token %}
-          <button type="submit" class="btn blq-btn blq-btn--liberar">{% include "_icone.html" with nome="bloqueio" %}Desbloqueei</button>
+          <button type="submit" class="btn blq-btn liberar">{% include "_icone.html" with nome="bloqueio" %}Desbloqueei</button>
         </form>
       </li>
       {% endwith %}

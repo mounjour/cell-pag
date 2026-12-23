@@ -17,7 +17,7 @@
 .pix-grupo-topo { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin: 0 0 8px; }
 .pix-grupo-topo h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--ink); }
 .pix-grupo-topo .balao { margin: 0; font-size: 13px; }
-.pix-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--amber); color: #fff; font-size: 12px; }
+.pix-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--amber); color: var(--on-status); font-size: 12px; }
 
 /* Resumo */
 .pix-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; }
@@ -62,7 +62,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes pix-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .pix-topo, .pix-atencao, .pix-kpi, .pix-lista--principal { animation: pix-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .pix-topo, .pix-atencao, .pix-kpi, .pix-lista--principal { animation: pix-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .pix-kpi:nth-child(2) { animation-delay: 40ms; }
   .pix-kpi:nth-child(3) { animation-delay: 80ms; }
   .pix-kpi:nth-child(4) { animation-delay: 120ms; }

@@ -38,7 +38,9 @@
               <td data-label="Resultado">{{ c.get_resultado_display }}{% if c.promessa_para %}<br><small>até {{ c.promessa_para|date:"d/m/Y" }}</small>{% endif %}</td>
               <td data-label="Anotação" class="wrap-cell">{{ c.nota|default:"—" }}</td>
               <td>
-                <form method="post" action="{% url 'pagamentos:contato_excluir' c.pk %}" data-confirmar="Apagar esta anotação?">
+                <form method="post" action="{% url 'pagamentos:contato_excluir' c.pk %}" data-confirmar="Apagar esta anotação?"
+                data-confirmar-texto="Ela será removida do histórico de contatos. Esta ação não pode ser desfeita."
+                data-confirmar-botao="Apagar anotação" data-confirmar-perigo>
                   {% csrf_token %}<button type="submit" class="btn-cancelar-pix">Apagar</button>
                 </form>
               </td>

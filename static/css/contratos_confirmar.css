@@ -37,7 +37,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes cc-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .cc-topo, .cc .passos-trilha { animation: cc-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .cc-topo, .cc .passos-trilha { animation: cc-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .cc .passos-trilha { animation-delay: 50ms; }
 }
 

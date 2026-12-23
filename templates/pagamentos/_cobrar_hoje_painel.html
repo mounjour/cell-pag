@@ -3,8 +3,8 @@
   <dl class="cob-kpis meta meta--4col cobrar-resumo">
     <div class="cob-kpi"><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="clientes" %}</span>Para cobrar</dt><dd class="num">{{ total_linhas }}</dd></div>
     <div class="cob-kpi{% if n_atraso %} cob-kpi--ruim{% endif %}"><dt><span class="kpi-chip kpi-chip--{% if n_atraso %}ruim{% else %}ok{% endif %}" aria-hidden="true">{% include "_icone.html" with nome="alerta" %}</span>Atrasados</dt><dd class="num">{{ n_atraso }}</dd></div>
-    <div class="cob-kpi{% if n_bloqueio %} cob-kpi--aviso{% endif %}"><dt><span class="kpi-chip kpi-chip--aviso" aria-hidden="true">{% include "_icone.html" with nome="bloqueio" %}</span>Alerta de bloqueio</dt><dd class="num">{{ n_bloqueio }}</dd></div>
-    <div class="cob-kpi cob-kpi--dinheiro"><dt><span class="kpi-chip kpi-chip--ok" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span>Total previsto (parcela + juros)</dt><dd class="num kpi-dinheiro">R$ {{ total_previsto|floatformat:"2g" }}</dd></div>
+    <div class="cob-kpi{% if n_bloqueio %} cob-kpi--aviso{% endif %}"><dt><span class="kpi-chip kpi-chip--ruim" aria-hidden="true">{% include "_icone.html" with nome="bloqueio" %}</span>Alerta de bloqueio</dt><dd class="num">{{ n_bloqueio }}</dd></div>
+    <div class="cob-kpi"><dt><span class="kpi-chip" aria-hidden="true">{% include "_icone.html" with nome="dinheiro" %}</span>Total previsto (parcela + juros)</dt><dd class="num">R$ {{ total_previsto|floatformat:"2g" }}</dd></div>
   </dl>
   <details class="balao cob-ajuda cobrar-ajuda"><summary>Como funciona</summary><div class="balao-conteudo" role="note"><p>Aqui estão os clientes atrasados e os que têm cobrança hoje, do mais atrasado para o menos.</p><a class="balao-mais" href="{% url 'usuarios:ajuda' %}#cobrar-hoje">Ainda com dúvidas? Saiba mais</a></div></details>
 
@@ -64,14 +64,18 @@
           <div class="cob-acoes-linha cob-acoes-linha--sec">
             {% if l.pix.status != 'cancelado' and l.cobranca.status != 'enviado' and l.cobranca.status != 'entregue' and l.cobranca.status != 'lido' %}
             <form method="post" action="{% url 'pagamentos:cobranca_enviar' l.contrato.pk %}"
-                  data-confirmar-envio="Enviar agora a cobrança de {{ l.contrato.cliente.nome|escapejs }} no WhatsApp? A mensagem sai de verdade para o cliente.">
+                  data-confirmar="Enviar a cobrança de {{ l.contrato.cliente.nome }} agora?"
+                data-confirmar-texto="A mensagem será enviada imediatamente ao WhatsApp do cliente."
+                data-confirmar-botao="Enviar cobrança">
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <button type="submit" class="btn secondary" aria-label="Enviar cobrança de {{ l.contrato.cliente.nome }} agora">{% include "_icone.html" with nome="whatsapp" %}Enviar cobrança</button>
             </form>
             {% elif l.pix.status != 'cancelado' %}
             <form method="post" action="{% url 'pagamentos:cobranca_enviar' l.contrato.pk %}"
-                  data-confirmar-envio="Reenviar agora a cobrança de {{ l.contrato.cliente.nome|escapejs }} no WhatsApp? Ela já foi enviada hoje; a mensagem sai de novo de verdade para o cliente.">
+                  data-confirmar="Reenviar a cobrança de {{ l.contrato.cliente.nome }} agora?"
+                data-confirmar-texto="Esta cobrança já foi enviada hoje. O cliente receberá a mensagem novamente no WhatsApp."
+                data-confirmar-botao="Reenviar cobrança">
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <input type="hidden" name="reenviar" value="1">

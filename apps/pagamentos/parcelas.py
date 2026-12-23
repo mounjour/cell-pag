@@ -18,6 +18,10 @@ from .recorrencia import primeira_cobranca_para_vencimento
 class ParcelaInvalida(Exception):
     """Edição que não pode ser aplicada (a mensagem já é para o usuário)."""
 
+    def __init__(self, mensagem: str, campo: str | None = None):
+        super().__init__(mensagem)
+        self.campo = campo  # campo do formulário que causou o erro: é ele que fica vermelho
+
 
 def valor_base(vencimento: Vencimento) -> Decimal:
     """Valor da parcela sem o ajuste."""
@@ -45,10 +49,15 @@ def editar_parcela(
     acrescimo = acrescimo.quantize(Decimal("0.01"))
     novo_previsto = valor_base + acrescimo
     if novo_previsto <= 0:
-        raise ParcelaInvalida("O valor da parcela (com o ajuste) precisa ser maior que zero.")
+        raise ParcelaInvalida(
+            "Com este desconto a parcela fica zerada ou negativa. O valor precisa ser maior que zero." if valor_base > 0
+            else "O valor da parcela precisa ser maior que zero.",
+            "acrescimo" if valor_base > 0 else "valor_base",
+        )
     if novo_previsto < vencimento.valor_pago:
         raise ParcelaInvalida(
-            f"A parcela já recebeu R$ {vencimento.valor_pago:.2f}; o valor não pode ficar abaixo disso.".replace(".", ",")
+            f"A parcela já recebeu R$ {vencimento.valor_pago:.2f}".replace(".", ",") + ". O valor não pode ficar abaixo disso.",
+            "valor_base",
         )
 
     mudou_valor = novo_previsto != vencimento.valor_previsto

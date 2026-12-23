@@ -75,7 +75,7 @@
           labels: entradas.labels,
           datasets: [
             {
-              label: "Parcelas", data: entradas.parcelas, backgroundColor: v("--money", "#12a150"),
+              label: "Parcelas", data: entradas.parcelas, backgroundColor: v("--money", "#1a7f4b"),
               borderRadius: 5, borderSkipped: false, maxBarThickness: 28,
             },
             {
@@ -97,11 +97,11 @@
           labels: meses.labels,
           datasets: [
             {
-              label: "Previsto", data: meses.previsto, backgroundColor: v("--line-strong", "#d1d5db"),
+              label: "Previsto", data: meses.previsto, backgroundColor: v("--accent", "#1f5fd1"),
               borderRadius: 5, borderSkipped: false, maxBarThickness: 30,
             },
             {
-              label: "Recebido", data: meses.recebido, backgroundColor: v("--money", "#12a150"),
+              label: "Recebido", data: meses.recebido, backgroundColor: v("--money", "#1a7f4b"),
               borderRadius: 5, borderSkipped: false, maxBarThickness: 30,
             },
           ],

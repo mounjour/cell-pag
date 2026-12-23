@@ -2,7 +2,7 @@
 {% load static %}
 {% block wrap_class %}wrap--wide{% endblock %}
 {% block title %}{% if form.instance.pk %}Editar contrato{% else %}Novo contrato{% endif %}{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_form.css' %}?v=5">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/contratos_form.css' %}?v=20261223-erros">{% endblock %}
 
 {% block content %}
 <div class="form-centered cf">
@@ -24,31 +24,30 @@
 <div class="contrato-layout">
 <form method="post" class="form-grid form-page" data-previsao-url="{% url 'contratos:previsao' %}" data-previsao-campos="valor_total,num_parcelas,estrutura,data_inicio,primeira_cobranca,quinzena,dia_semana,dia_mes,dia_mes_2,juros_diario,parcelas_ja_pagas,entrada,cliente">
   {% csrf_token %}
-  {% if form.non_field_errors %}
-    <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
-  {% endif %}
+  {% include "_form_erros.html" %}
 
   <div class="form-section">
     <p class="form-section-title">Cliente e aparelho<small>Quem comprou e o que levou</small></p>
     {% include "_field.html" with field=form.cliente %}
-    {% include "_field.html" with field=form.apelido %}
+    <p class="form-link"><a href="{% url 'clientes:novo' %}" target="_blank" rel="noopener" data-recarrega="id_cliente">+ Cadastrar cliente novo</a> (abre em outra aba e aparece aqui quando você voltar)</p>
     {% if form.usa_estoque and not form.fields.aparelho.queryset.exists %}
-      <p class="note cf-aviso"><span><strong>Nenhum aparelho disponível no estoque.</strong> Cadastre o aparelho e depois atualize esta página.</span>
-        <a class="btn secondary" href="{% url 'aparelhos:novo' %}" target="_blank" rel="noopener">{% include "_icone.html" with nome="adicionar" %}Cadastrar aparelho</a></p>
+      <p class="note cf-aviso" data-sem-opcoes="id_aparelho"><span><strong>Nenhum aparelho disponível no estoque.</strong> Cadastre em outra aba: ele aparece aqui quando você voltar.</span>
+        <a class="btn secondary" href="{% url 'aparelhos:novo' %}" target="_blank" rel="noopener" data-recarrega="id_aparelho">{% include "_icone.html" with nome="adicionar" %}Cadastrar aparelho</a></p>
     {% endif %}
     {% include "_field.html" with field=form.aparelho %}
-    {% if not form.usa_estoque or form.fields.aparelho.queryset.exists %}<p class="helptext"><a href="{% url 'aparelhos:novo' %}" target="_blank" rel="noopener">+ Cadastrar aparelho novo no estoque</a> (abre em outra aba)</p>{% endif %}
+    {% if not form.usa_estoque or form.fields.aparelho.queryset.exists %}<p class="form-link"><a href="{% url 'aparelhos:novo' %}" target="_blank" rel="noopener" data-recarrega="id_aparelho">+ Cadastrar aparelho novo</a> (abre em outra aba e aparece aqui quando você voltar)</p>{% endif %}
     {% if not form.usa_estoque %}
       {% include "_field.html" with field=form.aparelho_modelo %}
       {% include "_field.html" with field=form.imei %}
     {% endif %}
+    {% include "_field.html" with field=form.apelido %}
   </div>
 
   <div class="form-section">
     <p class="form-section-title">Valores e parcelas<small>Quanto custa e em quantas vezes</small></p>
     {% include "_field.html" with field=form.valor_total %}
     {% include "_field.html" with field=form.num_parcelas %}
-    {% include "_field.html" with field=form.valor_parcela %}
+    {% if form.fields.valor_parcela %}{% include "_field.html" with field=form.valor_parcela %}{% endif %}
     {% include "_field.html" with field=form.juros_diario %}
     {% if form.fields.entrada %}
       {% include "_field.html" with field=form.entrada %}
@@ -108,7 +107,8 @@
 </div>
 {% endblock %}
 {% block scripts %}
-  <script src="{% static 'js/dia_cobranca_form.js' %}?v=6" defer></script>
-  <script src="{% static 'js/previsao_form.js' %}?v=3" defer></script>
-  <script src="{% static 'js/aparelho_estoque.js' %}" defer></script>
+  <script src="{% static 'js/dia_cobranca_form.js' %}?v=20261223-erros" defer></script>
+  <script src="{% static 'js/previsao_form.js' %}?v=20261223-erros2" defer></script>
+  <script src="{% static 'js/aparelho_estoque.js' %}?v=2" defer></script>
+  <script src="{% static 'js/recarregar_opcoes.js' %}?v=1" defer></script>
 {% endblock %}

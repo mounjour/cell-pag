@@ -5,7 +5,6 @@
     if (!(formulario instanceof HTMLFormElement) || formulario.dataset.enviando) return;
     if (formulario.hasAttribute("data-ajax")) return; // enviado por fetch (ex.: balão do assistente): sem "Salvando…"
     if (evento.defaultPrevented) return; // cancelou a confirmação: o botão continua valendo
-    if (!formulario.checkValidity()) return;
     formulario.dataset.enviando = "1";
     // Um botão desabilitado não envia o seu name/value. Muitos formulários dependem do botão
     // clicado (ex.: acao=confirmar), então o valor vai num campo oculto antes de desabilitar.

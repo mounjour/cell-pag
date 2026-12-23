@@ -23,7 +23,6 @@
 .cob-kpi dt { margin: 0; color: var(--ink-soft); font-size: 13px; }
 .cob-kpi dd { margin: 4px 0 0; font-size: clamp(24px, 2.6vw, 32px); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; overflow-wrap: anywhere; }
 .cob-kpi--ruim dd { color: var(--critical-ink); }
-.cob-kpi--dinheiro dd { color: var(--money); }
 
 .cob-ajuda { margin: 0 0 16px; font-size: 14px; }
 
@@ -49,7 +48,7 @@
 .cob-situacao .atraso-dias { font-size: 13px; font-weight: 600; color: var(--critical-ink); }
 
 .cob-valor { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 2px; }
-.cob-valor .valor-cobrar { font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--money); }
+.cob-valor .valor-cobrar { font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
 .cob-valor .helptext { font-size: 12px; color: var(--ink-faint); }
 
 .cob-envio { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
@@ -70,7 +69,7 @@
 /* Movimento */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes cob-sobe { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  .cob-topo, .cob-auto, .cob-kpi, .cob-filtros, .cob-ajuda, .cob-item, .cob-promessas { animation: cob-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .cob-topo, .cob-auto, .cob-kpi, .cob-filtros, .cob-ajuda, .cob-item, .cob-promessas { animation: cob-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .cob-kpi:nth-child(2) { animation-delay: 50ms; }
   .cob-kpi:nth-child(3) { animation-delay: 100ms; }
   .cob-kpi:nth-child(4) { animation-delay: 150ms; }

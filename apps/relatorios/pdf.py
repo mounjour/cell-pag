@@ -34,7 +34,7 @@ LINHA_FORTE = colors.HexColor("#D1D5DB")
 CARTAO = colors.HexColor("#F3F4F6")
 VERMELHO = colors.HexColor("#C92A3A")
 VERDE = colors.HexColor("#1A7F4B")
-AMBAR = colors.HexColor("#D97706")
+AMBAR = colors.HexColor("#B45309")
 
 LARGURA_PAGINA, ALTURA_PAGINA = A4
 MARGEM = 15 * mm
@@ -247,9 +247,9 @@ def _composicao(relatorio):
     """Barra empilhada + legenda: de onde veio o dinheiro recebido."""
     total = relatorio["total_recebido"]
     partes = [
-        ("Parcelas do período", relatorio["recebido_do_periodo"], AZUL),
+        ("Parcelas do período", relatorio["recebido_do_periodo"], VERDE),
         ("Parcelas atrasadas", relatorio["recebido_de_atrasadas"], AMBAR),
-        ("Adiantado", relatorio["recebido_adiantado"], VERDE),
+        ("Adiantado", relatorio["recebido_adiantado"], AZUL),
     ]
     if relatorio["recebido_sem_parcela"]:
         partes.append(("Sem parcela", relatorio["recebido_sem_parcela"], TINTA_FRACA))

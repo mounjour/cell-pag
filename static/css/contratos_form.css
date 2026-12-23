@@ -35,7 +35,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes cf-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .cf-topo, .cf .form-page, .cf .contrato-resumo { animation: cf-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .cf-topo, .cf .form-page, .cf .contrato-resumo { animation: cf-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .cf .form-page { animation-delay: 50ms; }
   .cf .contrato-resumo { animation-delay: 100ms; }
 }
@@ -46,12 +46,10 @@
   .cf .form-section::after { content: none; }
   .cf .form-section-title { min-height: 28px; padding: 2px 0 0 38px; }
   .cf-mais > summary .form-section-title { padding-right: 28px; }
-  /* No celular os botões ficam fixos embaixo para não precisar rolar até o fim */
-  .cf .form-page .form-actions { position: sticky; z-index: 5; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); flex-direction: row-reverse; margin: 8px -16px 0; padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--line); }
 }
 
-/* Sem o campo do valor da parcela, os juros usam a linha toda e a entrada fica ao lado da sua forma */
-.cf .form-row:not(:has(*)) + .form-row:has(#id_juros_diario) { grid-column: 1 / -1; }
+/* A entrada começa sempre uma linha nova, ao lado da sua forma */
+.cf .form-row:has(#id_entrada) { grid-column-start: 1; }
 
 .cf .form-section-title small { color: var(--ink-faint); font-size: 13px; font-weight: 400; letter-spacing: 0; }
 .cf .cf-aviso { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
@@ -75,6 +73,4 @@
 .cf .resumo-espera .preenchido dt::before { border: 5px solid var(--ok-ink); }
 .cf .resumo-espera dd { color: var(--ink-faint); font-weight: 500; }
 .cf .resumo-espera .preenchido dd { color: var(--ink); font-weight: 650; }
-/* Os dois botões lado a lado, acima da barra de baixo do celular (o Cancelar ficava escondido atrás dela) */
-@media (max-width: 640px) { .cf .form-page .form-actions .btn { flex: 1.6; width: auto; } .cf .form-page .form-actions .btn.cancelar { flex: 1; } }
 .cf .contrato-resumo > .note { margin: 12px 0 0; }

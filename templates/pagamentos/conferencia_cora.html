@@ -78,7 +78,7 @@
         <span class="proximas-item__detalhe">{{ d.pix.vencimento.contrato.apelido }}, parcela {{ d.pix.vencimento.numero }}</span></div>
       <div class="proximas-item__selos"><span class="proximas-item__nota">Pix guardado R$ {{ d.pix.valor|floatformat:"2g" }}, hoje a parcela cobra R$ {{ d.esperado|floatformat:"2g" }}</span></div>
       <strong class="proximas-item__valor num">R$ {{ d.esperado|floatformat:"2g" }}</strong>
-      <a class="btn-mini btn-mini--editar proximas-item__acoes" href="{% url 'pagamentos:parcela_editar' d.pix.vencimento.pk %}">{% include "_icone.html" with nome="editar" %}Abrir parcela</a>
+      <a class="btn-mini proximas-item__acoes" href="{% url 'pagamentos:parcela_editar' d.pix.vencimento.pk %}">{% include "_icone.html" with nome="editar" %}Abrir parcela</a>
     </div>
   {% empty %}<p class="empty painel-vazio">Todos os códigos Pix abertos estão com o valor atual da parcela.</p>{% endfor %}
   {% if pix_desatualizados %}<p class="painel-vazio proximas-item__nota">O código é remontado sozinho na rotina da manhã; abrir e salvar a parcela remonta na hora.</p>{% endif %}

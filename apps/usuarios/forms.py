@@ -25,15 +25,17 @@ class CadastroPorConviteForm(forms.Form):
     """Cadastro do convidado: nome, e-mail e senha. O e-mail também é o login
     (a tela de entrada aceita usuário ou e-mail) e o perfil vem do convite."""
 
-    nome = forms.CharField(label="Nome", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "name"}))
+    nome = forms.CharField(label="Nome", max_length=150, error_messages={"required": "Digite o seu nome."}, widget=forms.TextInput(attrs={"autocomplete": "name"}))
     email = forms.EmailField(
-        label="E-mail (será o seu login)", widget=forms.EmailInput(attrs={"autocomplete": "email"})
+        label="E-mail (será o seu login)",
+        error_messages={"required": "Digite o seu e-mail.", "invalid": "Este e-mail não está completo. Digite como nome@exemplo.com."},
+        widget=forms.EmailInput(attrs={"autocomplete": "email"})
     )
     senha = forms.CharField(
-        label="Senha", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})
+        label="Senha", strip=False, error_messages={"required": "Crie uma senha."}, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})
     )
     senha2 = forms.CharField(
-        label="Repita a senha", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})
+        label="Repita a senha", strip=False, error_messages={"required": "Digite a senha outra vez."}, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})
     )
     aceito = forms.BooleanField(
         label="Li e aceito os Termos de uso e privacidade",

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Registrar pagamento — {{ contrato }}{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=2"><link rel="stylesheet" href="{% static 'css/baixa.css' %}?v=1">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/formulario_novo.css' %}?v=20261223-erros"><link rel="stylesheet" href="{% static 'css/baixa.css' %}?v=1">{% endblock %}
 
 {% block content %}
 <div class="form-centered nf">
@@ -9,4 +9,4 @@
   {% include "pagamentos/_pagamento_form_conteudo.html" %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/previsao_form.js' %}?v=3" defer></script><script src="{% static 'js/baixa_parcelas.js' %}?v=2" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/previsao_form.js' %}?v=20261223-erros2" defer></script><script src="{% static 'js/baixa_parcelas.js' %}?v=20261223-forms" defer></script>{% endblock %}

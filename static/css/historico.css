@@ -49,7 +49,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes hst-sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .hst-topo, .hst-kpi, .hst-dia { animation: hst-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .hst-topo, .hst-kpi, .hst-dia { animation: hst-sobe .26s cubic-bezier(.2, .8, .2, 1) backwards; }
   .hst-kpi:nth-child(2) { animation-delay: 40ms; }
   .hst-kpi:nth-child(3) { animation-delay: 80ms; }
   .hst-dia:nth-of-type(1) { animation-delay: 100ms; }

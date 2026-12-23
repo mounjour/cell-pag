@@ -59,13 +59,17 @@
 
         {% if p.automatica == 'ativa' %}
           <form method="post" action="{% url 'pagamentos:cobranca_enviar' ct.pk %}"
-                data-confirmar-envio="Enviar agora a cobrança de {{ ct.cliente.nome|escapejs }} no WhatsApp? A mensagem sai de verdade para o cliente.">
+                data-confirmar="Enviar a cobrança de {{ ct.cliente.nome }} agora?"
+                data-confirmar-texto="A mensagem será enviada imediatamente ao WhatsApp do cliente."
+                data-confirmar-botao="Enviar cobrança">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
             <button type="submit" class="btn secondary">{% include "_icone.html" with nome="whatsapp" %}Enviar cobrança agora</button>
           </form>
           <form method="post" action="{% url 'pagamentos:cobranca_suspender' p.parcela.pk %}"
-                onsubmit="return confirm('Suspender a cobrança automática da parcela {{ p.parcela.numero }} de {{ ct.cliente.nome|escapejs }}? Nenhuma mensagem nem Pix será enviado até você retomar. Se já existe um Pix em aberto, ele é cancelado na Cora.')">
+                data-confirmar="Suspender a cobrança automática da parcela {{ p.parcela.numero }}?"
+                data-confirmar-texto="{{ ct.cliente.nome }} não receberá mensagem nem Pix desta parcela até a cobrança ser retomada. Caso exista um Pix em aberto, ele será cancelado na Cora."
+                data-confirmar-botao="Suspender cobrança" data-confirmar-perigo>
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
             <button type="submit" class="btn-cancelar-pix">{% include "_icone.html" with nome="suspender" %}Suspender cobrança automática</button>
